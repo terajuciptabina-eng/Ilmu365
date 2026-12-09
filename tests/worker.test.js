@@ -115,3 +115,14 @@ test("editorial source register is protected by Cloudflare Access", async () => 
   const response = await worker.fetch(new Request(api("/api/admin/books/00000000-0000-4000-8000-000000000009/sources")), env);
   assert.equal(response.status, 401);
 });
+
+test("administrator audit endpoint is protected by Cloudflare Access", async () => {
+  const response = await worker.fetch(new Request(api("/api/admin/audit?limit=20")), env);
+  assert.equal(response.status, 401);
+});
+
+test("publishing console exposes the audit viewer entry point", () => {
+  assert.match(adminHtml, /id="audit-nav"/);
+  assert.match(adminHtml, /id="audit-dialog"/);
+  assert.match(adminHtml, /\/api\/admin\/audit/);
+});
