@@ -7,7 +7,7 @@
 **Edition / format:** Edisi Pertama / E-Book  
 **Source manuscript:** editable RTF document uploaded with `.doc` extension; converted to DOCX for editorial work  
 **Source length:** 34 PDF pages before editorial changes  
-**Working proof:** 36-page editorial proof v2.0, with 18 bibliography entries and a 12-chapter contents page (TOC, selected legal/religious-text corrections, corrected JAKIM source attribution and bibliography)  
+**Working proof:** 35-page editorial proof v2.1, with 18 bibliography entries and a 12-chapter contents page (TOC, selected legal/religious-text corrections, corrected JAKIM source attribution and bibliography)  
 **Editorial state:** HOLD — not approved for sale  
 **Prepared:** 10 December 2026  
 **Contents-page proof:** `NGO_atau_polis_ILM009_TOC_dikemaskini.pdf` (34 pages; revised PDF page 4)
@@ -81,7 +81,7 @@
 
 This section supersedes earlier proof-version notes above.
 
-- Current files: `ILM009_NGO_atau_Polis_Draf_Editorial_v2_0.docx` and `ILM009_NGO_atau_Polis_Draf_Editorial_v2_0.pdf` (36 A4 pages).
+- Current files: `ILM009_NGO_atau_Polis_Draf_Editorial_v2_1.docx` and `ILM009_NGO_atau_Polis_Draf_Editorial_v2_1.pdf` (35 A4 pages).
 - The contents table matches the 12 chapter headings in the manuscript body.
 - Chapter 6 and Chapter 8 title/subtitle collisions have been separated. Chapter 11/12 structural fixes from the previous proof remain.
 - Literal Markdown asterisks were removed from the imprint/tagline page.
@@ -110,12 +110,24 @@ This section supersedes earlier proof-version notes above.
 
 ## Proof update — 10 December 2026 (v2.0)
 
-- Current proof is v2.0 (36 A4 pages); catalogue metadata remains page_count 36 and availability editorial_review.
+- Current proof is v2.1 (35 A4 pages); catalogue metadata is page_count 35 and availability editorial_review.
 - Corrected the incomplete JAKIM URL for “Hentikan Fitnah di Media Sosial” to https://www.islam.gov.my/ms/e-penerbitan/3406-hentikan-fitnah-di-media-sosial.
 - Updated bibliography access dates to 10 December 2026.
 - Corrected the source description: the cited JAKIM materials provide Malay meanings/translations for the cited verses. They do not independently authenticate the Arabic verse artwork. Arabic artwork must be checked separately against an authorised mushaf by a qualified reviewer.
 - Removed a duplicate chapter-level reference line for the 2017 PPIM matter.
-- Re-rendered the proof and confirmed 36 A4 pages.
+- Re-rendered the proof and confirmed 35 A4 pages. One unnecessary section break was converted to continuous flow, removing a nearly empty page without deleting manuscript content.
 - No publication approval is implied. Legal review, Quranic review, independent human copy-edit, rights/licence evidence, final visual QC and secure paid-delivery tests remain outstanding.
+
+**Release decision remains HOLD.**
+
+
+## Proof update — 10 December 2026 (v2.1)
+
+- Current master files: `ILM009_NGO_atau_Polis_Draf_Editorial_v2_1.docx` and `ILM009_NGO_atau_Polis_Draf_Editorial_v2_1.pdf`.
+- Final render checked at 35 A4 pages. A section break that stranded two short paragraphs on a nearly empty page was changed to continuous flow; no manuscript text was deleted.
+- Catalogue `page_count` updated to 35; availability remains `editorial_review`, and the book remains non-purchasable.
+- JAKIM source attribution and full official link corrections from v2.0 remain in force.
+- The 35-page PDF contact sheet was inspected. This is visual preflight, not external legal, religious-text or human proofreader sign-off.
+- Release gates remain open: qualified Malaysian legal review; Arabic verse verification against an authorised mushaf and translation review; rights/licence scope documentation; independent human Malay copy-edit; final artwork rights; private R2 and payment/entitlement delivery tests.
 
 **Release decision remains HOLD.**
