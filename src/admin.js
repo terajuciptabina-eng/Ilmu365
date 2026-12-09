@@ -1,0 +1,137 @@
+export const adminHtml = String.raw`<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111d2d">
+<title>Pusat Penerbitan — ILMU 365</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#111d2d;--ink:#1b293a;--gold:#b99b68;--paper:#f7f6f2;--line:#e8e5de;--muted:#7c8792;--green:#527c66;--amber:#a27b3f;--red:#a34d4d;--serif:"Playfair Display",Georgia,serif;--sans:"DM Sans",Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:13px/1.5 var(--sans)}button,input,select,textarea{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}
+.topbar{height:72px;background:var(--navy);color:white;display:flex;align-items:center;justify-content:space-between;padding:0 34px;border-bottom:1px solid #ffffff17}
+.brand{display:flex;align-items:center;gap:13px}.brand-mark{width:34px;height:34px;border:1px solid #cbb68d;border-radius:50%;display:grid;place-items:center;color:#d9c49b;font:600 14px var(--serif)}.brand-name{font:600 18px var(--serif);letter-spacing:.2px}.brand-name small{display:block;font:600 7px var(--sans);letter-spacing:2px;color:#cbb68d;margin-top:2px}
+.top-right{display:flex;align-items:center;gap:17px;color:#c5cdd5;font-size:10px}.secure{display:flex;align-items:center;gap:7px}.secure i{width:6px;height:6px;border-radius:50%;background:#8db59b}
+.shell{max-width:1440px;margin:auto;display:grid;grid-template-columns:225px minmax(0,1fr);min-height:calc(100vh - 72px)}
+.sidebar{background:#fff;border-right:1px solid var(--line);padding:28px 17px}
+.side-label{font-size:8px;letter-spacing:1.6px;color:#a28a62;font-weight:700;padding:0 12px;margin:6px 0 12px}
+.side-link{width:100%;border:0;background:transparent;padding:12px;display:flex;align-items:center;gap:12px;text-align:left;color:#73808c;font-size:11px;border-radius:4px;margin:3px 0}
+.side-link.active,.side-link:hover{background:#f3f0e9;color:var(--ink)}.side-icon{width:17px;text-align:center;color:#a68c5e;font-size:15px}
+.side-note{margin:42px 9px 0;padding:16px 13px;background:#f6f3ec;color:#78828b;font-size:9px;line-height:1.8}.side-note b{display:block;color:var(--ink);font-size:10px;margin-bottom:4px}
+.main{padding:37px clamp(22px,4vw,56px) 60px;min-width:0}
+.breadcrumb{font-size:9px;color:#9aa1a8;margin-bottom:13px}.breadcrumb span{color:var(--gold);padding:0 7px}
+.heading{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:27px}.eyebrow{font-size:8px;letter-spacing:1.8px;color:#a28a62;font-weight:700}
+h1{font:600 34px/1.15 var(--serif);margin:8px 0 7px;letter-spacing:-.4px}.sub{color:var(--muted);font-size:10px;margin:0}
+.btn{border:1px solid transparent;padding:11px 17px;display:inline-flex;align-items:center;justify-content:center;gap:9px;font-size:10px;font-weight:700;transition:background .18s}.btn-primary{background:var(--navy);color:white}.btn-primary:hover{background:#273c55}.btn-quiet{background:white;border-color:var(--line);color:var(--ink)}.btn-quiet:hover{background:#f6f3ec}.btn:disabled{opacity:.4;cursor:not-allowed}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:27px}
+.stat{background:white;border:1px solid var(--line);padding:17px 18px}.stat small{display:block;font-size:8px;letter-spacing:1px;color:#8c959d}.stat strong{display:block;font:600 27px var(--serif);margin-top:5px}.stat span{font-size:8px;color:#9aa1a8}
+.panel{background:white;border:1px solid var(--line)}
+.toolbar{padding:17px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line)}
+.tabs{display:flex;align-items:center;gap:20px;overflow:auto}.tab{border:0;background:none;padding:7px 0;color:#8b959d;font-size:9px;white-space:nowrap;border-bottom:2px solid transparent}.tab.active{color:var(--ink);border-color:var(--gold);font-weight:700}
+.tools{display:flex;align-items:center;gap:8px}.search{height:35px;width:min(210px,25vw);border:1px solid var(--line);padding:0 11px;font-size:9px;outline:none}.search:focus{border-color:var(--gold)}
+.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:720px}th{text-align:left;padding:12px 16px;background:#fbfaf7;color:#89929b;font-size:8px;letter-spacing:1px;font-weight:700;white-space:nowrap}td{padding:14px 16px;border-top:1px solid #efede8;font-size:10px;vertical-align:middle}tbody tr:hover{background:#fdfcf9}
+.book-cell b{display:block;font:600 13px var(--serif);color:var(--ink)}.book-cell small{display:block;color:#929aa1;font-size:8px;margin-top:3px}.category{color:#77828d;font-size:9px}
+.price{font-weight:700;white-space:nowrap}.status{display:inline-flex;align-items:center;gap:6px;border-radius:30px;padding:5px 9px;background:#f2f1ed;color:#68727d;font-size:8px;white-space:nowrap}.status:before{content:"";width:5px;height:5px;border-radius:50%;background:#a1a8ad}.status.review{background:#f8f1e4;color:#98713b}.status.review:before{background:#bd9553}.status.approved{background:#edf3ee;color:#50765f}.status.approved:before{background:#6c9b7b}.status.published{background:#eaf1f7;color:#496a88}.status.published:before{background:#6389ac}.status.archived{background:#f3eeee;color:#946a6a}.status.archived:before{background:#b17b7b}
+.row-actions{display:flex;align-items:center;gap:6px}.mini{border:1px solid var(--line);background:white;padding:6px 9px;font-size:8px;color:#526171}.mini:hover{border-color:var(--gold);color:var(--ink)}.mini.primary{background:var(--navy);border-color:var(--navy);color:white}
+.empty{text-align:center;padding:52px 18px;color:#8c969f;font-size:10px}.empty b{display:block;font:600 19px var(--serif);color:var(--ink);margin-bottom:6px}
+.footer-note{font-size:8px;color:#a1a8ad;margin-top:14px}
+.dialog{position:fixed;inset:0;background:#0c1725a8;display:none;align-items:center;justify-content:center;padding:18px;z-index:5}.dialog.open{display:flex}.modal{width:min(660px,100%);max-height:92vh;overflow:auto;background:var(--paper);box-shadow:0 22px 70px #0004}.modal-head{padding:22px 25px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.modal-head h2{font:600 22px var(--serif);margin:4px 0 0}.close{border:0;background:none;font-size:23px;color:#7d8790}
+.form{padding:22px 25px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}.field label{font-size:9px;font-weight:700;color:#5d6873}.field input,.field select,.field textarea{width:100%;border:1px solid #dedbd3;background:white;padding:11px 12px;font-size:10px;color:var(--ink);outline:none}.field textarea{min-height:88px;resize:vertical}.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold)}
+.checks{display:flex;flex-wrap:wrap;gap:16px;padding:8px 0 16px}.check{display:flex;align-items:center;gap:7px;font-size:9px;color:#66727d}.check input{accent-color:var(--navy)}
+.form-actions{display:flex;justify-content:space-between;gap:10px;padding-top:15px;border-top:1px solid var(--line)}.form-actions-right{display:flex;gap:8px}
+.toast{position:fixed;bottom:23px;right:23px;background:var(--navy);color:white;padding:12px 17px;font-size:10px;box-shadow:0 10px 25px #0002;display:none;z-index:10;max-width:calc(100% - 46px)}.toast.show{display:block}
+@media(max-width:850px){.shell{grid-template-columns:1fr}.sidebar{display:none}.main{padding:28px 20px 50px}.stats{grid-template-columns:repeat(2,1fr)}.heading{align-items:flex-start}.toolbar{align-items:flex-start;flex-direction:column}.tools{width:100%}.search{width:100%}}
+@media(max-width:520px){.topbar{height:62px;padding:0 17px}.shell{min-height:calc(100vh - 62px)}.top-right{font-size:8px}.brand-name{font-size:16px}.main{padding:24px 14px 40px}h1{font-size:29px}.heading{flex-direction:column}.heading>.btn{width:100%}.stats{gap:8px}.stat{padding:13px}.stat strong{font-size:23px}.tabs{gap:15px}.grid{grid-template-columns:1fr;gap:0}.form{padding:18px}.modal-head{padding:18px}.form-actions{flex-direction:column-reverse}.form-actions-right{width:100%}.form-actions-right .btn{flex:1}}
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="/admin"><span class="brand-mark">365</span><span class="brand-name">ILMU 365<small>PUBLISHING CONSOLE</small></span></a><div class="top-right"><span class="secure"><i></i> Akses pentadbir disahkan</span><span id="admin-email">Admin</span></div></header>
+<div class="shell">
+<aside class="sidebar"><div class="side-label">PENGURUSAN</div><button class="side-link active"><span class="side-icon">▤</span>Katalog buku</button><button class="side-link" id="review-nav"><span class="side-icon">◷</span>Semakan editorial</button><div class="side-label" style="margin-top:29px">SISTEM</div><button class="side-link" type="button" disabled title="Akan dibuka dalam fasa audit" style="opacity:.55;cursor:not-allowed"><span class="side-icon">⌁</span>Log aktiviti · Akan datang</button><div class="side-note"><b>Aliran penerbitan</b>Draf → Semakan → Diluluskan → Diterbitkan. Setiap buku memerlukan pengesahan hak cipta dan kelulusan editorial.</div></aside>
+<main class="main">
+<div class="breadcrumb">ILMU 365 <span>/</span> PENGURUSAN KANDUNGAN</div>
+<div class="heading"><div><div class="eyebrow">PUSAT PENERBITAN</div><h1>Pengurusan katalog</h1><p class="sub">Urus manuskrip, semakan editorial dan penerbitan buku dalam satu ruang.</p></div><button class="btn btn-primary" id="new-book">＋ Buku baharu</button></div>
+<section class="stats" aria-label="Ringkasan katalog"><div class="stat"><small>JUMLAH BUKU</small><strong id="stat-total">—</strong><span>Semua rekod katalog</span></div><div class="stat"><small>DALAM DRAF</small><strong id="stat-draft">—</strong><span>Belum dihantar untuk semakan</span></div><div class="stat"><small>SEMAKAN EDITORIAL</small><strong id="stat-review">—</strong><span>Menunggu kelulusan</span></div><div class="stat"><small>DITERBITKAN</small><strong id="stat-published">—</strong><span>Dipaparkan kepada pembaca</span></div></section>
+<section class="panel"><div class="toolbar"><div class="tabs" id="tabs"><button class="tab active" data-status="all">Semua</button><button class="tab" data-status="draft">Draf</button><button class="tab" data-status="review">Semakan</button><button class="tab" data-status="approved">Diluluskan</button><button class="tab" data-status="published">Diterbitkan</button><button class="tab" data-status="archived">Arkib</button></div><div class="tools"><input class="search" id="search" type="search" placeholder="Cari tajuk atau penulis..." aria-label="Cari buku"></div></div>
+<div class="table-wrap"><table><thead><tr><th>BUKU / PENULIS</th><th>KATEGORI</th><th>HARGA</th><th>STATUS</th><th>KEMAS KINI</th><th>TINDAKAN</th></tr></thead><tbody id="book-rows"></tbody></table><div class="empty" id="empty" hidden><b>Belum ada rekod</b>Tambah buku baharu untuk memulakan katalog.</div></div></section>
+<p class="footer-note">ILMU 365 · Semua perubahan pentadbir direkodkan dalam audit log.</p>
+</main></div>
+<div class="dialog" id="editor"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="form-title"><div class="modal-head"><div><div class="eyebrow">REKOD PENERBITAN</div><h2 id="form-title">Tambah buku</h2></div><button class="close" id="close-editor" aria-label="Tutup">×</button></div><form class="form" id="book-form"><div class="grid"><div class="field"><label for="title">Tajuk buku *</label><input id="title" name="title" maxlength="180" required></div><div class="field"><label for="author">Penulis *</label><input id="author" name="author" maxlength="120" required></div></div><div class="grid"><div class="field"><label for="category">Kategori *</label><select id="category" name="category_slug" required></select></div><div class="field"><label for="price">Harga (RM)</label><input id="price" name="price" type="number" min="0" max="1000000" step=".01" value="0" required></div></div><div class="field"><label for="description">Sinopsis / deskripsi</label><textarea id="description" name="description" maxlength="5000"></textarea></div><div class="field"><label for="notes">Nota editorial (dalaman)</label><textarea id="notes" name="editorial_notes" maxlength="5000"></textarea></div><div class="checks"><label class="check"><input id="rights" type="checkbox"> Hak cipta disahkan</label><label class="check"><input id="editorial" type="checkbox"> Semakan editorial diluluskan</label><label class="check"><input id="featured" type="checkbox"> Pilihan editorial</label></div><div class="form-actions"><button class="btn btn-quiet" type="button" id="cancel-editor">Batal</button><div class="form-actions-right"><button class="btn btn-quiet" type="button" id="save-draft">Simpan draf</button><button class="btn btn-primary" type="submit" id="save-book">Simpan</button></div></div></form></section></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
+const state={books:[],categories:[],filter:"all",query:"",editing:null};
+const statusNames={draft:"Draf",review:"Semakan",approved:"Diluluskan",published:"Diterbitkan",archived:"Arkib"};
+const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=minor=>new Intl.NumberFormat("ms-MY",{style:"currency",currency:"MYR"}).format((Number(minor)||0)/100);
+function toast(message){const el=$("#toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2800)}
+async function api(path,options){const response=await fetch(path,{...options,headers:{"content-type":"application/json",...(options&&options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Permintaan tidak berjaya.");return data}
+async function load(){const [books,categories]=await Promise.all([api("/api/admin/books"),api("/api/categories")]);state.books=books.books||[];state.categories=categories.categories||[];render()}
+function filtered(){return state.books.filter(book=>(state.filter==="all"||book.status===state.filter)&&(!state.query||[book.title,book.author,book.category].join(" ").toLowerCase().includes(state.query)))}
+function render(){
+$("#stat-total").textContent=state.books.length;
+$("#stat-draft").textContent=state.books.filter(b=>b.status==="draft").length;
+$("#stat-review").textContent=state.books.filter(b=>b.status==="review").length;
+$("#stat-published").textContent=state.books.filter(b=>b.status==="published").length;
+$$(".tab").forEach(tab=>tab.classList.toggle("active",tab.dataset.status===state.filter));
+const books=filtered();
+$("#book-rows").innerHTML=books.map(book=>{
+let actions='<button class="mini" data-edit="'+escapeHtml(book.id)+'">Edit</button>';
+if(book.status==="draft")actions+='<button class="mini primary" data-transition="'+escapeHtml(book.id)+'" data-next="review">Hantar semakan</button>';
+if(book.status==="review")actions+='<button class="mini primary" data-transition="'+escapeHtml(book.id)+'" data-next="approved">Luluskan</button>';
+if(book.status==="approved")actions+='<button class="mini primary" data-transition="'+escapeHtml(book.id)+'" data-next="published">Terbitkan</button>';
+if(book.status==="published")actions+='<button class="mini" data-transition="'+escapeHtml(book.id)+'" data-next="archived">Arkibkan</button>';
+return '<tr><td><div class="book-cell"><b>'+escapeHtml(book.title)+'</b><small>'+escapeHtml(book.author)+'</small></div></td><td><span class="category">'+escapeHtml(book.category)+'</span></td><td><span class="price">'+money(book.price_minor)+'</span></td><td><span class="status '+escapeHtml(book.status)+'">'+escapeHtml(statusNames[book.status]||book.status)+'</span></td><td>'+new Date(book.updated_at).toLocaleDateString("ms-MY")+'</td><td><div class="row-actions">'+actions+'</div></td></tr>';
+}).join("");
+$("#empty").hidden=books.length>0;
+$("#book-rows").parentElement.querySelector("thead").hidden=books.length===0;
+$$("[data-edit]").forEach(button=>button.addEventListener("click",()=>openEditor(button.dataset.edit)));
+$$("[data-transition]").forEach(button=>button.addEventListener("click",()=>transition(button.dataset.id,button.dataset.next)));
+}
+function fillCategories(selected){$("#category").innerHTML=state.categories.map(c=>'<option value="'+escapeHtml(c.slug)+'">'+escapeHtml(c.name)+'</option>').join("");if(selected)$("#category").value=selected}
+function openEditor(id){
+state.editing=id||null;const book=state.books.find(item=>item.id===id);
+$("#book-form").reset();fillCategories(book&&book.category_slug);
+$("#form-title").textContent=book?"Kemaskini buku":"Tambah buku";
+$("#title").value=book?.title||"";$("#author").value=book?.author||"";$("#price").value=((Number(book?.price_minor)||0)/100).toFixed(2);
+$("#description").value=book?.description||"";$("#notes").value=book?.editorial_notes||"";
+$("#rights").checked=Number(book?.rights_confirmed)===1;$("#editorial").checked=Number(book?.editorial_approved)===1;$("#featured").checked=Number(book?.is_featured)===1;
+$("#editor").classList.add("open");$("#title").focus();
+}
+function closeEditor(){$("#editor").classList.remove("open");state.editing=null}
+async function save(status){
+const payload={title:$("#title").value.trim(),author:$("#author").value.trim(),category_slug:$("#category").value,price_minor:Math.round(Number($("#price").value)*100),description:$("#description").value,editorial_notes:$("#notes").value,rights_confirmed:$("#rights").checked,editorial_approved:$("#editorial").checked,is_featured:$("#featured").checked};
+if(status)payload.status=status;
+if(!payload.title||!payload.author||!payload.category_slug)throw new Error("Lengkapkan tajuk, penulis dan kategori.");
+if(!Number.isSafeInteger(payload.price_minor)||payload.price_minor<0)throw new Error("Harga tidak sah.");
+if(state.editing)await api("/api/admin/books/"+state.editing,{method:"PUT",body:JSON.stringify(payload)});
+else await api("/api/admin/books",{method:"POST",body:JSON.stringify(payload)});
+closeEditor();await load();toast("Rekod buku berjaya disimpan.");
+}
+async function transition(id,next){
+const book=state.books.find(item=>item.id===id);if(!book)return;
+let payload={status:next};
+if(next==="approved"||next==="published"){
+if(Number(book.rights_confirmed)!==1||Number(book.editorial_approved)!==1){openEditor(id);toast("Sahkan hak cipta dan semakan editorial sebelum kelulusan.");return}
+}
+try{await api("/api/admin/books/"+id,{method:"PUT",body:JSON.stringify(payload)});await load();toast("Status buku dikemas kini: "+statusNames[next])}catch(error){toast(error.message)}
+}
+async function init(){
+try{
+const me=await api("/api/health");if(me.status!=="ok")throw new Error("API tidak tersedia.");
+await load();fillCategories();
+}catch(error){$("#book-rows").innerHTML='<tr><td colspan="6" class="empty"><b>Sistem belum bersedia</b>'+escapeHtml(error.message)+'</td></tr>';toast(error.message)}
+}
+$("#new-book").addEventListener("click",()=>openEditor(null));
+$("#close-editor").addEventListener("click",closeEditor);$("#cancel-editor").addEventListener("click",closeEditor);
+$("#save-draft").addEventListener("click",()=>$("#book-form").requestSubmit());
+$("#book-form").addEventListener("submit",async event=>{event.preventDefault();try{await save(null)}catch(error){toast(error.message)}});
+$("#tabs").addEventListener("click",event=>{const tab=event.target.closest("[data-status]");if(!tab)return;state.filter=tab.dataset.status;render()});
+$("#search").addEventListener("input",event=>{state.query=event.target.value.trim().toLowerCase();render()});
+$("#review-nav").addEventListener("click",()=>{state.filter="review";render()});
+
+$("#editor").addEventListener("click",event=>{if(event.target.id==="editor")closeEditor()});
+init();
+})();
+</script>
+</body></html>`;

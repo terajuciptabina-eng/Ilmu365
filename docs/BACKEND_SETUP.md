@@ -1,0 +1,93 @@
+# ILMU 365 — Backend Foundation
+
+## Architecture
+
+- Frontend: GitHub Pages static storefront.
+- API: Cloudflare Worker in `src/worker.js`.
+- Database: Cloudflare D1, schema tracked in `migrations/`.
+- Admin access: Cloudflare Access JWT verification plus an explicit email allow-list.
+- Private e-book content: do not store paid manuscripts or e-books in this public GitHub repository. Private R2 delivery is a later milestone.
+
+The Worker exposes public read-only catalogue endpoints and protected administrative book-management endpoints. This is a backend foundation; it does not yet implement customer accounts, checkout, payment processing, or paid-file delivery.
+
+## 1. Create D1 database
+
+```bash
+npm install
+npx wrangler login
+npx wrangler d1 create ilmu365-db
+```
+
+Copy the returned database ID into `wrangler.jsonc`, replacing `REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID`.
+
+Apply schema locally:
+
+```bash
+npm run db:local
+```
+
+Apply schema remotely only after verifying the target Cloudflare account and database ID:
+
+```bash
+npm run db:remote
+```
+
+## 2. Configure protected admin access
+
+Create a Cloudflare Access application protecting the Worker admin hostname or route. Add an allow policy for the intended administrators. Configure:
+
+- `ACCESS_TEAM_DOMAIN` — Access team domain, without protocol.
+- `ACCESS_AUD` — application audience tag.
+- `ADMIN_EMAILS` — comma-separated exact email allow-list.
+
+The Worker validates the Access JWT signature, issuer, audience, expiry and email. It does not trust a client-supplied email header.
+
+## 3. Configure frontend origins
+
+Set `ALLOWED_ORIGINS` to exact production GitHub Pages origin and local development origins. Add a custom domain only after it is configured. Wildcard CORS is not used.
+
+## 4. Run and test
+
+```bash
+npm install
+npm run db:local
+npm test
+npm run dev:api
+```
+
+Endpoints:
+
+- `GET /api/health`
+- `GET /api/categories`
+- `GET /api/books?q=...&category=...&limit=24&offset=0`
+- `GET /api/admin/books` — Cloudflare Access protected.
+- `POST /api/admin/books` — protected.
+- `PUT /api/admin/books/:uuid` — protected.
+- `DELETE /api/admin/books/:uuid` — protected, unpublished records only.
+
+A book can only be published when both rights confirmation and editorial approval are true. Admin changes are written to the audit table. Published books must be archived rather than deleted.
+
+## 5. Deployment
+
+Before deployment:
+
+1. Replace the D1 placeholder with the actual database ID.
+2. Configure the Access application, allow-list and allowed origins.
+3. Apply remote D1 migrations after verifying the account and database.
+4. Deploy using `npm run deploy:api`.
+5. Test health, public catalogue and blocked unauthenticated admin requests.
+6. Record the Worker API URL in frontend configuration.
+
+## Data contract
+
+Public book prices are integer sen (RM9.90 = 990). Browser values are never trusted for a future checkout total. Private e-book paths are not exposed by the public API.
+
+## Security boundaries
+
+- Admin routes require a verified Cloudflare Access JWT and allow-listed email.
+- Public routes return published records only.
+- SQL statements use bound parameters.
+- Request bodies are size-limited and validated.
+- Unknown book fields are rejected.
+- Paid book assets are not exposed by this API.
+- Payment and customer entitlement must be implemented server-side in a later milestone.

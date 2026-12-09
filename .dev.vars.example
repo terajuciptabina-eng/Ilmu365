@@ -1,0 +1,5 @@
+# Copy to .dev.vars for local development. Never commit real credentials.
+ACCESS_TEAM_DOMAIN=
+ACCESS_AUD=
+ADMIN_EMAILS=
+ALLOWED_ORIGINS=http://localhost:4173,http://127.0.0.1:4173
