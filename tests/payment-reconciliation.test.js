@@ -49,7 +49,15 @@ test("reconciliation flags mismatched payment references",async()=>{
 });
 
 test("reconciliation rejects orders without a bill code and does not call gateway",async()=>{
- const h=setup(); const db={prepare(sql){return{bind(){return this;},async first(){return{id:"x",bill_code:null,status:"pending",subtotal_minor:1990}}}};
+ const h=setup();
+ const db={
+  prepare(sql){
+   return {
+    bind(){return this;},
+    async first(){return {id:"x",bill_code:null,status:"pending",subtotal_minor:1990};}
+   };
+  }
+ };
  try {
   const response=await reconcilePaymentOrder("x",{DB:db,TOYYIBPAY_SECRET_KEY:"secret"});
   assert.equal(response.status,409);
