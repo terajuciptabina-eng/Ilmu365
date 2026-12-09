@@ -7,7 +7,7 @@ const categoryIcons=['✦','☾','۞','❖','§','◈','⌘','❧','✧','⚖','
 const storageKey='ilmu365-cart';
 const customerTokenKey='ilmu365-customer-session';
 let customerToken=sessionStorage.getItem(customerTokenKey)||'';
-const apiBase=()=>String(window.ILMU365_CONFIG?.apiBase||'').replace(/\\/$/,'');
+const apiBase=()=>String(window.ILMU365_CONFIG?.apiBase||'').replace(/\/$/,'');
 async function customerRequest(path,options={}){const headers={...(options.headers||{}),authorization:'Bearer '+customerToken};const response=await fetch(apiBase()+path,{...options,headers});const data=options.raw?response:await response.json().catch(()=>({error:'Respons pelayan tidak sah.'}));if(!response.ok)throw new Error(data.error||'Permintaan gagal.');return data;}
 function setCustomerToken(token){customerToken=token||'';if(customerToken)sessionStorage.setItem(customerTokenKey,customerToken);else sessionStorage.removeItem(customerTokenKey);}
 function showAccountError(message){$('#account-error').textContent=message||'';}
