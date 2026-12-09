@@ -7,12 +7,12 @@ const categoryIcons=['✦','☾','۞','❖','§','◈','⌘','❧','✧','⚖','
 const storageKey='ilmu365-cart';
 try{const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');state.cart=Array.isArray(saved)?saved.filter(item=>item&&typeof item.id==='string'&&Number.isInteger(item.qty)&&item.qty>0):[]}catch{state.cart=[]}
 
-function cover(book){return '<div class="cover cover-'+Math.min(8,Math.max(1,Number(book.cover)||1))+'"><small>ILMU 365 · E-BOOK</small><b>'+safe(book.title)+'</b><em>ILMU BAHARU SETIAP HARI</em></div>'}
+function cover(book){if(book.cover_image)return '<div class="cover cover-image-only"><img class="cover-image" src="'+safe(book.cover_image)+'" alt="Kulit buku '+safe(book.title)+'" loading="lazy"></div>';return '<div class="cover cover-'+Math.min(8,Math.max(1,Number(book.cover)||1))+'"><small>ILMU 365 · E-BOOK</small><b>'+safe(book.title)+'</b><em>ILMU BAHARU SETIAP HARI</em></div>'}
 function getVisibleBooks(){
   let books=[...state.books];
   if(state.filter==='popular')books=books.filter(book=>book.is_featured===true||book.is_featured===1||book.tag==='popular');
   if(state.filter==='new')books=books.filter(book=>book.tag==='new'||book.published_at).sort((a,b)=>String(b.published_at||'').localeCompare(String(a.published_at||''))).slice(0,8);
-  if(state.filter==='free')books=books.filter(book=>Number(book.price)===0);
+  if(state.filter==='free')books=books.filter(book=>book.availability!=='editorial_review'&&Number(book.price)===0);
   if(state.category)books=books.filter(book=>book.category===state.category);
   const query=state.query.trim().toLocaleLowerCase('ms');
   if(query)books=books.filter(book=>[book.title,book.author,book.category,book.description].join(' ').toLocaleLowerCase('ms').includes(query));
@@ -82,7 +82,7 @@ function renderCategories(){
 }
 function openBook(id){
   const book=state.books.find(item=>item.id===id);if(!book)return;
-  $('#book-dialog-content').innerHTML='<div class="dialog-book"><div class="dialog-cover">'+cover(book)+'</div><div class="dialog-details"><div class="eyebrow">'+safe(book.category)+'</div><h3 id="dialog-book-title">'+safe(book.title)+'</h3><small>Oleh '+safe(book.author)+'</small><p>'+safe(book.description)+'</p><div class="price">'+(Number(book.price)===0?'PERCUMA':money(book.price))+'</div></div></div>';
+  $('#book-dialog-content').innerHTML='<div class="dialog-book"><div class="dialog-cover">'+cover(book)+'</div><div class="dialog-details"><div class="eyebrow">'+safe(book.category)+'</div><h3 id="dialog-book-title">'+safe(book.title)+'</h3><small>Oleh '+safe(book.author)+'</small><p>'+safe(book.description)+'</p><div class="price">'+(book.availability==='editorial_review'?'DALAM SEMAKAN':Number(book.price)===0?'PERCUMA':money(book.price))+'</div></div></div>';
   $('#book-dialog-action').innerHTML=book.availability==='editorial_review'?'<p class="editorial-notice" role="status">Buku ini belum dibuka untuk jualan. Kami sedang menyemak manuskrip dan rujukan.</p>':'<button class="button button-dark" type="button" data-dialog-add="'+safe(book.id)+'">Tambah ke troli <span>→</span></button>';
   $('#book-dialog').showModal();$('#book-dialog-content').scrollTop=0;
   $('[data-dialog-add]').onclick=()=>{addToCart(book.id);$('#book-dialog').close()};
