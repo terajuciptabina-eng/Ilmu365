@@ -304,7 +304,7 @@ test("public book API exposes a safe availability flag without exposing private 
           bind() { return this; },
           async first() { return { total: 1 }; },
           async all() {
-            assert.ok(sql.includes("CASE WHEN b.price_set = 1 AND b.price_minor > 0 AND b.private_ebook_key IS NOT NULL AND b.private_ebook_key != '' THEN 'available' ELSE 'unavailable' END AS availability"));
+            assert.ok(sql.includes("CASE WHEN b.price_set = 1 AND b.price_minor > 0 AND b.private_ebook_key IS NOT NULL AND b.private_ebook_key != '' AND b.rights_confirmed = 1 THEN 'available' ELSE 'unavailable' END AS availability"));
             return { results: [{ id: "book-1", title: "Test book", price_minor: 990, price_set: 1, availability: "unavailable" }] };
           }
         };
@@ -326,7 +326,7 @@ test("God Mode published books can enter ToyyibPay checkout without editorial/QC
   assert.match(source, /Number\(b\.price_set\)!==1/);
   assert.match(source, /Number\(b\.price_minor\)<=0/);
   assert.doesNotMatch(source, /active_qc_status!=="passed"/);
-  assert.doesNotMatch(source, /Number\(b\.rights_confirmed\)!==1/);
+  assert.match(source, /Number\(b\.rights_confirmed\)!==1/);
   assert.doesNotMatch(source, /Number\(b\.editorial_approved\)!==1/);
   assert.doesNotMatch(source, /Number\(b\.verified_source_count\)<=0/);
   assert.match(source, /if\(!env\.EBOOKS_BUCKET\)/);
