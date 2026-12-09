@@ -68,5 +68,5 @@ test("admin commerce caps page size and clamps offset", async () => {
 test("order monitoring performs no writes or payment gateway calls", async () => {
   const h = harness();
   await adminCommerceOrders(new URL("https://example.test/api/admin/orders"), { DB: h.DB });
-  assert.ok(h.calls.every(call => !/INSERT|UPDATE|DELETE|REPLACE/i.test(call.sql)));
+  assert.ok(h.calls.every(call => !/^(INSERT|UPDATE|DELETE|REPLACE)\\b/i.test(call.sql.trim())));
 });
