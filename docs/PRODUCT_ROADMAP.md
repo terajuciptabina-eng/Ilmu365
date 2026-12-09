@@ -90,7 +90,7 @@ This roadmap translates the business proposal into deliverable product stages. A
 - [ ] Cover and interior file validation.
 - [ ] Publishing schedule and audit log viewer.
 
-**Current first-title gate:** ILM009 is listed for discovery but remains non-purchasable. Its PDF contents page lists 18 chapters while the body contains 12; source citations and current statutory references also require completion. See [ILM009 editorial review](editorial-review-ILM009.md).
+**Current first-title gate:** ILM009 is listed for discovery but remains non-purchasable. The revised 34-page proof reconciles the contents page to the 12 chapter headings in the body. The publisher-confirmed price is RM9.90 and author permission has been confirmed in the project conversation. Legal and factual source verification, Qur'anic text checking, complete bibliography, full copy-edit, final manuscript QC, and secure paid-delivery testing remain open. See [ILM009 editorial review](editorial-review-ILM009.md).
 
 **Acceptance:** no manuscript can become publicly purchasable without required editorial approval, rights confirmation and publication metadata.
 
