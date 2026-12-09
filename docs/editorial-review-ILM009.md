@@ -65,3 +65,13 @@
 - Proposed/confirmed retail list price supplied by publisher: **RM9.90**.
 - Static storefront record now carries RM9.90 and the product detail can display the price.
 - The title remains in editorial review and the add-to-cart action remains disabled. Price confirmation does not itself complete the legal/source review, rights record, private file storage, payment processing or secure customer delivery.
+
+
+## Publisher confirmation and price update — 9 December 2026
+
+- The publisher confirmed in the project conversation that permission to publish was obtained from the author.
+- Retail list price confirmed by the publisher: **RM9.90**.
+- The catalogue record reflects RM9.90.
+- The production D1 seed migration stages ILM009 in `review`, with `rights_confirmed = 1`, `price_minor = 990`, and `price_set = 1`.
+- `editorial_approved` remains **0**. The seed deliberately does not publish the book or enable customer purchases.
+- The editorial/source, references and legal-risk review must be completed before the editor changes the title to approved/published.

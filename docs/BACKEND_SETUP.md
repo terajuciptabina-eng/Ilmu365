@@ -115,3 +115,38 @@ The protected admin console can upload a PDF to `PUT /api/admin/books/:uuid/eboo
 Before using this feature, create a **private** R2 bucket named `ilmu365-private-books` in the intended Cloudflare account and add an R2 binding named `EBOOKS_BUCKET` to the Worker configuration. Do not enable public bucket access or a public custom domain. Apply migrations through `npm run db:remote` only after checking the D1 database ID.
 
 This is private manuscript storage, not paid delivery. No customer download endpoint is enabled until customer identity, verified payment, entitlement checks and expiring delivery authorization are implemented and tested.
+
+
+## 7. Automated production bootstrap and deployment
+
+A manual GitHub Actions workflow is available at **Actions → Deploy ILMU 365 API to Cloudflare → Run workflow**. It creates/reuses the dedicated D1 database `ilmu365-db`, creates/reuses the private R2 bucket `ilmu365-private-books`, applies migrations, deploys the Worker, smoke-tests the API, then writes the detected Worker URL into `config.js` and pushes that public endpoint configuration to `main` so GitHub Pages can deploy the live API connection.
+
+Before running it, configure these GitHub repository secrets:
+
+- `CLOUDFLARE_API_TOKEN` — scoped to the intended Cloudflare account with **D1 Write**, **Workers R2 Storage Write**, and **Workers Scripts Edit** permissions.
+- `CLOUDFLARE_ACCOUNT_ID` — the 32-character ID of that same account.
+
+Configure these GitHub repository variables:
+
+- `ACCESS_TEAM_DOMAIN` — e.g. the Cloudflare Access team domain, without protocol.
+- `ACCESS_AUD` — audience tag from the Cloudflare Access application.
+- `ADMIN_EMAILS` — comma-separated exact administrator email addresses.
+
+The two Cloudflare secrets are required. The three Access variables are optional as a group during initial public API deployment; if left empty, public catalogue endpoints work but all admin endpoints return 503 until Access is configured. Never put API tokens or other secrets in repository variables or source files.
+
+### Cloudflare Access prerequisite
+
+In the selected Cloudflare account, create Access self-hosted applications for the deployed Worker hostname covering both `/admin*` and `/api/admin/*`. Add an Allow policy for the exact administrator email(s). Configure the same team domain and application audience in the GitHub variables above. Do not protect the public `/api/books`, `/api/categories` or `/api/health` paths with an interactive Access login.
+
+### Acceptance checks
+
+The workflow must:
+1. Run syntax and automated tests.
+2. Create/reuse D1 and a private R2 bucket without enabling public bucket access.
+3. Apply all D1 migrations remotely using the actual database UUID.
+4. Deploy the Worker.
+5. Verify `/api/health` reports `database: connected`.
+6. Verify all 30 categories and a valid public books response.
+7. Connect the storefront to the deployed Worker URL and trigger the Pages deployment.
+
+A successful API deployment does not by itself enable sales. Customer identity, payment provider credentials/webhooks, order records, verified entitlements, private PDF upload, and secure time-limited e-book delivery remain separate production acceptance gates.
