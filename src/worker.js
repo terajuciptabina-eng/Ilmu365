@@ -2,7 +2,7 @@ import { verifyAccessIdentity } from "./auth.js";
 import { validateEditorialSource } from "./editorial-sources.js";
 import { adminHtml } from "./admin.js";
 import { canTransitionStatus, slugify, validateBookInput } from "./validation.js";
-import { validatePdfUpload, MAX_EBOOK_BYTES } from "./private-files.js";
+import { validatePdfUpload, inspectPdfQuality, MAX_EBOOK_BYTES } from "./private-files.js";
 
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" };
 const MAX_BODY_BYTES = 64 * 1024;
@@ -65,7 +65,7 @@ async function publicBooks(url, env) {
 async function listEbookVersions(bookId, env) {
   const book = await env.DB.prepare("SELECT id FROM books WHERE id = ?").bind(bookId).first();
   if (!book) return json({ error: "Buku tidak ditemui." }, 404);
-  const { results } = await env.DB.prepare("SELECT id, version_number, file_size, uploaded_by, uploaded_at, is_active FROM ebook_versions WHERE book_id = ? ORDER BY version_number DESC").bind(bookId).all();
+  const { results } = await env.DB.prepare("SELECT id, version_number, file_size, uploaded_by, uploaded_at, is_active, qc_status, qc_report_json, page_count FROM ebook_versions WHERE book_id = ? ORDER BY version_number DESC").bind(bookId).all();
   return json({ versions: results });
 }
 async function restoreEbookVersion(bookId, versionId, env, actor) {
@@ -92,6 +92,7 @@ async function uploadPrivateEbook(request, id, env, actor) {
   const bytes = new Uint8Array(await request.arrayBuffer());
   const validation = validatePdfUpload(bytes);
   if (!validation.ok) return json({ error: validation.error }, validation.status);
+  const quality = inspectPdfQuality(bytes);
   const book = await env.DB.prepare("SELECT id FROM books WHERE id = ?").bind(id).first();
   if (!book) return json({ error: "Buku tidak ditemui." }, 404);
   const latest = await env.DB.prepare("SELECT COALESCE(MAX(version_number), 0) AS latest FROM ebook_versions WHERE book_id = ?").bind(id).first();
@@ -106,15 +107,15 @@ async function uploadPrivateEbook(request, id, env, actor) {
   try {
     await env.DB.batch([
       env.DB.prepare("UPDATE ebook_versions SET is_active = 0 WHERE book_id = ?").bind(id),
-      env.DB.prepare("INSERT INTO ebook_versions (id, book_id, version_number, object_key, file_size, uploaded_by, uploaded_at, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, 1)").bind(versionId, id, versionNumber, key, bytes.byteLength, actor, uploadedAt),
+      env.DB.prepare("undefined").bind(versionId, id, versionNumber, key, bytes.byteLength, actor, uploadedAt, quality.status, JSON.stringify(quality), quality.page_count),
       env.DB.prepare("UPDATE books SET private_ebook_key = ?, ebook_uploaded_at = ?, updated_at = ? WHERE id = ?").bind(key, uploadedAt, uploadedAt, id)
     ]);
   } catch (error) {
     try { await env.EBOOKS_BUCKET.delete(key); } catch (cleanupError) { console.error("ILMU365 new version cleanup failed", cleanupError); }
     throw error;
   }
-  await audit(env, actor, "book.manuscript_version_uploaded", "book", id, { versionId, versionNumber, bytes: bytes.byteLength });
-  return json({ id, uploaded: true, storage: "private", version_id: versionId, version_number: versionNumber, bytes: bytes.byteLength }, 201);
+  await audit(env, actor, "book.manuscript_version_uploaded", "book", id, { versionId, versionNumber, bytes: bytes.byteLength, qcStatus: quality.status, pageCount: quality.page_count });
+  return json({ id, uploaded: true, storage: "private", version_id: versionId, version_number: versionNumber, bytes: bytes.byteLength, quality }, 201);
 }
 async function adminAudit(url, env) {
   const limit = Math.min(100, Math.max(1, Number.parseInt(url.searchParams.get("limit") || "50", 10) || 50));
@@ -213,6 +214,12 @@ async function adminBookById(request, id, env, actor) {
     const book = { ...existing, ...validated.value };
     if (!canTransitionStatus(existing.status, book.status, book)) {
       return json({ error: "Peralihan status tidak dibenarkan. Aliran: draf → semakan → diluluskan → diterbitkan → arkib. Kelulusan hak cipta dan editorial diperlukan sebelum penerbitan." }, 422);
+    }
+    if (validated.value.status === "approved" || validated.value.status === "published") {
+      const activeVersion = await env.DB.prepare("SELECT qc_status FROM ebook_versions WHERE book_id = ? AND is_active = 1").bind(id).first();
+      if (!activeVersion || activeVersion.qc_status !== "passed") {
+        return json({ error: "Pengesahan manuskrip belum lulus. Muat naik PDF yang lulus pemeriksaan integriti sebelum meluluskan atau menerbitkan buku.", manuscript_qc: activeVersion?.qc_status || "not_checked" }, 422);
+      }
     }
     if (validated.value.category_slug) {
       const category = await env.DB.prepare("SELECT slug FROM categories WHERE slug = ? AND is_active = 1").bind(validated.value.category_slug).first();

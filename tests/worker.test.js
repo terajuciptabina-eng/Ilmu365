@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import worker from "../src/worker.js";
 import { adminHtml } from "../src/admin.js";
 import vm from "node:vm";
-import { validatePdfUpload } from "../src/private-files.js";
+import { validatePdfUpload, inspectPdfQuality } from "../src/private-files.js";
 
 function database() {
   return {
@@ -106,7 +106,7 @@ test("private manuscript upload route requires Cloudflare Access", async () => {
 });
 
 test("private manuscript upload validates PDF signature and size", () => {
-  assert.equal(validatePdfUpload(new TextEncoder().encode("%PDF-1.7\\nbody")).ok, true);
+  assert.equal(validatePdfUpload(new TextEncoder().encode("%PDF-1.7\nbody")).ok, true);
   assert.equal(validatePdfUpload(new TextEncoder().encode("not a pdf")).ok, false);
   assert.equal(validatePdfUpload(new Uint8Array(25 * 1024 * 1024 + 1)).status, 413);
 });
@@ -139,4 +139,32 @@ test("publishing console includes manuscript version history and restore flow", 
   assert.match(adminHtml, /Sejarah versi manuskrip/);
   assert.match(adminHtml, /loadEbookVersions/);
   assert.match(adminHtml, /restoreEbookVersion/);
+});
+
+test("PDF quality control detects structure, pages and metadata", () => {
+  const good = new TextEncoder().encode("%PDF-1.7\n1 0 obj << /Type /Page >> endobj\n2 0 obj << /Title (Ilmu365 Test) /Author (Penulis) >> endobj\nstartxref\n123\n%%EOF");
+  const report = inspectPdfQuality(good);
+  assert.equal(report.status, "passed");
+  assert.equal(report.page_count, 1);
+  assert.equal(report.metadata.title, "Ilmu365 Test");
+  assert.equal(report.metadata.author, "Penulis");
+  assert.ok(report.checks.every(item => item.status === "passed"));
+});
+test("PDF quality control flags incomplete PDF structures", () => {
+  const broken = new TextEncoder().encode("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj");
+  const report = inspectPdfQuality(broken);
+  assert.equal(report.status, "failed");
+  assert.ok(report.checks.some(item => item.key === "eof" && item.status === "failed"));
+  assert.ok(report.checks.some(item => item.key === "pages" && item.status === "failed"));
+});
+test("PDF quality control sends active PDF features to manual review", () => {
+  const suspicious = new TextEncoder().encode("%PDF-1.7\n1 0 obj << /Type /Page /OpenAction 2 0 R >> endobj\nstartxref\n1\n%%EOF");
+  const report = inspectPdfQuality(suspicious);
+  assert.equal(report.status, "review");
+  assert.ok(report.warnings.some(item => item.includes("tindakan automatik")));
+});
+test("publishing console exposes the manuscript QC report panel", () => {
+  assert.match(adminHtml, /Quality Control/);
+  assert.match(adminHtml, /showEbookQc/);
+  assert.match(adminHtml, /Laporan QC/);
 });
