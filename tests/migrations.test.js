@@ -16,3 +16,10 @@ test("manuscript version migration preserves legacy private ebook objects", () =
   assert.match(sql, /INSERT OR IGNORE INTO ebook_versions/);
   assert.match(sql, /idx_ebook_versions_one_active/);
 });
+
+test("manuscript QC migration adds persisted report fields", () => {
+  const sql = readFileSync(new URL("../migrations/0008_manuscript_quality_control.sql", import.meta.url), "utf8");
+  assert.match(sql, /qc_status/);
+  assert.match(sql, /qc_report_json/);
+  assert.match(sql, /page_count/);
+});
