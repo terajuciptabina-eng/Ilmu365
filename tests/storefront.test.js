@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import vm from "node:vm";
 
 const books = JSON.parse(readFileSync(new URL("../data/books.json", import.meta.url), "utf8"));
 const categories = JSON.parse(readFileSync(new URL("../data/categories.json", import.meta.url), "utf8"));
@@ -100,4 +101,13 @@ test("production seed stages ILM009 at RM9.90 without bypassing editorial approv
   assert.match(migration, /'review', 1, 0,/);
   assert.match(migration, /editorial_approved/);
   assert.match(migration, /Sukhairi bin Napiah/);
+});
+
+test("payment return page inline JavaScript parses and uses server-side verification", () => {
+  const page = readFileSync(new URL("../payment-return.html", import.meta.url), "utf8");
+  const start = page.indexOf("<script>", page.indexOf('<script src="config.js"></script>'));
+  const end = page.indexOf("</script>", start);
+  assert.ok(start >= 0 && end > start);
+  assert.doesNotThrow(() => new vm.Script(page.slice(start + 8, end)));
+  assert.match(page, /api\/payments\/verify/);
 });
