@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import worker from "../src/worker.js";
 import { adminHtml } from "../src/admin.js";
 import vm from "node:vm";
+import { readFileSync } from "node:fs";
 import { validatePdfUpload, inspectPdfQuality } from "../src/private-files.js";
 
 function database() {
@@ -209,4 +210,23 @@ test("publishing console renders the readiness dashboard and refresh control", (
 test("publishing console wires transition buttons to their book IDs", () => {
   assert.match(adminHtml, /button\.dataset\.transition,button\.dataset\.next/);
   assert.match(adminHtml, /data-view-qc/);
+});
+
+ 
+test("production Worker routes Admin and API paths on the ILMU365 storefront hostname", () => {
+  const config = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
+  assert.deepEqual(config.routes, [
+    { pattern: "ilmu365.hellogomogie.com/admin*", zone_name: "hellogomogie.com" },
+    { pattern: "ilmu365.hellogomogie.com/api/*", zone_name: "hellogomogie.com" }
+  ]);
+  assert.equal(config.vars.TOYYIBPAY_MODE, "sandbox");
+  assert.ok(config.vars.ALLOWED_ORIGINS.includes("https://ilmu365.hellogomogie.com"));
+  assert.ok(!config.vars.ALLOWED_ORIGINS.includes("https://admin.ilmu365.hellogomogie.com"));
+  assert.ok(!config.vars.ALLOWED_ORIGINS.includes("https://api.ilmu365.hellogomogie.com"));
+});
+
+test("storefront API configuration uses the same ILMU365 hostname", () => {
+  const config = readFileSync(new URL("../config.js", import.meta.url), "utf8");
+  assert.ok(config.includes('apiBase: "https://ilmu365.hellogomogie.com"'));
+  assert.ok(!config.includes("api.ilmu365.hellogomogie.com"));
 });
