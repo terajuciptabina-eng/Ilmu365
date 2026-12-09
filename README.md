@@ -3,11 +3,11 @@
 **Digital Publishing & E-book Marketplace**  
 *Ilmu Baharu Setiap Hari.*
 
-ILMU 365 is a Malaysian digital publishing platform concept focused on discovering, purchasing and reading digital books across multiple fields of knowledge.
+ILMU 365 is a Malaysian digital publishing platform focused on discovering, publishing, purchasing and reading digital books across multiple fields of knowledge.
 
 ## Product direction
 
-The platform is intended to grow from a publisher-owned e-book storefront into a broader publishing ecosystem:
+The platform is designed to grow from a publisher-owned e-book storefront into a broader publishing ecosystem:
 
 - Discover books by title, category, author and keyword.
 - Editorial discovery for new releases and curated selections.
@@ -22,10 +22,10 @@ The platform is intended to grow from a publisher-owned e-book storefront into a
 
 ## Current implementation
 
-The current codebase is a **frontend storefront prototype**:
+### Public storefront
 
 - Responsive editorial storefront for mobile and desktop.
-- 30 subject categories.
+- 30 subject categories aligned with the project proposal.
 - Search across title, author, category and description.
 - Curated, latest and free catalogue filters.
 - Price and title sorting.
@@ -33,25 +33,40 @@ The current codebase is a **frontend storefront prototype**:
 - Browser-persisted shopping cart with quantity controls.
 - Clear account and payment availability states.
 - Accessible navigation, dialogs, keyboard controls and empty states.
+- Custom domain: [ilmu365.hellogomogie.com](https://ilmu365.hellogomogie.com), deployed through GitHub Pages.
+
+### Publishing backend foundation
+
+- Cloudflare Worker API source in `src/worker.js`.
+- D1 schema and category seed migrations in `migrations/`.
+- Public read-only book and category endpoints.
+- Cloudflare Access JWT verification and administrator email allow-list.
+- Protected publishing console at the Worker `/admin` route.
+- Book metadata create/update workflow with editorial states.
+- Rights confirmation and editorial approval gates before publication.
+- Audit records for administrative book changes.
+- Automated tests for validation, Worker routes, CORS and catalogue integrity.
+- GitHub Actions quality checks run before Pages deployment.
+
+**Deployment boundary:** the storefront is deployed. The Worker source is in GitHub, but the production API is not yet deployed. It still requires a real Cloudflare D1 database ID and Cloudflare Access configuration. The public catalogue therefore remains demonstration data until the API is deployed and connected.
 
 The sample catalogue is demonstration content. It must not be treated as a real sales ranking, verified reader rating or a published catalogue.
 
 ## Not yet implemented
 
-The following require backend services and are not represented as production-ready:
+The following are not production-ready:
 
-- User registration, authentication and account recovery.
+- Customer registration, login, logout and account recovery.
 - Order database and payment gateway integration.
-- Payment webhook verification and refund handling.
-- Secure e-book storage, signed delivery URLs and entitlement checks.
-- Reader library, in-browser reader and download history.
+- Payment webhook verification, refunds and reconciliation.
+- Secure e-book storage, signed delivery URLs and purchase entitlements.
+- Customer digital library, in-browser reader and download history.
 - Reviews, moderation and verified-purchase rules.
 - Membership plans, subscription billing and access control.
 - Affiliate attribution, commission ledger and payout management.
-- Publisher onboarding, manuscript submission and royalty accounting.
-- Protected publishing console, D1 catalogue API and controlled editorial approval workflow.
-- Customer accounts, payment processing, secure e-book delivery and full digital-library features remain future work.
-- Audio book playback and multilingual catalogue operations.
+- Publisher onboarding, manuscript upload/versioning and royalty accounting.
+- Full role-based publishing permissions and editorial source/citation management.
+- Audiobook playback and multilingual catalogue operations.
 
 Do not publish private e-book files or payment credentials in this public repository. Access to paid content must be enforced server-side; hiding a download link in the frontend is not sufficient.
 
@@ -74,9 +89,18 @@ python3 -m http.server 4173
 
 Open `http://localhost:4173`.
 
+For API development:
+
+```bash
+npm install
+npm run dev:api
+```
+
+See [Backend Setup](docs/BACKEND_SETUP.md) before creating or deploying Cloudflare resources.
+
 ## GitHub Pages
 
-The deployment workflow is `.github/workflows/pages.yml`. In GitHub repository settings, Pages must use **GitHub Actions** as its deployment source. Confirm the latest Actions run and the published URL before treating a deployment as live.
+The deployment workflow is `.github/workflows/pages.yml`. In GitHub repository settings, Pages must use **GitHub Actions** as its deployment source. Pull requests run quality checks without publishing a preview over production. Pushes to `main` deploy only after the quality job passes.
 
 ## Project structure
 
@@ -85,8 +109,14 @@ The deployment workflow is `.github/workflows/pages.yml`. In GitHub repository s
 - `app.js` — catalogue, search, cart and interaction logic.
 - `data/books.json` — demonstration book catalogue.
 - `data/categories.json` — the 30 proposal categories.
-- `.github/workflows/pages.yml` — GitHub Pages deployment workflow.
+- `src/worker.js` — Cloudflare Worker API.
+- `src/admin.js` — protected publishing console.
+- `src/auth.js` — Cloudflare Access identity verification.
+- `src/validation.js` — book input and editorial workflow validation.
+- `migrations/` — D1 schema and seed data.
+- `tests/` — automated validation, Worker and storefront data tests.
+- `.github/workflows/pages.yml` — quality gate and GitHub Pages deployment.
 
 ## Development roadmap
 
-See [Product Roadmap](docs/PRODUCT_ROADMAP.md) for the staged delivery plan and production acceptance requirements.
+See [Product Roadmap](docs/PRODUCT_ROADMAP.md) for staged delivery and production acceptance requirements.
