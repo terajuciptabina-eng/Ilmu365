@@ -24,7 +24,20 @@ function getVisibleBooks(){
 }
 function renderBooks(){
   const books=getVisibleBooks();
-  $('#book-grid').innerHTML=books.map(book=>'<article class="book-card" data-id="'+safe(book.id)+'" tabindex="0" aria-label="Lihat '+safe(book.title)+'"><div class="cover-wrap">'+cover(book)+(book.badge?'<span class="book-badge">'+safe(book.badge)+'</span>':'')+'<button class="quick-add" type="button" data-add="'+safe(book.id)+'" aria-label="Tambah '+safe(book.title)+' ke troli">+</button></div><div class="book-meta"><div class="book-category">'+safe(book.category)+'</div><h3 class="book-title">'+safe(book.title)+'</h3><div class="book-author">'+safe(book.author)+'</div><div class="book-price-row"><span class="book-price '+(Number(book.price)===0?'free':'')+'">'+(Number(book.price)===0?'PERCUMA':money(book.price))+'</span><span class="book-rating">E-BOOK</span></div></div></article>').join('');
+  $('#book-grid').innerHTML=books.map(book=>{
+    const review=book.availability==='editorial_review';
+    const badge=book.badge|| (review?'SEMAKAN EDITORIAL':'');
+    const priceLabel=review?'DALAM SEMAKAN':Number(book.price)===0?'PERCUMA':money(book.price);
+    return `<article class="book-card" data-id="${safe(book.id)}" tabindex="0" aria-label="Lihat ${safe(book.title)}">
+      <div class="cover-wrap">${cover(book)}${badge?'<span class="book-badge">'+safe(badge)+'</span>':''}
+        ${review?'':'<button class="quick-add" type="button" data-add="'+safe(book.id)+'" aria-label="Tambah '+safe(book.title)+' ke troli">+</button>'}
+      </div>
+      <div class="book-meta"><div class="book-category">${safe(book.category)}</div><h3 class="book-title">${safe(book.title)}</h3>
+        <div class="book-author">${safe(book.author)}</div>
+        <div class="book-price-row"><span class="book-price ${Number(book.price)===0&&!review?'free':''}">${priceLabel}</span><span class="book-rating">E-BOOK</span></div>
+      </div>
+    </article>`;
+  }).join('');
   $('#empty-state').hidden=books.length>0;
   $('#book-grid').hidden=books.length===0;
   $('#result-count').textContent=books.length+' '+(books.length===1?'tajuk':'tajuk');
@@ -70,13 +83,13 @@ function renderCategories(){
 function openBook(id){
   const book=state.books.find(item=>item.id===id);if(!book)return;
   $('#book-dialog-content').innerHTML='<div class="dialog-book"><div class="dialog-cover">'+cover(book)+'</div><div class="dialog-details"><div class="eyebrow">'+safe(book.category)+'</div><h3 id="dialog-book-title">'+safe(book.title)+'</h3><small>Oleh '+safe(book.author)+'</small><p>'+safe(book.description)+'</p><div class="price">'+(Number(book.price)===0?'PERCUMA':money(book.price))+'</div></div></div>';
-  $('#book-dialog-action').innerHTML='<button class="button button-dark" type="button" data-dialog-add="'+safe(book.id)+'">Tambah ke troli <span>→</span></button>';
+  $('#book-dialog-action').innerHTML=book.availability==='editorial_review'?'<p class="editorial-notice" role="status">Buku ini belum dibuka untuk jualan. Kami sedang menyemak manuskrip dan rujukan.</p>':'<button class="button button-dark" type="button" data-dialog-add="'+safe(book.id)+'">Tambah ke troli <span>→</span></button>';
   $('#book-dialog').showModal();$('#book-dialog-content').scrollTop=0;
   $('[data-dialog-add]').onclick=()=>{addToCart(book.id);$('#book-dialog').close()};
 }
 function persistCart(){try{localStorage.setItem(storageKey,JSON.stringify(state.cart))}catch{showToast('Troli tidak dapat disimpan pada peranti ini.')}renderCart()}
 function addToCart(id){
-  const book=state.books.find(item=>item.id===id);if(!book)return;
+  const book=state.books.find(item=>item.id===id);if(!book||book.availability==='editorial_review')return;
   const existing=state.cart.find(item=>item.id===id);
   if(existing)existing.qty+=1;else state.cart.push({id,qty:1});
   persistCart();showToast('“'+book.title+'” ditambah ke troli.');openCart();

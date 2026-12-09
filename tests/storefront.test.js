@@ -16,7 +16,8 @@ test("demonstration books have unique IDs and valid category references", () => 
   for (const book of books) {
     assert.ok(book.title && book.author && book.description, "book metadata is complete");
     assert.ok(categories.includes(book.category), book.title + " references an unknown category");
-    assert.ok(Number.isFinite(book.price) && book.price >= 0, book.title + " has an invalid price");
+    if (book.availability === "editorial_review") assert.equal(book.price, null, book.title + " must not advertise an unapproved price");
+    else assert.ok(Number.isFinite(book.price) && book.price >= 0, book.title + " has an invalid price");
     assert.ok(Number.isInteger(book.cover) && book.cover >= 1 && book.cover <= 8, book.title + " has an invalid cover variant");
   }
 });
@@ -24,4 +25,15 @@ test("demonstration books have unique IDs and valid category references", () => 
 test("sample catalogue does not contain duplicate title-author pairs", () => {
   const pairs = books.map(book => (book.title + "|" + book.author).toLocaleLowerCase("ms"));
   assert.equal(new Set(pairs).size, pairs.length);
+});
+
+test("NGO ATAU POLIS is listed as an editorial-review title, not a purchasable item", () => {
+  const book = books.find(item => item.id === "ILM009");
+  assert.ok(book);
+  assert.equal(book.author, "Sukhairi bin Napiah");
+  assert.equal(book.publisher, "ILMU 365");
+  assert.equal(book.category, "Undang-undang dan Hak Rakyat");
+  assert.equal(book.page_count, 34);
+  assert.equal(book.availability, "editorial_review");
+  assert.equal(book.price, null);
 });
