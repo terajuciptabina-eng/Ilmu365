@@ -73,7 +73,7 @@ test("mobile real cover has explicit constrained dimensions and stylesheet cache
   assert.ok(css.includes("width: 84px !important"));
   assert.ok(css.includes("height: 126px !important"));
   assert.ok(css.includes("object-fit: cover"));
-  assert.ok(html.includes('href="styles.css?v=20261210-1"'));
+  assert.ok(html.includes('href="styles.css?v=20261210-customer"'));
 });
 
 test("ILM009 shows confirmed RM9.90 while remaining unavailable for purchase in editorial review", () => {
