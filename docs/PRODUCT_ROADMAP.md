@@ -16,8 +16,9 @@ This roadmap translates the business proposal into deliverable product stages. A
 - [x] Custom domain `https://ilmu365.hellogomogie.com`, DNS verified and HTTPS enforced.
 - [ ] Real book preview content and per-book sample permissions.
 - [x] Add first real manuscript entry and designed cover (ILM009; editorial review only).
-- [x] Reconcile manuscript contents page to the 12 chapter headings present in the body; revised 34-page proof generated.
-- [ ] Complete citations and current legal-reference review before publication.
+- [x] Reconcile the uploaded editable manuscript's original 18-entry contents table to the 12 actual chapter headings in the body.
+- [x] Generate a 36-page working editorial proof with a references section, section 27 clarification, TTPM jurisdiction note and complete Quran quotations.
+- [ ] Complete Malaysian legal and qualified Quran-text review, citation matching, full copy-edit and final design QC before publication.
 - [ ] Replace remaining demonstration catalogue entries with approved, publishable titles.
 
 ## Stage 2 — Publishing backend foundation
@@ -90,7 +91,7 @@ This roadmap translates the business proposal into deliverable product stages. A
 - [ ] Cover and interior file validation.
 - [ ] Publishing schedule and audit log viewer.
 
-**Current first-title gate:** ILM009 is listed for discovery but remains non-purchasable. The revised 34-page proof reconciles the contents page to the 12 chapter headings in the body. The publisher-confirmed price is RM9.90 and author permission has been confirmed in the project conversation. Legal and factual source verification, Qur'anic text checking, complete bibliography, full copy-edit, final manuscript QC, and secure paid-delivery testing remain open. See [ILM009 editorial review](editorial-review-ILM009.md).
+**Current first-title gate:** ILM009 is listed for discovery but remains non-purchasable. The editable source manuscript has been received and converted to a working DOCX. Its original contents table listed 18 entries while the body contains 12 chapters; a corrected 12-chapter contents table and a 36-page working editorial proof with bibliography have been generated. The publisher-confirmed price is RM9.90 and author permission has been confirmed in the project conversation. Qualified Malaysian legal review, qualified Quran-text review, final citation matching, full copy-edit, final manuscript QC, and secure paid-delivery testing remain open. The source manuscript and paid e-book file are not stored in this public repository. See [ILM009 editorial review](editorial-review-ILM009.md).
 
 **Acceptance:** no manuscript can become publicly purchasable without required editorial approval, rights confirmation and publication metadata.
 

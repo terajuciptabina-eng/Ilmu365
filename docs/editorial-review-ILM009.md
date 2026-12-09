@@ -5,7 +5,9 @@
 **Series:** Siri Bongkar Realiti Malaysia  
 **Publisher imprint:** ILMU 365  
 **Edition / format:** Edisi Pertama / E-Book  
-**Length:** 34 PDF pages (front matter included)  
+**Source manuscript:** editable RTF document uploaded with `.doc` extension; converted to DOCX for editorial work  
+**Source length:** 34 PDF pages before editorial changes  
+**Working proof:** 36-page editorial draft v1.2 (TOC, selected legal/religious-text corrections and bibliography added)  
 **Editorial state:** HOLD — not approved for sale  
 **Prepared:** 9 December 2026  
 **Contents-page proof:** `NGO_atau_polis_ILM009_TOC_dikemaskini.pdf` (34 pages; revised PDF page 4)
@@ -15,8 +17,9 @@
 - The title page (PDF page 5) gives the title, subtitle, author and series.
 - Copyright / publication page (PDF page 2) says © 2026 ILMU 365, Edisi Pertama, and format Buku Digital (E-Book).
 - The publisher's foreword (PDF pages 3–4) is signed by **Khairi Napiah**, identified as Pengasas ILMU 365. This is distinct from the named author, **Sukhairi bin Napiah**. Do not collapse these fields into one person.
-- The supplied PDF is 34 pages total. The chapter contents list 12 chapters.
-- The revised contents-page proof has been visually inspected and reconciled to the 12 chapter headings in the manuscript body. See [ILM009 contents-page reconciliation](ILM009-toc-reconciliation.md).
+- The editable source manuscript contains 12 substantive chapters, but its original contents table listed 18 entries and did not match the chapter body. The contents table has now been rebuilt to match the 12 actual chapter headings in the uploaded source.
+- The working editorial proof has been generated as a 36-page PDF, including a new references section. This is a working draft, not the approved publication file.
+- The cover artwork was retained in the editable DOCX. The final proof still requires complete page-by-page design and copy-edit review.
 - A full chapter-by-chapter audit, including the two visually inspected Quran excerpts, legal precision flags, source list and release checklist, is recorded in [ILM009 manuscript audit](ILM009-manuscript-audit.md).
 
 ## Source checks completed
@@ -37,9 +40,10 @@
 - The section 27 summary above is a preliminary source check, not a substitute for a qualified Malaysian legal review of the exact facts, exceptions and current text.
 - Keep all live-case language neutral: “disiasat”, “direman”, “didakwa” and “disabitkan” are not interchangeable. Do not describe a person as guilty based solely on a remand or police investigation.
 - Attribute claims about incidents, allegations and public statements to the named source and date. Do not generalise a particular allegation to all NGOs or all members of a community.
-- Visual inspection confirms that the Arabic and Malay quotations of Surah al-Ma'idah 5:8 (PDF page 17) and Surah al-Hujurat 49:6 (PDF page 21) are excerpts, not complete verses. Mark them explicitly as excerpts with ellipses, or replace them with complete verified text and translation. See the chapter-by-chapter audit for JAKIM references.
-- Add a complete references / bibliography section with publication title, author, date, URL and access date; remove raw extraction artifacts.
-- Chapter 10's Tribunal Tuntutan Pengguna guidance must remain conditional: current TTPM guidance sets a RM50,000 ceiling and three-year accrual period, and excludes purchases for business/company use. See https://ttpm.kpdn.gov.my/Bidang_Kuasa_Tribunal.html?lang=bm.
+- In the working editorial draft, Surah al-Ma'idah 5:8 and Surah al-Hujurat 49:6 have been set as complete Arabic verses with full Malay meanings; the Arabic has been placed as high-resolution artwork to preserve shaping and legibility. The translations were checked against JAKIM materials. A qualified Quranic text/translation reviewer must still proofread both before publication.
+- A 14-entry references section with article titles, dates and direct URLs has been added to the working draft. Match each in-text citation to the bibliography and add access dates during final proof.
+- Chapter 10 now states the TTPM RM50,000 ceiling, three-year accrual period and consumer eligibility distinction; the claim must still be within the Tribunal's subject-matter jurisdiction. Official guidance: https://ttpm.kpdn.gov.my/Bidang_Kuasa_Tribunal.html?lang=bm.
+- Chapter 3 now explains section 27(1) and the specific property-related scope of section 27(5). The Act 593 source used is a 2018 reprint, so current amendments and commencement must be checked by a Malaysian legal reviewer.
 - Complete a full copy-edit and final proofread of the entire manuscript, not only the contents page.
 
 ## Commercial / distribution gate
@@ -59,8 +63,8 @@
 - [x] Retail price confirmed at RM9.90.
 - [ ] Current legislation and section references checked by qualified Malaysian legal reviewer.
 - [ ] Case references and outcomes independently verified.
-- [ ] Qur'anic quotations / translation checked.
-- [ ] Full bibliography completed and all in-text citations matched.
+- [x] Working draft updated with complete Arabic text and Malay meanings for the two cited Quran verses; qualified religious-text proof remains outstanding.
+- [x] Working draft includes a 14-entry bibliography; final citation matching and access-date proof remain outstanding.
 - [ ] Full copy-edit and final proofread completed.
 - [ ] Final manuscript version uploaded to private storage and QC marked passed.
 - [ ] Private storage and paid-download flow tested end-to-end.
@@ -68,4 +72,4 @@
 
 ## Current release decision
 
-**HOLD — ILM009 is not approved for sale.** The contents-page mismatch is resolved and the price/rights status is recorded, but the outstanding legal, factual, religious-text, bibliography, proofreading, final-file QC and secure-delivery gates must be completed first.
+**HOLD — ILM009 is not approved for sale.** An editable working draft v1.2 has been created from the newly supplied source file, the contents table has been aligned to the 12 actual chapters, selected legal wording and Quran text have been improved, and a references section has been added. Outstanding legal/religious professional review, factual verification, citation matching, full copy-edit, final design QC and secure-delivery gates must pass before publication.
