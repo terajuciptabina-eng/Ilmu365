@@ -26,11 +26,12 @@ function renderBooks(){
   const books=getVisibleBooks();
   $('#book-grid').innerHTML=books.map(book=>{
     const review=book.availability==='editorial_review';
-    const badge=book.badge|| (review?'SEMAKAN EDITORIAL':'');
+    const purchasable=book.availability==='available';
+    const badge=book.badge||(review?'SEMAKAN EDITORIAL':!purchasable?'BELUM TERSEDIA':'');
     const priceLabel=Number(book.price)===0&&!review?'PERCUMA':money(book.price);
     return `<article class="book-card" data-id="${safe(book.id)}" tabindex="0" aria-label="Lihat ${safe(book.title)}">
       <div class="cover-wrap">${cover(book)}${badge?'<span class="book-badge">'+safe(badge)+'</span>':''}
-        ${review?'':'<button class="quick-add" type="button" data-add="'+safe(book.id)+'" aria-label="Tambah '+safe(book.title)+' ke troli">+</button>'}
+        ${purchasable?'<button class="quick-add" type="button" data-add="'+safe(book.id)+'" aria-label="Tambah '+safe(book.title)+' ke troli">+</button>':''}
       </div>
       <div class="book-meta"><div class="book-category">${safe(book.category)}</div><h3 class="book-title">${safe(book.title)}</h3>
         <div class="book-author">${safe(book.author)}</div>
@@ -83,13 +84,13 @@ function renderCategories(){
 function openBook(id){
   const book=state.books.find(item=>item.id===id);if(!book)return;
   $('#book-dialog-content').innerHTML='<div class="dialog-book"><div class="dialog-cover">'+cover(book)+'</div><div class="dialog-details"><div class="eyebrow">'+safe(book.category)+'</div><h3 id="dialog-book-title">'+safe(book.title)+'</h3><small>Oleh '+safe(book.author)+'</small><p>'+safe(book.description)+'</p><div class="price">'+(Number(book.price)===0&&book.availability!=='editorial_review'?'PERCUMA':money(book.price))+'</div></div></div>';
-  $('#book-dialog-action').innerHTML=book.availability==='editorial_review'?'<p class="editorial-notice" role="status">Buku ini belum dibuka untuk jualan. Kami sedang menyemak manuskrip dan rujukan.</p>':'<button class="button button-dark" type="button" data-dialog-add="'+safe(book.id)+'">Tambah ke troli <span>→</span></button>';
+  $('#book-dialog-action').innerHTML=book.availability==='available'?'<button class="button button-dark" type="button" data-dialog-add="'+safe(book.id)+'">Tambah ke troli <span>→</span></button>':book.availability==='editorial_review'?'<p class="editorial-notice" role="status">Buku ini belum dibuka untuk jualan. Semakan editorial masih berjalan.</p>':'<p class="editorial-notice" role="status">Buku ini belum tersedia untuk pembelian. Fail e-buku peribadi atau proses penerbitan belum lengkap.</p>';
   $('#book-dialog').showModal();$('#book-dialog-content').scrollTop=0;
   $('[data-dialog-add]').onclick=()=>{addToCart(book.id);$('#book-dialog').close()};
 }
 function persistCart(){try{localStorage.setItem(storageKey,JSON.stringify(state.cart))}catch{showToast('Troli tidak dapat disimpan pada peranti ini.')}renderCart()}
 function addToCart(id){
-  const book=state.books.find(item=>item.id===id);if(!book||book.availability==='editorial_review')return;
+  const book=state.books.find(item=>item.id===id);if(!book||book.availability!=='available'){showToast('Buku ini belum tersedia untuk pembelian.');return;}
   const existing=state.cart.find(item=>item.id===id);
   if(existing)existing.qty+=1;else state.cart.push({id,qty:1});
   persistCart();showToast('“'+book.title+'” ditambah ke troli.');openCart();
@@ -101,7 +102,7 @@ function changeQuantity(id,delta){
 }
 function removeFromCart(id){state.cart=state.cart.filter(item=>item.id!==id);persistCart()}
 function renderCart(){
-  state.cart=state.cart.filter(item=>state.books.some(book=>book.id===item.id));
+  state.cart=state.cart.filter(item=>state.books.some(book=>book.id===item.id&&book.availability==='available'));
   const count=state.cart.reduce((sum,item)=>sum+item.qty,0);
   $('.cart-count').textContent=count;$('#drawer-count').textContent='('+count+')';
   $('#cart-items').innerHTML=state.cart.length?state.cart.map(item=>{
@@ -151,7 +152,7 @@ function setup(){
   $('#global-search').addEventListener('keydown',event=>{
     if(event.key==='Enter'){event.preventDefault();$('#search-dialog').close();$('#catalog').scrollIntoView({behavior:'smooth'});}
   });
-  $('#checkout-btn').addEventListener('click',()=>{if(!state.cart.length){showToast('Troli anda kosong.');return}$('#checkout-dialog').showModal()});
+  $('#checkout-btn').addEventListener('click',()=>{renderCart();if(!state.cart.length){showToast('Tiada buku yang tersedia untuk checkout.');return}$('#checkout-dialog').showModal()});
   $('#checkout-close').addEventListener('click',()=>$('#checkout-dialog').close());
   $('#checkout-form').addEventListener('submit',async event=>{event.preventDefault();const form=new FormData(event.currentTarget);const button=$('#checkout-submit');button.disabled=true;button.textContent='Menyediakan bil…';$('#checkout-error').textContent='';try{const apiBase=String(window.ILMU365_CONFIG?.apiBase||'').replace(/\/$/,'');if(!apiBase)throw new Error('Sambungan pembayaran belum tersedia.');const response=await fetch(apiBase+'/api/payments/create',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:form.get('name'),email:form.get('email'),phone:form.get('phone'),book_ids:state.cart.map(item=>item.id)})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Bil pembayaran gagal dijana.');window.location.assign(data.payment_url)}catch(error){$('#checkout-error').textContent=error.message;button.disabled=false;button.textContent='Cuba lagi →'}});
   $('#show-categories').addEventListener('click',()=>{state.expandedCategories=!state.expandedCategories;renderCategories()});

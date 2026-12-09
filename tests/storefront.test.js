@@ -73,7 +73,7 @@ test("mobile real cover has explicit constrained dimensions and stylesheet cache
   assert.ok(css.includes("width: 84px !important"));
   assert.ok(css.includes("height: 126px !important"));
   assert.ok(css.includes("object-fit: cover"));
-  assert.ok(html.includes('href="styles.css?v=20261209-2"'));
+  assert.ok(html.includes('href="styles.css?v=20261210-1"'));
 });
 
 test("ILM009 shows confirmed RM9.90 while remaining unavailable for purchase in editorial review", () => {
@@ -83,7 +83,7 @@ test("ILM009 shows confirmed RM9.90 while remaining unavailable for purchase in 
   assert.equal(book.price, 9.90);
   assert.equal(book.availability, "editorial_review");
   assert.ok(app.includes("const priceLabel=Number(book.price)===0&&!review?'PERCUMA':money(book.price)"));
-  assert.ok(app.includes("review?'':'<button"));
+  assert.ok(app.includes("purchasable?'<button"));
   assert.ok(app.includes("book.availability==='editorial_review'?'<p class="));
 });
 
@@ -111,4 +111,20 @@ test("payment return page inline JavaScript parses and uses server-side verifica
   assert.ok(start >= 0 && end > start);
   assert.doesNotThrow(() => new vm.Script(page.slice(start + 8, end)));
   assert.match(page, /api\/payments\/verify/);
+});
+
+
+test("storefront only enables cart and checkout for API-confirmed available books", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(app, /const purchasable=book\.availability==='available'/);
+  assert.match(app, /book\.availability!=='available'/);
+  assert.match(app, /book\.availability==='available'\)/);
+  assert.match(app, /book\.availability==='available'\?'<button/);
+});
+
+test("checkout form has explicit responsive grid layout and stacked mobile fields", () => {
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(css, /#checkout-dialog \.checkout-form\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(css, /@media\(max-width:600px\)\{#checkout-dialog\{padding:/);
+  assert.match(css, /#checkout-dialog \.checkout-form label\{display:flex;flex-direction:column/);
 });

@@ -293,3 +293,36 @@ test("God Mode backend skips publication gates only for explicit validated overr
   assert.match(source, /bypassed_checks/);
   assert.match(source, /validated\.value\.override_reason/);
 });
+
+
+test("public book API exposes a safe availability flag without exposing private R2 object keys", async () => {
+  const catalogueEnv = {
+    ...env,
+    DB: {
+      prepare(sql) {
+        return {
+          bind() { return this; },
+          async first() { return { total: 1 }; },
+          async all() {
+            assert.ok(sql.includes("CASE WHEN b.price_set = 1 AND b.price_minor > 0 AND b.private_ebook_key IS NOT NULL AND b.private_ebook_key != '' AND EXISTS (SELECT 1 FROM ebook_versions"));
+            return { results: [{ id: "book-1", title: "Test book", price_minor: 990, price_set: 1, availability: "unavailable" }] };
+          }
+        };
+      }
+    }
+  };
+  const response = await worker.fetch(new Request(api("/api/books")), catalogueEnv);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.books[0].availability, "unavailable");
+  assert.equal(Object.hasOwn(body.books[0], "private_ebook_key"), false);
+});
+
+
+test("ToyyibPay checkout independently requires a QC-passed active version and a real private R2 object", () => {
+  const source = readFileSync(new URL("../src/payments.js", import.meta.url), "utf8");
+  assert.match(source, /active_qc_status!=="passed"/);
+  assert.match(source, /if\(!env\.EBOOKS_BUCKET\)/);
+  assert.match(source, /EBOOKS_BUCKET\.head\(b\.private_ebook_key\)/);
+  assert.match(source, /objects\.some\(object=>!object\)/);
+});
