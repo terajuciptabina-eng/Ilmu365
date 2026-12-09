@@ -58,3 +58,10 @@
 - [ ] Price approved.
 - [ ] Private storage and paid-download flow tested end-to-end.
 - [ ] Final proofread and publication approval recorded.
+
+
+## Commercial terms update — 9 December 2026
+
+- Proposed/confirmed retail list price supplied by publisher: **RM9.90**.
+- Static storefront record now carries RM9.90 and the product detail can display the price.
+- The title remains in editorial review and the add-to-cart action remains disabled. Price confirmation does not itself complete the legal/source review, rights record, private file storage, payment processing or secure customer delivery.
