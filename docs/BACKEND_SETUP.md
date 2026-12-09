@@ -6,7 +6,7 @@
 - API: Cloudflare Worker in `src/worker.js`.
 - Database: Cloudflare D1, schema tracked in `migrations/`.
 - Admin access: Cloudflare Access JWT verification plus an explicit email allow-list.
-- Private e-book content: do not store paid manuscripts or e-books in this public GitHub repository. Private R2 delivery is a later milestone.
+- Private e-book content: never store paid manuscripts or e-books in this public GitHub repository. The Worker includes an Access-protected upload route that writes to a private R2 binding when configured; customer delivery remains a later milestone.
 
 The Worker exposes public read-only catalogue endpoints and protected administrative book-management endpoints. This is a backend foundation; it does not yet implement customer accounts, checkout, payment processing, or paid-file delivery.
 
@@ -102,3 +102,16 @@ Public book prices are integer sen (RM9.90 = 990). `price_set` distinguishes an 
 ## Deployment boundary
 
 The frontend custom domain is configured independently from the API. The API is not production-ready until a real D1 database ID, Cloudflare Access settings, and a deployed Worker URL have been configured and tested. Do not mark the API live based only on a successful GitHub Pages deployment.
+
+## 6. Private manuscript storage (R2)
+
+The protected admin console can upload a PDF to `PUT /api/admin/books/:uuid/ebook`. The route:
+- requires a valid Cloudflare Access JWT and administrator allow-list membership;
+- accepts PDF only, checks the `%PDF-` signature and enforces a 25 MB limit;
+- writes to the `EBOOKS_BUCKET` R2 binding with private/no-store metadata;
+- records only the private object key and upload timestamp in D1;
+- never returns a public object URL and refuses replacement of published/archived files through the basic upload flow.
+
+Before using this feature, create a **private** R2 bucket named `ilmu365-private-books` in the intended Cloudflare account and add an R2 binding named `EBOOKS_BUCKET` to the Worker configuration. Do not enable public bucket access or a public custom domain. Apply migrations through `npm run db:remote` only after checking the D1 database ID.
+
+This is private manuscript storage, not paid delivery. No customer download endpoint is enabled until customer identity, verified payment, entitlement checks and expiring delivery authorization are implemented and tested.
