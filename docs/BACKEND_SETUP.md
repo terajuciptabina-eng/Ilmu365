@@ -6,7 +6,7 @@
 - API: Cloudflare Worker in `src/worker.js`.
 - Database: Cloudflare D1, schema tracked in `migrations/`.
 - Admin access: ILMU365-owned login, PBKDF2 password hashes, short-lived HS256 JWT and D1 session-version revocation. No Cloudflare Access dependency.
-- Private e-book content: never store paid manuscripts or e-books in this public GitHub repository. The Worker includes an Access-protected upload route that writes to a private R2 binding when configured; customer delivery remains a later milestone.
+- Private e-book content: never store paid manuscripts or e-books in this public GitHub repository. The Worker includes an administrator-JWT-protected upload route that writes to a private R2 binding when configured; customer delivery remains a later milestone.
 
 The Worker exposes public catalogue endpoints, protected publishing administration, ToyyibPay checkout and server-side payment verification. Customer accounts, customer library and secure e-book download delivery remain a separate milestone.
 
@@ -145,7 +145,7 @@ Also configure these GitHub repository secrets before deployment:
 - \`ILMU365_ADMIN_BOOTSTRAP_SECRET\` — strong one-time secret used to create the first super admin at \`/admin\`.
 - \`TOYYIBPAY_SECRET_KEY\` and \`TOYYIBPAY_CATEGORY_CODE\` — use the existing TerajuWorks ToyyibPay account credentials. Store the same values as separate ILmu365 secrets; do not copy them into source files or repository variables.
 
-The two Cloudflare secrets are required. The three Access variables are optional as a group during initial public API deployment; if left empty, public catalogue endpoints work but all admin endpoints return 503 until Access is configured. Never put API tokens or other secrets in repository variables or source files.
+The Cloudflare account ID and API token are required. Admin and ToyyibPay secrets must be configured before enabling the corresponding production flows. Never put API tokens or other secrets in repository variables or source files.
 
 ### ILMU365 administrator authentication prerequisite
 
