@@ -14,7 +14,7 @@ test("customer passwords are salted PBKDF2 hashes and preserve nine-character mi
   assert.match(auth, /PBKDF2/);
   assert.match(auth, /iterations:\s*100000/);
   assert.match(auth, /password\.length\s*<\s*9/);
-  assert.match(auth, /claims\.typ!=="customer"/);
+  assert.match(auth, /claims\.typ\s*!==\s*"customer"/);
 });
 
 test("customer sessions are expiring, signed and revocable", () => {
