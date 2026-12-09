@@ -244,12 +244,12 @@ export default {
         return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
       }
       if (path.startsWith("/api/admin/")) {
+        const identity = await verifyAccessIdentity(request, env);
+        if (!identity.ok) return json({ error: identity.error }, identity.status, headers);
         if (path === "/api/admin/audit" && request.method === "GET") {
           const result = await adminAudit(url, env);
           return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
         }
-        const identity = await verifyAccessIdentity(request, env);
-        if (!identity.ok) return json({ error: identity.error }, identity.status, headers);
         const sourceMatch = path.match(/^\/api\/admin\/books\/([a-f0-9-]{36})\/sources(?:\/([a-f0-9-]{36}))?$/i);
         if (sourceMatch) {
           const result = await adminBookSources(request, sourceMatch[1], sourceMatch[2] || null, env, identity.email);
