@@ -166,7 +166,8 @@ async function adminReadiness(env) {
     }
   });
 }
-\nasync function adminBooks(request, url, env, actor) {
+
+async function adminBooks(request, url, env, actor) {
   if (request.method === "GET") {
     const status = url.searchParams.get("status");
     const valid = ["draft", "review", "approved", "published", "archived"];
