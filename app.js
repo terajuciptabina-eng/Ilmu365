@@ -7,7 +7,7 @@ const categoryIcons=['✦','☾','۞','❖','§','◈','⌘','❧','✧','⚖','
 const storageKey='ilmu365-cart';
 try{const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');state.cart=Array.isArray(saved)?saved.filter(item=>item&&typeof item.id==='string'&&Number.isInteger(item.qty)&&item.qty>0):[]}catch{state.cart=[]}
 
-function cover(book){return '<div class="cover cover-'+Math.min(8,Math.max(1,Number(book.cover)||1))+'"><small>ILMU 365 · E-BOOK</small><b>'+safe(book.title)+'</b><em>ILMU BAHARU SETIAP HARI</em></div>'}
+function cover(book){if(book.cover_image)return '<div class="cover cover-image-only"><img class="cover-image" src="'+safe(book.cover_image)+'" alt="Kulit buku '+safe(book.title)+'" loading="lazy"></div>';return '<div class="cover cover-'+Math.min(8,Math.max(1,Number(book.cover)||1))+'"><small>ILMU 365 · E-BOOK</small><b>'+safe(book.title)+'</b><em>ILMU BAHARU SETIAP HARI</em></div>'}
 function getVisibleBooks(){
   let books=[...state.books];
   if(state.filter==='popular')books=books.filter(book=>book.is_featured===true||book.is_featured===1||book.tag==='popular');
