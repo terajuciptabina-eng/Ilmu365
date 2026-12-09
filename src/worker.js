@@ -62,6 +62,26 @@ async function publicBooks(url, env) {
   const { results } = await env.DB.prepare(sql).bind(...bindings, limit, offset).all();
   return json({ books: results, pagination: { total: count.total, limit, offset } }, 200, { "cache-control": "public, max-age=60, s-maxage=300" });
 }
+async function listEbookVersions(bookId, env) {
+  const book = await env.DB.prepare("SELECT id FROM books WHERE id = ?").bind(bookId).first();
+  if (!book) return json({ error: "Buku tidak ditemui." }, 404);
+  const { results } = await env.DB.prepare("SELECT id, version_number, file_size, uploaded_by, uploaded_at, is_active FROM ebook_versions WHERE book_id = ? ORDER BY version_number DESC").bind(bookId).all();
+  return json({ versions: results });
+}
+async function restoreEbookVersion(bookId, versionId, env, actor) {
+  const version = await env.DB.prepare("SELECT id, book_id, version_number, object_key, uploaded_at, is_active FROM ebook_versions WHERE id = ? AND book_id = ?").bind(versionId, bookId).first();
+  if (!version) return json({ error: "Versi manuskrip tidak ditemui." }, 404);
+  if (!version.is_active) {
+    const now = new Date().toISOString();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE ebook_versions SET is_active = 0 WHERE book_id = ?").bind(bookId),
+      env.DB.prepare("UPDATE ebook_versions SET is_active = 1 WHERE id = ? AND book_id = ?").bind(versionId, bookId),
+      env.DB.prepare("UPDATE books SET private_ebook_key = ?, ebook_uploaded_at = ?, updated_at = ? WHERE id = ?").bind(version.object_key, version.uploaded_at, now, bookId)
+    ]);
+    await audit(env, actor, "book.manuscript_version_restored", "book", bookId, { versionId, versionNumber: version.version_number });
+  }
+  return json({ id: bookId, restored: true, version_id: versionId, version_number: version.version_number });
+}
 async function uploadPrivateEbook(request, id, env, actor) {
   if (request.method !== "PUT") return json({ error: "Kaedah tidak dibenarkan." }, 405, { allow: "PUT" });
   if (!env.EBOOKS_BUCKET) return json({ error: "Storan e-buku peribadi belum dikonfigurasi." }, 503);
@@ -72,26 +92,29 @@ async function uploadPrivateEbook(request, id, env, actor) {
   const bytes = new Uint8Array(await request.arrayBuffer());
   const validation = validatePdfUpload(bytes);
   if (!validation.ok) return json({ error: validation.error }, validation.status);
-  const book = await env.DB.prepare("SELECT id, status, private_ebook_key FROM books WHERE id = ?").bind(id).first();
+  const book = await env.DB.prepare("SELECT id FROM books WHERE id = ?").bind(id).first();
   if (!book) return json({ error: "Buku tidak ditemui." }, 404);
-  if (book.status === "published" || book.status === "archived") return json({ error: "Fail buku terbit/arkib tidak boleh diganti melalui muat naik biasa. Gunakan aliran versi baharu." }, 409);
+  const latest = await env.DB.prepare("SELECT COALESCE(MAX(version_number), 0) AS latest FROM ebook_versions WHERE book_id = ?").bind(id).first();
+  const versionNumber = Number(latest?.latest || 0) + 1;
   const key = "books/" + id + "/" + crypto.randomUUID() + ".pdf";
+  const versionId = crypto.randomUUID();
+  const uploadedAt = new Date().toISOString();
   await env.EBOOKS_BUCKET.put(key, bytes, {
     httpMetadata: { contentType: "application/pdf", cacheControl: "private, no-store" },
-    customMetadata: { bookId: id, uploadedBy: actor }
+    customMetadata: { bookId: id, uploadedBy: actor, versionNumber: String(versionNumber) }
   });
   try {
-    await env.DB.prepare("UPDATE books SET private_ebook_key = ?, ebook_uploaded_at = ?, updated_at = ? WHERE id = ?")
-      .bind(key, new Date().toISOString(), new Date().toISOString(), id).run();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE ebook_versions SET is_active = 0 WHERE book_id = ?").bind(id),
+      env.DB.prepare("INSERT INTO ebook_versions (id, book_id, version_number, object_key, file_size, uploaded_by, uploaded_at, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, 1)").bind(versionId, id, versionNumber, key, bytes.byteLength, actor, uploadedAt),
+      env.DB.prepare("UPDATE books SET private_ebook_key = ?, ebook_uploaded_at = ?, updated_at = ? WHERE id = ?").bind(key, uploadedAt, uploadedAt, id)
+    ]);
   } catch (error) {
-    await env.EBOOKS_BUCKET.delete(key);
+    try { await env.EBOOKS_BUCKET.delete(key); } catch (cleanupError) { console.error("ILMU365 new version cleanup failed", cleanupError); }
     throw error;
   }
-  await audit(env, actor, "book.private_ebook_uploaded", "book", id, { bytes: bytes.byteLength });
-  if (book.private_ebook_key && book.private_ebook_key !== key) {
-    try { await env.EBOOKS_BUCKET.delete(book.private_ebook_key); } catch (error) { console.error("ILMU365 old private file cleanup failed", error); }
-  }
-  return json({ id, uploaded: true, storage: "private", bytes: bytes.byteLength }, 201);
+  await audit(env, actor, "book.manuscript_version_uploaded", "book", id, { versionId, versionNumber, bytes: bytes.byteLength });
+  return json({ id, uploaded: true, storage: "private", version_id: versionId, version_number: versionNumber, bytes: bytes.byteLength }, 201);
 }
 async function adminAudit(url, env) {
   const limit = Math.min(100, Math.max(1, Number.parseInt(url.searchParams.get("limit") || "50", 10) || 50));
@@ -253,6 +276,16 @@ export default {
         const sourceMatch = path.match(/^\/api\/admin\/books\/([a-f0-9-]{36})\/sources(?:\/([a-f0-9-]{36}))?$/i);
         if (sourceMatch) {
           const result = await adminBookSources(request, sourceMatch[1], sourceMatch[2] || null, env, identity.email);
+          return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+        }
+        const versionRestoreMatch = path.match(/^\/api\/admin\/books\/([a-f0-9-]{32,36})\/versions\/([a-f0-9-]{32,36})\/restore$/i);
+        if (versionRestoreMatch && request.method === "POST") {
+          const result = await restoreEbookVersion(versionRestoreMatch[1], versionRestoreMatch[2], env, identity.email);
+          return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+        }
+        const versionsMatch = path.match(/^\/api\/admin\/books\/([a-f0-9-]{36})\/versions$/i);
+        if (versionsMatch && request.method === "GET") {
+          const result = await listEbookVersions(versionsMatch[1], env);
           return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
         }
         const ebookMatch = path.match(/^\/api\/admin\/books\/([a-f0-9-]{36})\/ebook$/i);
