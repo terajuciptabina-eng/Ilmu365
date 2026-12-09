@@ -304,7 +304,7 @@ test("public book API exposes a safe availability flag without exposing private 
           bind() { return this; },
           async first() { return { total: 1 }; },
           async all() {
-            assert.ok(sql.includes("CASE WHEN b.price_set = 1 AND b.price_minor > 0 AND b.private_ebook_key IS NOT NULL AND b.private_ebook_key != '' AND b.rights_confirmed = 1 AND b.editorial_approved = 1 AND EXISTS (SELECT 1 FROM editorial_sources es WHERE es.book_id = b.id AND es.verification_status = 'verified') AND EXISTS (SELECT 1 FROM ebook_versions"));
+            assert.ok(sql.includes("CASE WHEN b.price_set = 1 AND b.price_minor > 0 AND b.private_ebook_key IS NOT NULL AND b.private_ebook_key != '' THEN 'available' ELSE 'unavailable' END AS availability"));
             return { results: [{ id: "book-1", title: "Test book", price_minor: 990, price_set: 1, availability: "unavailable" }] };
           }
         };
@@ -319,12 +319,16 @@ test("public book API exposes a safe availability flag without exposing private 
 });
 
 
-test("ToyyibPay checkout independently requires a QC-passed active version and a real private R2 object", () => {
+test("God Mode published books can enter ToyyibPay checkout without editorial/QC readiness gates while private file and price remain mandatory", () => {
   const source = readFileSync(new URL("../src/payments.js", import.meta.url), "utf8");
-  assert.match(source, /active_qc_status!=="passed"/);
-  assert.ok(source.includes("Number(b.rights_confirmed)!==1"));
-  assert.ok(source.includes("Number(b.editorial_approved)!==1"));
-  assert.ok(source.includes("Number(b.verified_source_count)<=0"));
+  assert.match(source, /b\.status!=="published"/);
+  assert.match(source, /!b\.private_ebook_key/);
+  assert.match(source, /Number\(b\.price_set\)!==1/);
+  assert.match(source, /Number\(b\.price_minor\)<=0/);
+  assert.doesNotMatch(source, /active_qc_status!=="passed"/);
+  assert.doesNotMatch(source, /Number\(b\.rights_confirmed\)!==1/);
+  assert.doesNotMatch(source, /Number\(b\.editorial_approved\)!==1/);
+  assert.doesNotMatch(source, /Number\(b\.verified_source_count\)<=0/);
   assert.match(source, /if\(!env\.EBOOKS_BUCKET\)/);
   assert.match(source, /EBOOKS_BUCKET\.head\(b\.private_ebook_key\)/);
   assert.match(source, /objects\.some\(object=>!object\)/);
