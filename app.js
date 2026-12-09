@@ -24,7 +24,7 @@ function getVisibleBooks(){
 }
 function renderBooks(){
   const books=getVisibleBooks();
-  $('#book-grid').innerHTML=books.map(book=>'<article class="book-card" data-id="'+safe(book.id)+'" tabindex="0" role="button" aria-label="Lihat '+safe(book.title)+'"><div class="cover-wrap">'+cover(book)+(book.badge?'<span class="book-badge">'+safe(book.badge)+'</span>':'')+'<button class="quick-add" type="button" data-add="'+safe(book.id)+'" aria-label="Tambah '+safe(book.title)+' ke troli">+</button></div><div class="book-meta"><div class="book-category">'+safe(book.category)+'</div><h3 class="book-title">'+safe(book.title)+'</h3><div class="book-author">'+safe(book.author)+'</div><div class="book-price-row"><span class="book-price '+(Number(book.price)===0?'free':'')+'">'+(Number(book.price)===0?'PERCUMA':money(book.price))+'</span><span class="book-rating">E-BOOK</span></div></div></article>').join('');
+  $('#book-grid').innerHTML=books.map(book=>'<article class="book-card" data-id="'+safe(book.id)+'" tabindex="0" aria-label="Lihat '+safe(book.title)+'"><div class="cover-wrap">'+cover(book)+(book.badge?'<span class="book-badge">'+safe(book.badge)+'</span>':'')+'<button class="quick-add" type="button" data-add="'+safe(book.id)+'" aria-label="Tambah '+safe(book.title)+' ke troli">+</button></div><div class="book-meta"><div class="book-category">'+safe(book.category)+'</div><h3 class="book-title">'+safe(book.title)+'</h3><div class="book-author">'+safe(book.author)+'</div><div class="book-price-row"><span class="book-price '+(Number(book.price)===0?'free':'')+'">'+(Number(book.price)===0?'PERCUMA':money(book.price))+'</span><span class="book-rating">E-BOOK</span></div></div></article>').join('');
   $('#empty-state').hidden=books.length>0;
   $('#book-grid').hidden=books.length===0;
   $('#result-count').textContent=books.length+' '+(books.length===1?'tajuk':'tajuk');
@@ -32,7 +32,7 @@ function renderBooks(){
   $('#clear-filter').hidden=!(state.category||state.query||state.filter!=='all');
   $$('.book-card').forEach(card=>{
     card.addEventListener('click',event=>{if(!event.target.closest('[data-add]'))openBook(card.dataset.id)});
-    card.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openBook(card.dataset.id)}});
+    card.addEventListener('keydown',event=>{if(event.target.closest('button'))return;if(event.key==='Enter'||event.key===' '){event.preventDefault();openBook(card.dataset.id)}});
   });
   $$('[data-add]').forEach(button=>button.addEventListener('click',event=>{event.stopPropagation();addToCart(button.dataset.add)}));
 }
