@@ -71,7 +71,12 @@ jobs:
           curl --fail --silent --show-error "$SITE_URL/api/categories" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s);if(!Array.isArray(j.categories)||j.categories.length!==30)process.exit(1);console.log('Verified 30 live categories.')})"
           curl --fail --silent --show-error "$SITE_URL/api/books?limit=1" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s);if(!Array.isArray(j.books))process.exit(1);console.log('Public books endpoint returns a valid catalogue.')})"
           ADMIN_STATUS="$(curl --silent --show-error --output /tmp/ilmu365-admin.html --write-out '%{http_code}' "$SITE_URL/admin")"
-          test "$ADMIN_STATUS" = "200"
+          echo "Admin Console HTTP status: $ADMIN_STATUS"
+          if [ "$ADMIN_STATUS" != "200" ]; then
+            head -c 800 /tmp/ilmu365-admin.html || true
+            echo
+            exit 1
+          fi
           grep -q 'auth-screen' /tmp/ilmu365-admin.html
           echo "Verified same-host Admin Console and API routes."
       - name: Keep storefront API configuration aligned
