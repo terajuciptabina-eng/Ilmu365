@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS books (
   category_slug TEXT NOT NULL REFERENCES categories(slug),
   description TEXT NOT NULL DEFAULT '',
   price_minor INTEGER NOT NULL DEFAULT 0 CHECK (price_minor >= 0),
+  is_featured INTEGER NOT NULL DEFAULT 0 CHECK (is_featured IN (0, 1)),
   currency TEXT NOT NULL DEFAULT 'MYR' CHECK (currency = 'MYR'),
   cover_path TEXT,
   sample_path TEXT,
