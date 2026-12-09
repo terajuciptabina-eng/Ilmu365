@@ -7,7 +7,7 @@
 **Edition / format:** Edisi Pertama / E-Book  
 **Source manuscript:** editable RTF document uploaded with `.doc` extension; converted to DOCX for editorial work  
 **Source length:** 34 PDF pages before editorial changes  
-**Working proof:** 36-page editorial draft v1.2 (TOC, selected legal/religious-text corrections and bibliography added)  
+**Working proof:** 36-page editorial draft v1.3 (TOC, selected legal/religious-text corrections and bibliography added)  
 **Editorial state:** HOLD — not approved for sale  
 **Prepared:** 9 December 2026  
 **Contents-page proof:** `NGO_atau_polis_ILM009_TOC_dikemaskini.pdf` (34 pages; revised PDF page 4)
@@ -44,6 +44,7 @@
 - A 14-entry references section with article titles, dates and direct URLs has been added to the working draft. Match each in-text citation to the bibliography and add access dates during final proof.
 - Chapter 10 now states the TTPM RM50,000 ceiling, three-year accrual period and consumer eligibility distinction; the claim must still be within the Tribunal's subject-matter jurisdiction. Official guidance: https://ttpm.kpdn.gov.my/Bidang_Kuasa_Tribunal.html?lang=bm.
 - Chapter 3 now explains section 27(1) and the specific property-related scope of section 27(5). The Act 593 source used is a 2018 reprint, so current amendments and commencement must be checked by a Malaysian legal reviewer.
+- A structural/typographic proof pass v1.3 has separated the Chapter 11 title from its subtitle, separated the “Jika wajah anda disebarkan” subheading from the preceding emergency advice, separated the Chapter 12 title from its subtitle, separated the author signature from the closing sentence, and corrected the split spelling “undang- undang” to “undang-undang”. This is not a full professional copy-edit.
 - Complete a full copy-edit and final proofread of the entire manuscript, not only the contents page.
 
 ## Commercial / distribution gate
@@ -65,6 +66,7 @@
 - [ ] Case references and outcomes independently verified.
 - [x] Working draft updated with complete Arabic text and Malay meanings for the two cited Quran verses; qualified religious-text proof remains outstanding.
 - [x] Working draft includes a 14-entry bibliography; final citation matching and access-date proof remain outstanding.
+- [x] Structural/typographic proof pass v1.3 completed; 36-page PDF re-rendered and pages 31–35 visually checked. This does not satisfy the full copy-edit requirement.
 - [ ] Full copy-edit and final proofread completed.
 - [ ] Final manuscript version uploaded to private storage and QC marked passed.
 - [ ] Private storage and paid-download flow tested end-to-end.
@@ -72,4 +74,4 @@
 
 ## Current release decision
 
-**HOLD — ILM009 is not approved for sale.** An editable working draft v1.2 has been created from the newly supplied source file, the contents table has been aligned to the 12 actual chapters, selected legal wording and Quran text have been improved, and a references section has been added. Outstanding legal/religious professional review, factual verification, citation matching, full copy-edit, final design QC and secure-delivery gates must pass before publication.
+**HOLD — ILM009 is not approved for sale.** An editable working draft v1.3 has been created from the newly supplied source file, the contents table has been aligned to the 12 actual chapters, selected legal wording and Quran text have been improved, and a further structural/typographic proof pass has been completed, and a references section has been added. Outstanding legal/religious professional review, factual verification, citation matching, full copy-edit, final design QC and secure-delivery gates must pass before publication.
