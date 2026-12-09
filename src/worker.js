@@ -248,10 +248,11 @@ async function adminBookById(request, id, env, actor) {
     const existing = await env.DB.prepare("SELECT * FROM books WHERE id = ?").bind(id).first();
     if (!existing) return json({ error: "Buku tidak ditemui." }, 404);
     const book = { ...existing, ...validated.value };
-    if (!canTransitionStatus(existing.status, book.status, book)) {
+    const godModeOverride = validated.value.god_mode_override === true;
+    if (!godModeOverride && !canTransitionStatus(existing.status, book.status, book)) {
       return json({ error: "Peralihan status tidak dibenarkan. Aliran: draf → semakan → diluluskan → diterbitkan → arkib. Kelulusan hak cipta dan editorial diperlukan sebelum penerbitan." }, 422);
     }
-    if (validated.value.status === "approved" || validated.value.status === "published") {
+    if ((validated.value.status === "approved" || validated.value.status === "published") && !godModeOverride) {
       const activeVersion = await env.DB.prepare("SELECT qc_status FROM ebook_versions WHERE book_id = ? AND is_active = 1").bind(id).first();
       if (!activeVersion || activeVersion.qc_status !== "passed") {
         return json({ error: "Pengesahan manuskrip belum lulus. Muat naik PDF yang lulus pemeriksaan integriti sebelum meluluskan atau menerbitkan buku.", manuscript_qc: activeVersion?.qc_status || "not_checked" }, 422);
@@ -272,7 +273,18 @@ async function adminBookById(request, id, env, actor) {
     if (assignments.length > 1) {
       await env.DB.prepare("UPDATE books SET " + assignments.map((field) => field + " = ?").join(", ") + " WHERE id = ?").bind(...values, id).run();
     }
-    await audit(env, actor, "book.updated", "book", id, { fields: assignments });
+    if (godModeOverride) {
+      const [activeVersion, verifiedSources] = await Promise.all([
+        env.DB.prepare("SELECT version_number, qc_status FROM ebook_versions WHERE book_id = ? AND is_active = 1").bind(id).first(),
+        env.DB.prepare("SELECT COUNT(*) AS total FROM editorial_sources WHERE book_id = ? AND verification_status = 'verified'").bind(id).first()
+      ]);
+      await audit(env, actor, "book.god_mode_override", "book", id, {
+        from_status: existing.status, to_status: book.status, reason: validated.value.override_reason,
+        bypassed_checks: { rights_confirmed: Number(book.rights_confirmed) === 1, editorial_approved: Number(book.editorial_approved) === 1, price_set: Number(book.price_set) === 1, active_manuscript_qc: activeVersion?.qc_status || "not_checked", verified_sources: Number(verifiedSources?.total || 0) }
+      });
+    } else {
+      await audit(env, actor, "book.updated", "book", id, { fields: assignments });
+    }
     return json({ id, updated: true });
   }
   if (request.method === "DELETE") {
