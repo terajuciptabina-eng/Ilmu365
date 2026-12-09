@@ -125,7 +125,7 @@ test("admin password hashing uses the Cloudflare Workers Web Crypto PBKDF2 limit
 
 test("admin console uses collection selectors for delegated action button lists", () => {
   const source = readFileSync(new URL("../src/admin.js", import.meta.url), "utf8");
-  const lines = source.split("\\n").map(line => line.trimStart());
+  const lines = source.split(/\r?\n/).map(line => line.trimStart());
   for (const selector of ["[data-readiness-edit]", "[data-edit]", "[data-sources]", "[data-transition]", "[data-verify]", "[data-restore-version]", "[data-view-qc]"]) {
     assert.ok(source.includes('$$("' + selector + '").forEach'), selector + " must use querySelectorAll collection helper");
     assert.ok(!lines.some(line => line.startsWith('$("' + selector + '").forEach')), selector + " must not call forEach on querySelector result");
