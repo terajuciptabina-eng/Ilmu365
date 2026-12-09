@@ -48,7 +48,7 @@ test("first real title uses manuscript metadata and a real cover asset", () => {
   assert.equal(book.founder, "Khairi Napiah");
   assert.equal(book.cover_image, "assets/covers/ngo-atau-polis-cover.svg");
   assert.equal(book.availability, "editorial_review");
-  assert.equal(book.price, null);
+  assert.equal(book.price, 9.90);
 });
 
 test("real cover asset is an embeddable SVG with the compressed artwork", () => {
@@ -82,6 +82,6 @@ test("ILM009 shows confirmed RM9.90 while remaining unavailable for purchase in 
   assert.equal(book.price, 9.90);
   assert.equal(book.availability, "editorial_review");
   assert.ok(app.includes("const priceLabel=Number(book.price)===0&&!review?'PERCUMA':money(book.price)"));
-  assert.ok(app.includes("review?'':'<button class='quick-add'"));
+  assert.match(app, /review\\?\\s*''\\s*:\\s*'<button class=/);
   assert.ok(app.includes("book.availability==='editorial_review'?'<p class="));
 });
