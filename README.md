@@ -5,83 +5,47 @@
 
 ILMU 365 is a Malaysian digital publishing platform focused on discovering, publishing, purchasing and reading digital books across multiple fields of knowledge.
 
-## Product direction
-
-The platform is designed to grow from a publisher-owned e-book storefront into a broader publishing ecosystem:
-
-- Discover books by title, category, author and keyword.
-- Editorial discovery for new releases and curated selections.
-- Book details and sample previews before purchase.
-- Secure online payment and automatic digital fulfilment.
-- Personal digital library for purchased books.
-- Reader ratings and reviews.
-- Book bundles, membership and subscription access.
-- Affiliate and agent marketing programmes.
-- A future multi-publisher marketplace with revenue sharing.
-- Future audio editions and multilingual publishing.
-
-## Current implementation
+## Current production implementation
 
 ### Public storefront
-
 - Responsive editorial storefront for mobile and desktop.
 - 30 subject categories aligned with the project proposal.
-- First real ILMU 365 title added: *NGO ATAU POLIS? Siapa Memberikan Mereka Kuasa?* by Sukhairi bin Napiah, with a designed cover and verified manuscript metadata.
-- The first title is listed as **Dalam Semakan** at the publisher-confirmed price of **RM9.90**. It remains non-purchasable until editorial/source review and production checkout are complete.
-- Search across title, author, category and description.
-- Curated, latest and free catalogue filters.
-- Price and title sorting.
-- Book detail dialog.
-- Browser-persisted shopping cart with quantity controls.
-- Clear account and payment availability states.
-- Accessible navigation, dialogs, keyboard controls and empty states.
+- Search, category filters, latest/curated/free filters and sorting.
+- Book details and shopping cart.
 - Custom domain: [ilmu365.hellogomogie.com](https://ilmu365.hellogomogie.com), deployed through GitHub Pages.
+- First real ILMU 365 title is listed as **Dalam Semakan** at RM9.90. It remains non-purchasable until editorial/source review is complete. Other sample catalogue entries remain demonstration content.
 
-### Publishing backend foundation
-
-- Cloudflare Worker API source in `src/worker.js`.
-- D1 schema and category seed migrations in `migrations/`.
+### Publishing backend
+- Cloudflare Worker API and D1 production database.
 - Public read-only book and category endpoints.
-- Cloudflare Access JWT verification and administrator email allow-list.
-- Protected publishing console at `https://ilmu365.hellogomogie.com/admin`, served by the Worker route on the storefront hostname.
-- API endpoints share the same hostname under `/api/*`; the GitHub Pages storefront remains at `/`.
-- Book metadata create/update workflow with editorial states.
-- Rights confirmation and editorial approval gates before publication.
-- Audit records for administrative book changes.
-- Automated tests for validation, Worker routes, CORS and catalogue integrity.
-- GitHub Actions quality checks run before Pages deployment.
+- Protected publishing console at `/admin`, with ILMU365-owned admin authentication.
+- Worker routes share the storefront hostname under `/api/*` and `/admin*`.
+- Book metadata, editorial states, rights confirmation and administrative audit records.
+- Private manuscript storage through Cloudflare R2.
+- Production health check confirms D1 connectivity; deployment smoke checks verify 30 categories, public catalogue and Admin Console.
 
-**Deployment boundary:** the storefront is deployed on GitHub Pages. The production API and Admin Console run on the `ilmu365-api` Worker, routed through the same hostname at `/api/*` and `/admin*`. The `ilmu365` DNS record must be proxied through Cloudflare for path-based Worker routes to execute. Admin authentication is ILMU365-owned and does not require Cloudflare Access.
+### Customer accounts, payments and My Library
+- Customer registration, login and logout.
+- Salted PBKDF2 password hashing, minimum 9-character passwords, signed seven-day sessions and login-attempt throttling.
+- Checkout requires a signed-in customer and associates each new order with that customer ID.
+- ToyyibPay payment settlement is verified server-side before an order is marked paid and entitlements are issued.
+- My Library lists purchases belonging to the authenticated customer.
+- Paid PDF delivery is authorized server-side against the customer ID and a paid order entitlement. Files are served from private R2 with private/no-store cache headers; no public R2 URL is exposed.
 
-The catalogue now contains one real manuscript entry in editorial review at RM9.90. The remaining sample titles are demonstration content and must not be treated as real sales rankings, verified reader ratings or published books. See [ILM009 editorial review](docs/editorial-review-ILM009.md) for source checks and publication blockers.
+**Production verification boundary:** customer account, checkout, entitlement and private PDF endpoints are deployed. CI and deployment smoke checks passed, including the D1 migration and same-host Worker route checks. A controlled live purchase and customer PDF download have not yet been completed, so the full real-money customer journey is not yet claimed as verified.
 
-## Not yet implemented
+## Not yet production-ready
 
-The following are not production-ready:
+- Email ownership verification and password recovery (no transactional email provider configured).
+- Transactional purchase receipts and account notifications.
+- Refund processing and payment reconciliation.
+- In-browser PDF reader, bookmarks and reading progress.
+- Verified-purchase reviews and moderation.
+- Bundles, subscriptions, affiliate attribution and publisher revenue sharing.
+- Publisher onboarding, royalty accounting, audiobooks and multilingual editions.
+- Complete legal-reference and citation review for each manuscript before publication.
 
-- Customer registration, login, logout and account recovery.
-- Order database and payment gateway integration.
-- Payment webhook verification, refunds and reconciliation.
-- Private manuscript upload source using a Cloudflare R2 binding (requires account-side bucket configuration).
-- Secure customer e-book delivery, signed links and purchase entitlements remain unimplemented.
-- Customer digital library, in-browser reader and download history.
-- Reviews, moderation and verified-purchase rules.
-- Membership plans, subscription billing and access control.
-- Affiliate attribution, commission ledger and payout management.
-- Publisher onboarding, manuscript upload/versioning and royalty accounting.
-- Full role-based publishing permissions and editorial source/citation management.
-- Audiobook playback and multilingual catalogue operations.
-
-Do not publish private e-book files or payment credentials in this public repository. Access to paid content must be enforced server-side; hiding a download link in the frontend is not sufficient.
-
-## Design principles
-
-- A coherent visual system; avoid stacked CSS overrides and one-off component styling.
-- Editorial hierarchy, restrained colour and purposeful typography.
-- Mobile-first layouts with clear touch targets and readable content.
-- Every visible action must work or clearly state that the capability is not yet available.
-- No fabricated sales numbers, reader reviews, ratings or social proof.
-- Human editorial review, source verification, copyright checks and responsible AI assistance before publication.
+Existing historic email-only entitlements are preserved but are not automatically assigned to new customer accounts. Do not publish private e-book files or payment credentials in this public repository. Access to paid content must be enforced server-side.
 
 ## Run locally
 
@@ -102,28 +66,19 @@ npm run dev:api
 
 See [Backend Setup](docs/BACKEND_SETUP.md) before creating or deploying Cloudflare resources.
 
-## GitHub Pages
-
-The deployment workflow is `.github/workflows/pages.yml`. In GitHub repository settings, Pages must use **GitHub Actions** as its deployment source. Pull requests run quality checks without publishing a preview over production. Pushes to `main` deploy only after the quality job passes.
-
 ## Project structure
 
-- `index.html` — storefront structure and dialogs.
-- `styles.css` — unified responsive design system.
-- `app.js` — catalogue, search, cart and interaction logic.
-- `data/books.json` — storefront catalogue, including ILM009 in editorial review and demonstration placeholders.
-- `assets/covers/` — approved-in-progress cover artwork assets.
-- `data/categories.json` — the 30 proposal categories.
-- `src/worker.js` — Cloudflare Worker API.
-- `src/admin.js` — protected publishing console.
-- `src/auth.js` — Cloudflare Access identity verification.
-- `src/validation.js` — book input and editorial workflow validation.
+- `index.html` — storefront structure and customer dialogs.
+- `styles.css` — responsive design system.
+- `app.js` — catalogue, cart, customer account and My Library interactions.
+- `src/worker.js` — Cloudflare Worker API and protected PDF routes.
+- `src/customer-auth.js` — customer authentication and session validation.
+- `src/payments.js` — ToyyibPay checkout and server-side settlement verification.
+- `src/auth.js` — administrator authentication.
 - `src/private-files.js` — private PDF upload validation.
 - `migrations/` — D1 schema and seed data.
-- `tests/` — automated validation, Worker and storefront data tests.
+- `tests/` — automated validation, Worker, customer commerce and storefront tests.
 - `.github/workflows/pages.yml` — quality gate and GitHub Pages deployment.
-- `.github/workflows/cloudflare-api.yml` — Worker deployment and same-host route smoke tests.
+- `.github/workflows/cloudflare-api.yml` — Worker deployment and production route smoke tests.
 
-## Development roadmap
-
-See [Product Roadmap](docs/PRODUCT_ROADMAP.md) for staged delivery and production acceptance requirements.
+See [PROJECT-STATUS.md](PROJECT-STATUS.md) for milestone status and remaining production acceptance checks.
