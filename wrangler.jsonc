@@ -4,8 +4,18 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-12-09",
   "workers_dev": true,
+  "routes": [
+    {
+      "pattern": "admin.ilmu365.hellogomogie.com",
+      "custom_domain": true
+    },
+    {
+      "pattern": "api.ilmu365.hellogomogie.com",
+      "custom_domain": true
+    }
+  ],
   "vars": {
-    "ALLOWED_ORIGINS": "https://ilmu365.hellogomogie.com,https://terajuciptabina-eng.github.io,http://localhost:4173,http://127.0.0.1:4173"
+    "ALLOWED_ORIGINS": "https://ilmu365.hellogomogie.com,https://admin.ilmu365.hellogomogie.com,https://api.ilmu365.hellogomogie.com,https://terajuciptabina-eng.github.io,http://localhost:4173,http://127.0.0.1:4173"
   },
   "d1_databases": [
     {
