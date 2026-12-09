@@ -6,8 +6,12 @@ const accessTeam = process.env.ACCESS_TEAM_DOMAIN?.trim();
 const accessAud = process.env.ACCESS_AUD?.trim();
 const adminEmails = process.env.ADMIN_EMAILS?.trim();
 
-for (const [name, value] of Object.entries({ CLOUDFLARE_ACCOUNT_ID: accountId, CLOUDFLARE_API_TOKEN: token, ACCESS_TEAM_DOMAIN: accessTeam, ACCESS_AUD: accessAud, ADMIN_EMAILS: adminEmails })) {
-  if (!value) throw new Error(`Missing required GitHub secret/variable: ${name}`);
+for (const [name, value] of Object.entries({ CLOUDFLARE_ACCOUNT_ID: accountId, CLOUDFLARE_API_TOKEN: token })) {
+  if (!value) throw new Error(`Missing required GitHub secret: ${name}`);
+}
+const accessValues = [accessTeam, accessAud, adminEmails];
+if (accessValues.some(Boolean) && !accessValues.every(Boolean)) {
+  throw new Error("Configure all three Access variables together, or leave all three empty until the Access application is ready.");
 }
 if (!/^[a-f0-9]{32}$/i.test(accountId)) throw new Error("CLOUDFLARE_ACCOUNT_ID must be a 32-character Cloudflare account ID.");
 if (!adminEmails.split(",").some((email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))) {
