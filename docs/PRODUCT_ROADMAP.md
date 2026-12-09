@@ -51,7 +51,8 @@ This roadmap translates the business proposal into deliverable product stages. A
 - [ ] Payment gateway integration and signed webhook verification.
 - [ ] Idempotent payment processing, refunds and reconciliation.
 - [ ] Automatic entitlement grant after verified payment.
-- [ ] Secure download delivery with expiring access links.
+- [x] Protected private PDF upload endpoint source (not yet account-configured).
+- [ ] Secure customer download delivery with expiring access links and purchase entitlements.
 - [ ] Transactional email receipts and order notifications.
 
 **Acceptance:** a customer can complete a verified test payment, see the order in their account, and access only the purchased digital assets. A failed, pending or forged payment event must never grant access.
@@ -78,7 +79,9 @@ This roadmap translates the business proposal into deliverable product stages. A
 - [x] Basic administrative audit records.
 - [ ] Full role-based permissions and least-privilege staff roles.
 - [ ] Category, author and edition management.
-- [ ] Manuscript upload and version history.
+- [x] Protected single-version PDF manuscript upload source with file validation (requires private R2 bucket binding).
+- [ ] Configure R2 bucket and verify live private upload.
+- [ ] Manuscript version history and controlled replacement workflow.
 - [ ] Editorial source, fact-checking and citation records.
 - [ ] Human approval gates for sensitive subject areas.
 - [ ] Cover and interior file validation.

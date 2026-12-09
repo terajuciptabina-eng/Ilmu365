@@ -51,7 +51,10 @@
 ## Milestone 04: Publishing operations expansion
 
 - [ ] Full role-based permissions and staff roles
-- [ ] Manuscript upload, versioning and file validation
+- [x] Protected single-version PDF manuscript upload source and admin UI (private R2 binding required)
+- [x] PDF signature and 25 MB upload validation
+- [ ] R2 bucket creation/binding and live upload verification
+- [ ] Manuscript version history and replacement workflow
 - [ ] Editorial sources, fact-checking and citation records
 - [ ] Scheduled publication and advanced audit log views
 - [ ] Publisher/author onboarding and rights agreements

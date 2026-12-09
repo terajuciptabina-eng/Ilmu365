@@ -61,7 +61,8 @@ The following are not production-ready:
 - Customer registration, login, logout and account recovery.
 - Order database and payment gateway integration.
 - Payment webhook verification, refunds and reconciliation.
-- Secure e-book storage, signed delivery URLs and purchase entitlements.
+- Private manuscript upload source using a Cloudflare R2 binding (requires account-side bucket configuration).
+- Secure customer e-book delivery, signed links and purchase entitlements remain unimplemented.
 - Customer digital library, in-browser reader and download history.
 - Reviews, moderation and verified-purchase rules.
 - Membership plans, subscription billing and access control.
@@ -116,6 +117,7 @@ The deployment workflow is `.github/workflows/pages.yml`. In GitHub repository s
 - `src/admin.js` — protected publishing console.
 - `src/auth.js` — Cloudflare Access identity verification.
 - `src/validation.js` — book input and editorial workflow validation.
+- `src/private-files.js` — private PDF upload validation.
 - `migrations/` — D1 schema and seed data.
 - `tests/` — automated validation, Worker and storefront data tests.
 - `.github/workflows/pages.yml` — quality gate and GitHub Pages deployment.
