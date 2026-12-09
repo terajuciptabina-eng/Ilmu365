@@ -136,6 +136,41 @@ async function adminAudit(url, env) {
 
 
 
+export async function adminCommerceOrders(url, env) {
+  const allowedStatuses = new Set(["pending", "paid", "failed", "cancelled", "refunded"]);
+  const limit = Math.min(100, Math.max(1, Number.parseInt(url.searchParams.get("limit") || "50", 10) || 50));
+  const offset = Math.max(0, Number.parseInt(url.searchParams.get("offset") || "0", 10) || 0);
+  const status = (url.searchParams.get("status") || "").trim().toLowerCase();
+  const query = (url.searchParams.get("q") || "").trim().slice(0, 160);
+  if (status && !allowedStatuses.has(status)) return json({ error: "Status pesanan tidak sah." }, 400);
+  const conditions = [];
+  const bindings = [];
+  if (status) { conditions.push("o.status = ?"); bindings.push(status); }
+  if (query) {
+    conditions.push("(o.id LIKE ? OR o.customer_name LIKE ? OR o.customer_email LIKE ? OR o.bill_code LIKE ? OR o.payment_reference LIKE ?)");
+    const pattern = "%" + query + "%";
+    bindings.push(pattern, pattern, pattern, pattern, pattern);
+  }
+  const where = conditions.length ? " WHERE " + conditions.join(" AND ") : "";
+  const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM commerce_orders o" + where).bind(...bindings).first();
+  const result = await env.DB.prepare(
+    "SELECT o.id, o.customer_id, o.customer_name, o.customer_email, o.customer_phone, o.subtotal_minor, o.currency, o.status, o.bill_code, o.payment_reference, o.paid_at, o.created_at, o.updated_at, COUNT(oi.id) AS item_count, GROUP_CONCAT(oi.title_snapshot, ' · ') AS item_titles FROM commerce_orders o LEFT JOIN commerce_order_items oi ON oi.order_id = o.id" + where + " GROUP BY o.id ORDER BY o.created_at DESC LIMIT ? OFFSET ?"
+  ).bind(...bindings, limit, offset).all();
+  const grouped = await env.DB.prepare("SELECT status, COUNT(*) AS order_count, COALESCE(SUM(subtotal_minor), 0) AS amount_minor FROM commerce_orders GROUP BY status").all();
+  const summary = { total_orders: 0, total_amount_minor: 0, paid_orders: 0, paid_amount_minor: 0, pending_orders: 0, pending_amount_minor: 0, failed_orders: 0, cancelled_orders: 0, refunded_orders: 0 };
+  for (const row of grouped.results || []) {
+    const count = Number(row.order_count || 0), amount = Number(row.amount_minor || 0);
+    summary.total_orders += count;
+    summary.total_amount_minor += amount;
+    if (row.status === "paid") { summary.paid_orders = count; summary.paid_amount_minor = amount; }
+    if (row.status === "pending") { summary.pending_orders = count; summary.pending_amount_minor = amount; }
+    if (row.status === "failed") summary.failed_orders = count;
+    if (row.status === "cancelled") summary.cancelled_orders = count;
+    if (row.status === "refunded") summary.refunded_orders = count;
+  }
+  return json({ orders: result.results || [], summary, pagination: { total: Number(count?.total || 0), limit, offset } });
+}
+
 async function customerLibrary(customer, env) {
   const result = await env.DB.prepare("SELECT DISTINCT b.id, b.slug, b.title, b.author, b.description, b.cover_path, b.currency, b.price_minor, e.created_at AS purchased_at, o.id AS order_id FROM commerce_entitlements e JOIN commerce_orders o ON o.id = e.order_id AND o.status = 'paid' JOIN books b ON b.id = e.book_id WHERE e.customer_id = ? AND o.customer_id = ? ORDER BY e.created_at DESC")
     .bind(customer.id, customer.id).all();
@@ -361,6 +396,10 @@ export default {
         const identity = await authenticateAdmin(request, env);
         if (!identity) return json({ error: "Pengesahan pentadbir diperlukan." }, 401, headers);
         if (identity.role !== "super_admin") return json({ error: "Peranan ini belum diberi kebenaran untuk operasi pentadbiran." }, 403, headers);
+        if (path === "/api/admin/orders" && request.method === "GET") {
+          const result = await adminCommerceOrders(url, env);
+          return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+        }
         if (path === "/api/admin/readiness" && request.method === "GET") {
           const result = await adminReadiness(env);
           return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });

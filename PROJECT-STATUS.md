@@ -41,7 +41,8 @@ Last verified: 10 December 2026
 - [x] Email ownership verification and password recovery flows (Resend adapter, single-use hashed tokens, expiry, rate limits, session revocation)
 - [ ] Configure Resend API key and verified sender in Cloudflare; enable CUSTOMER_EMAIL_VERIFICATION only after configuration
 - [ ] Transactional email receipts and account notifications
-- [ ] Refunds and payment reconciliation operations
+- [x] Super-admin read-only order and payment monitoring (search, status filters, pagination, line-item summaries and aggregate totals)
+- [ ] Refund processing and gateway-to-ledger reconciliation
 - [x] In-browser PDF reader and authenticated PDF download from My Library
 - [ ] Bookmarks and reading progress
 - [ ] Verified-purchase reviews and moderation
