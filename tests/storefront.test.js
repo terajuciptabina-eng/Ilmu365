@@ -34,7 +34,7 @@ test("NGO ATAU POLIS is listed as an editorial-review title, not a purchasable i
   assert.equal(book.author, "Sukhairi bin Napiah");
   assert.equal(book.publisher, "ILMU 365");
   assert.equal(book.category, "Undang-undang dan Hak Rakyat");
-  assert.equal(book.page_count, 34);
+  assert.equal(book.page_count, 35);
   assert.equal(book.availability, "editorial_review");
   assert.equal(book.price, 9.90);
 });
