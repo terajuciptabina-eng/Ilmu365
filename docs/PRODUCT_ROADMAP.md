@@ -4,7 +4,7 @@ This roadmap translates the business proposal into deliverable product stages. A
 
 ## Stage 1 — Public storefront
 
-**Status: frontend prototype implemented**
+**Status: deployed on GitHub Pages**
 
 - [x] Responsive editorial storefront.
 - [x] Browse the 30 subject categories.
@@ -13,13 +13,34 @@ This roadmap translates the business proposal into deliverable product stages. A
 - [x] Sort by title and price.
 - [x] Book detail dialog.
 - [x] Persistent local shopping cart and quantity controls.
+- [x] Custom domain `https://ilmu365.hellogomogie.com`, DNS verified and HTTPS enforced.
 - [ ] Real book preview content and per-book sample permissions.
 - [ ] Replace demonstration catalogue entries with approved, publishable titles.
-- [ ] Verify GitHub Pages deployment and custom domain decision.
 
-## Stage 2 — Customer accounts and commerce
+## Stage 2 — Publishing backend foundation
 
-**Status: not started — requires backend and payment-provider decision**
+**Status: source implemented; production deployment pending Cloudflare account configuration**
+
+- [x] Cloudflare Worker API source and public catalogue endpoints.
+- [x] D1 schema and 30-category seed migration.
+- [x] Protected administrative routes using Cloudflare Access JWT verification.
+- [x] Administrator email allow-list.
+- [x] Publishing console source for book metadata management.
+- [x] Editorial states: draft, review, approved, published, archived.
+- [x] Rights confirmation and editorial approval gates.
+- [x] Audit records for administrator changes.
+- [x] Automated tests for Worker routes, CORS, validation and catalogue integrity.
+- [x] Quality checks required before GitHub Pages deployment.
+- [ ] Create dedicated production D1 database and configure the real database ID.
+- [ ] Configure Cloudflare Access team, application audience and administrator allow-list.
+- [ ] Deploy the Worker and test public and protected endpoints.
+- [ ] Connect the production API to the storefront and verify published catalogue rendering.
+
+**Acceptance:** public endpoints expose only published books; admin endpoints reject unauthenticated and non-allow-listed users; a book cannot be published without both rights confirmation and editorial approval.
+
+## Stage 3 — Customer accounts and commerce
+
+**Status: not started — requires authentication and payment-provider decisions**
 
 - [ ] Secure registration, login, logout and account recovery.
 - [ ] Customer profile and consent/privacy controls.
@@ -33,7 +54,7 @@ This roadmap translates the business proposal into deliverable product stages. A
 
 **Acceptance:** a customer can complete a verified test payment, see the order in their account, and access only the purchased digital assets. A failed, pending or forged payment event must never grant access.
 
-## Stage 3 — Digital library and reader experience
+## Stage 4 — Digital library and reader experience
 
 **Status: not started**
 
@@ -46,45 +67,39 @@ This roadmap translates the business proposal into deliverable product stages. A
 
 **Acceptance:** entitlements are checked server-side for every read/download request; reading progress is associated with the authenticated user and book.
 
-## Stage 4 — Publishing operations and editorial CMS
+## Stage 5 — Publishing operations expansion
 
-**Status: not started**
+**Status: foundation implemented; operational capabilities remain incomplete**
 
-- [ ] Admin roles and least-privilege permissions.
-- [ ] Book, category, author and edition management.
+- [x] Book metadata create/update and editorial state workflow.
+- [x] Rights and editorial approval checks before publication.
+- [x] Basic administrative audit records.
+- [ ] Full role-based permissions and least-privilege staff roles.
+- [ ] Category, author and edition management.
 - [ ] Manuscript upload and version history.
-- [ ] Editorial states: draft, review, revision, approved, scheduled, published, archived.
-- [ ] Fact-checking, source and citation records.
-- [ ] Copyright and licence declarations.
+- [ ] Editorial source, fact-checking and citation records.
 - [ ] Human approval gates for sensitive subject areas.
 - [ ] Cover and interior file validation.
-- [ ] Publishing schedule and audit log.
+- [ ] Publishing schedule and audit log viewer.
 
-**Acceptance:** no manuscript can become publicly purchasable without the required editorial approval, rights confirmation and publication metadata.
+**Acceptance:** no manuscript can become publicly purchasable without required editorial approval, rights confirmation and publication metadata.
 
-## Stage 5 — Revenue programmes
+## Stage 6 — Revenue programmes and publisher marketplace
 
-**Status: not started**
+**Status: future expansion**
 
 - [ ] Bundles and promotional pricing.
 - [ ] Membership tiers and recurring subscriptions.
 - [ ] Subscription entitlement rules and cancellation handling.
 - [ ] Affiliate links, attribution windows and fraud controls.
 - [ ] Commission ledger, approval and payout records.
-- [ ] Sales, catalogue and cohort reporting.
-
-**Acceptance:** every discount, subscription entitlement and affiliate commission is calculated and auditable on the server; financial records cannot be edited through the browser.
-
-## Stage 6 — Publisher marketplace
-
-**Status: future expansion**
-
 - [ ] Publisher and author applications.
 - [ ] Identity, ownership and rights verification.
-- [ ] Publisher dashboard and catalogue submissions.
 - [ ] Revenue-share agreements and royalty statements.
 - [ ] Editorial moderation and takedown process.
 - [ ] Dispute, copyright complaint and appeal workflow.
+
+**Acceptance:** discounts, subscription entitlements, affiliate commissions and publisher royalties are calculated and auditable server-side.
 
 ## Stage 7 — Audio, language and regional expansion
 
@@ -107,14 +122,12 @@ This roadmap translates the business proposal into deliverable product stages. A
 
 ## Architecture decisions still required
 
-The frontend is currently a static site. Production commerce cannot safely be implemented only in browser JavaScript. Before Stage 2, select and document:
+Production commerce cannot safely be implemented only in browser JavaScript. Before Stage 3, select and document:
 
-1. Backend/runtime and hosting.
-2. Database and migration strategy.
-3. Authentication provider and account model.
-4. Payment gateway for Malaysia and webhook verification.
-5. Private object storage and secure e-book delivery.
-6. Transactional email provider.
-7. Operational ownership, backup and incident procedures.
+1. Authentication provider and account model.
+2. Payment gateway for Malaysia and webhook verification.
+3. Private object storage and secure e-book delivery.
+4. Transactional email provider.
+5. Operational ownership, backup and incident procedures.
 
 Do not commit provider secrets or private book files to this public repository.
