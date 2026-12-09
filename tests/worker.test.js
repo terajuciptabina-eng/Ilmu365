@@ -191,6 +191,17 @@ test("editorial source register is protected by ILMU365 admin authentication", a
 });
 
 // Regression: the audit route must verify Access before reading any audit rows.
+test("administrator payment reconciliation endpoint is protected by ILMU365 admin authentication", async () => {
+  const response = await worker.fetch(new Request(api("/api/admin/orders/0123456789abcdef01234567/reconcile")), env);
+  assert.equal(response.status, 401);
+});
+
+test("publishing console includes the read-only ToyyibPay reconciliation control", () => {
+  assert.match(adminHtml, /data-reconcile/);
+  assert.match(adminHtml, /Semak gateway/);
+  assert.match(adminHtml, /tidak mengubah status pesanan atau entitlement/);
+});
+
 test("administrator commerce orders endpoint is protected by ILMU365 admin authentication", async () => {
   const response = await worker.fetch(new Request(api("/api/admin/orders")), env);
   assert.equal(response.status, 401);
