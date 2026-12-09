@@ -106,6 +106,15 @@ test("ToyyibPay checkout fails closed until gateway credentials are configured",
   }), env);
   assert.equal(response.status, 503);
 });
+
+test("owner bootstrap accepts passwords from 9 characters and rejects shorter passwords", () => {
+  const authSource = readFileSync(new URL("../src/auth.js", import.meta.url), "utf8");
+  assert.match(authSource, /password\.length<9/);
+  assert.match(authSource, /kata laluan minimum 9 aksara/);
+  assert.doesNotMatch(authSource, /password\.length<12/);
+  assert.match(adminHtml, /id="auth-password"[^>]*minlength="9"/);
+});
+
 test("admin console includes owner bootstrap, login and logout controls", () => {
   assert.match(adminHtml, /Daftar pemilik pertama/);
   assert.match(adminHtml, /ilmu365_admin_token/);
