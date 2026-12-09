@@ -64,3 +64,13 @@ test("mobile book dialog keeps the real cover inside its grid column", () => {
   assert.ok(css.includes(".book-dialog .dialog-cover .cover.cover-image-only{width:84px;height:126px;max-width:100%"));
   assert.ok(css.includes(".book-dialog .dialog-details{min-width:0;overflow-wrap:anywhere"));
 });
+
+test("mobile real cover has explicit constrained dimensions and stylesheet cache version", () => {
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.ok(css.includes("dialog.book-dialog .dialog-book .dialog-cover > .cover.cover-image-only"));
+  assert.ok(css.includes("width: 84px !important"));
+  assert.ok(css.includes("height: 126px !important"));
+  assert.ok(css.includes("object-fit: cover"));
+  assert.ok(html.includes('href="styles.css?v=20261209-2"'));
+});
