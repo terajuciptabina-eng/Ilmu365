@@ -31,8 +31,8 @@ test("customer registration and login apply input validation and throttling", ()
 test("customer library and PDF routes require a valid customer identity", () => {
   assert.match(worker, /authenticateCustomer\(request, env\)/);
   assert.match(worker, /\/api\/customer\/library/);
-  assert.match(worker, /pdfMatch = path\\.match/);
-  assert.match(worker, /customerPdf\\(pdfMatch\\[1\\], customer, env\\)/);
+  assert.ok(worker.includes('const pdfMatch = path.match('));
+  assert.ok(worker.includes('customerPdf(pdfMatch[1], customer, env)'));
   assert.match(worker, /e\.customer_id = \?/);
   assert.match(worker, /o\.status = 'paid'/);
   assert.match(worker, /cache-control.*private, no-store/s);
