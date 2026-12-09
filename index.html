@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/jpeg" href="assets/brand/app-icon.jpg">
   <link rel="apple-touch-icon" href="assets/brand/app-icon.jpg">
-  <link rel="stylesheet" href="styles.css?v=20261210-customer">
+  <link rel="stylesheet" href="styles.css?v=20261210-reader">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Terus ke kandungan</a>
@@ -104,8 +104,12 @@
   <dialog class="book-dialog" id="book-dialog" aria-labelledby="dialog-book-title"><button class="icon-btn dialog-close" type="button" aria-label="Tutup">×</button><div id="book-dialog-content"></div><div id="book-dialog-action" class="dialog-action"></div></dialog>
   <dialog class="search-dialog" id="search-dialog" aria-labelledby="search-title"><button class="icon-btn dialog-close" type="button" aria-label="Tutup">×</button><div class="eyebrow">CARIAN ILMU</div><h3 id="search-title">Apa yang ingin anda <em>terokai?</em></h3><label class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.2 4.2"></path></svg><input id="global-search" type="search" placeholder="Cari tajuk, penulis atau kategori..." autocomplete="off"></label><p>Carian akan ditapis terus dalam koleksi buku.</p></dialog>
   <dialog class="account-dialog" id="account-dialog"><button class="icon-btn dialog-close" type="button" aria-label="Tutup">×</button><div class="eyebrow">AKAUN ILMU 365</div><h3>Ruang peribadi<br><em>anda.</em></h3><div id="account-auth-panel"><div class="account-tabs"><button class="button button-outline" id="account-show-login" type="button">Log masuk</button><button class="button button-outline" id="account-show-register" type="button">Daftar akaun</button></div><form id="customer-login-form"><label>E-mel<input name="email" type="email" autocomplete="email" required></label><label>Kata laluan<input name="password" type="password" minlength="9" autocomplete="current-password" required></label><button class="button button-dark" type="submit">Log masuk</button></form><form id="customer-register-form" hidden><label>Nama penuh<input name="name" type="text" minlength="2" maxlength="120" autocomplete="name" required></label><label>E-mel<input name="email" type="email" autocomplete="email" required></label><label>Kata laluan (minimum 9 aksara)<input name="password" type="password" minlength="9" maxlength="128" autocomplete="new-password" required></label><button class="button button-dark" type="submit">Daftar akaun</button></form><p id="account-error" role="status"></p></div><section id="customer-library-panel" hidden><div class="account-user-row"><span id="customer-greeting"></span><button class="button button-outline" id="customer-logout" type="button">Log keluar</button></div><h4>My Library</h4><div id="customer-library-list">Memuatkan koleksi anda…</div></section></dialog>
+  <dialog class="reader-dialog" id="reader-dialog" aria-labelledby="reader-title">
+    <header class="reader-toolbar"><div><span class="eyebrow">ILMU 365 · MY LIBRARY</span><h2 id="reader-title">Pembaca e-buku</h2></div><button class="reader-close" id="reader-close" type="button" aria-label="Tutup pembaca">×</button></header>
+    <iframe id="reader-frame" title="Pembaca PDF ILMU 365" referrerpolicy="no-referrer"></iframe>
+  </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="config.js?v=20261210-customer"></script>
-  <script src="app.js?v=20261210-customer"></script>
+  <script src="app.js?v=20261210-reader"></script>
 </body>
 </html>
