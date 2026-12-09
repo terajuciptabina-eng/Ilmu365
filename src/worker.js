@@ -1,4 +1,5 @@
-import { verifyAccessIdentity } from "./auth.js";
+import { authenticateAdmin, adminAuthRoute } from "./auth.js";
+import { paymentRoute } from "./payments.js";
 import { validateEditorialSource } from "./editorial-sources.js";
 import { adminHtml } from "./admin.js";
 import { canTransitionStatus, slugify, validateBookInput } from "./validation.js";
@@ -21,7 +22,7 @@ function corsHeaders(request, env) {
   return {
     "access-control-allow-origin": origin,
     "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS",
-    "access-control-allow-headers": "Content-Type",
+    "access-control-allow-headers": "Content-Type, Authorization",
     "access-control-max-age": "86400",
     "vary": "Origin"
   };
@@ -295,10 +296,10 @@ export default {
     const headers = cors || {};
     try {
       if (path === "/admin" && request.method === "GET") {
-        const identity = await verifyAccessIdentity(request, env);
-        if (!identity.ok) return json({ error: identity.error }, identity.status, headers);
         return new Response(adminHtml, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...headers } });
       }
+      if (path.startsWith("/api/admin/auth/")) { const result = await adminAuthRoute(request, url, env); if (result) return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } }); }
+      if (path.startsWith("/api/payments/")) { const result = await paymentRoute(request, url, env); if (result) return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } }); }
       if (path === "/api/health" && request.method === "GET") {
         const db = await env.DB.prepare("SELECT 1 AS ok").first();
         return json({ status: "ok", database: db?.ok === 1 ? "connected" : "unavailable" }, 200, headers);
@@ -312,8 +313,8 @@ export default {
         return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
       }
       if (path.startsWith("/api/admin/")) {
-        const identity = await verifyAccessIdentity(request, env);
-        if (!identity.ok) return json({ error: identity.error }, identity.status, headers);
+        const identity = await authenticateAdmin(request, env);
+        if (!identity) return json({ error: "Pengesahan pentadbir diperlukan." }, 401, headers);
         if (path === "/api/admin/readiness" && request.method === "GET") {
           const result = await adminReadiness(env);
           return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
