@@ -49,7 +49,8 @@ The following require backend services and are not represented as production-rea
 - Membership plans, subscription billing and access control.
 - Affiliate attribution, commission ledger and payout management.
 - Publisher onboarding, manuscript submission and royalty accounting.
-- Admin CMS, editorial approval and publication workflow.
+- Protected publishing console, D1 catalogue API and controlled editorial approval workflow.
+- Customer accounts, payment processing, secure e-book delivery and full digital-library features remain future work.
 - Audio book playback and multilingual catalogue operations.
 
 Do not publish private e-book files or payment credentials in this public repository. Access to paid content must be enforced server-side; hiding a download link in the frontend is not sufficient.
