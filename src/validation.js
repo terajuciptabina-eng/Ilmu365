@@ -24,8 +24,6 @@ export function validateBookInput(input, { partial = false } = {}) {
     if (typeof input.override_reason !== "string" || input.override_reason.trim().length < 10 || input.override_reason.trim().length > 1000) return { ok: false, error: "Sebab God Mode mesti antara 10 hingga 1000 aksara." };
     output.override_reason = input.override_reason.trim();
   }
-  if (output.god_mode_override === true && (!output.status || !["approved", "published"].includes(output.status) || !output.override_reason)) return { ok: false, error: "God Mode memerlukan status diluluskan/diterbitkan dan sebab override." };
-  if (output.override_reason && output.god_mode_override !== true) return { ok: false, error: "Sebab override hanya dibenarkan bersama God Mode." };
   if (Object.hasOwn(input, "description")) {
     if (typeof input.description !== "string" || input.description.length > 5000) return { ok: false, error: "Deskripsi tidak sah atau terlalu panjang." };
     output.description = input.description.trim();
@@ -46,6 +44,8 @@ export function validateBookInput(input, { partial = false } = {}) {
     if (!ALLOWED_STATUSES.has(input.status)) return { ok: false, error: "Status penerbitan tidak sah." };
     output.status = input.status;
   }
+  if (output.god_mode_override === true && (!output.status || !["approved", "published"].includes(output.status) || !output.override_reason)) return { ok: false, error: "God Mode memerlukan status diluluskan/diterbitkan dan sebab override." };
+  if (output.override_reason && output.god_mode_override !== true) return { ok: false, error: "Sebab override hanya dibenarkan bersama God Mode." };
   for (const field of ["rights_confirmed", "editorial_approved"]) {
     if (Object.hasOwn(input, field)) {
       if (typeof input[field] !== "boolean") return { ok: false, error: field + " mesti boolean." };
