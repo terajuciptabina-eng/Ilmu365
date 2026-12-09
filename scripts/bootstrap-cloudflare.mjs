@@ -2,16 +2,9 @@ import { readFile } from "node:fs/promises";
 
 const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
 const token = process.env.CLOUDFLARE_API_TOKEN?.trim();
-const accessTeam = process.env.ACCESS_TEAM_DOMAIN?.trim();
-const accessAud = process.env.ACCESS_AUD?.trim();
-const adminEmails = process.env.ADMIN_EMAILS?.trim();
 
 for (const [name, value] of Object.entries({ CLOUDFLARE_ACCOUNT_ID: accountId, CLOUDFLARE_API_TOKEN: token })) {
   if (!value) throw new Error(`Missing required GitHub secret: ${name}`);
-}
-const accessValues = [accessTeam, accessAud, adminEmails];
-if (accessValues.some(Boolean) && !accessValues.every(Boolean)) {
-  throw new Error("Configure all three Access variables together, or leave all three empty until the Access application is ready.");
 }
 if (!/^[a-f0-9]{32}$/i.test(accountId)) throw new Error("CLOUDFLARE_ACCOUNT_ID must be a 32-character Cloudflare account ID.");
 if (adminEmails && !adminEmails.split(",").some((email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))) {
@@ -60,11 +53,6 @@ if (!config.d1_databases.some((binding) => binding.binding === "DB")) {
 }
 config.r2_buckets = (config.r2_buckets || []).filter((binding) => binding.binding !== "EBOOKS_BUCKET");
 config.r2_buckets.push({ binding: "EBOOKS_BUCKET", bucket_name: "ilmu365-private-books" });
-config.vars = {
-  ...(config.vars || {}),
-  ACCESS_TEAM_DOMAIN: accessTeam ? accessTeam.replace(/^https?:\/\//, "").replace(/\/$/, "") : "",
-  ACCESS_AUD: accessAud || "",
-  ADMIN_EMAILS: adminEmails || ""
-};
+
 await (await import("node:fs/promises")).writeFile("wrangler.jsonc", JSON.stringify(config, null, 2) + "\n");
-console.log("Prepared Worker configuration with D1, private R2 binding and Cloudflare Access verification settings.");
+console.log("Prepared Worker configuration with D1, private R2 binding.");

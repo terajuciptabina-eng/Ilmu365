@@ -151,7 +151,9 @@ function setup(){
   $('#global-search').addEventListener('keydown',event=>{
     if(event.key==='Enter'){event.preventDefault();$('#search-dialog').close();$('#catalog').scrollIntoView({behavior:'smooth'});}
   });
-  $('#checkout-btn').addEventListener('click',()=>showToast('Pembayaran belum tersedia. Integrasi pembayaran akan dibangunkan pada fasa seterusnya.'));
+  $('#checkout-btn').addEventListener('click',()=>{if(!state.cart.length){showToast('Troli anda kosong.');return}$('#checkout-dialog').showModal()});
+  $('#checkout-close').addEventListener('click',()=>$('#checkout-dialog').close());
+  $('#checkout-form').addEventListener('submit',async event=>{event.preventDefault();const form=new FormData(event.currentTarget);const button=$('#checkout-submit');button.disabled=true;button.textContent='Menyediakan bil…';$('#checkout-error').textContent='';try{const apiBase=String(window.ILMU365_CONFIG?.apiBase||'').replace(/\/$/,'');if(!apiBase)throw new Error('Sambungan pembayaran belum tersedia.');const response=await fetch(apiBase+'/api/payments/create',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:form.get('name'),email:form.get('email'),phone:form.get('phone'),book_ids:state.cart.map(item=>item.id)})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Bil pembayaran gagal dijana.');window.location.assign(data.payment_url)}catch(error){$('#checkout-error').textContent=error.message;button.disabled=false;button.textContent='Cuba lagi →'}});
   $('#show-categories').addEventListener('click',()=>{state.expandedCategories=!state.expandedCategories;renderCategories()});
   const menu=$('.mobile-menu'),nav=$('.desktop-nav');
   menu.addEventListener('click',()=>{

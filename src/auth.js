@@ -1,37 +1,14 @@
-function decodeBase64Url(value) {
-  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
-  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
-  return Uint8Array.from(atob(padded), (character) => character.charCodeAt(0));
-}
-function decodeJsonPart(value) { return JSON.parse(new TextDecoder().decode(decodeBase64Url(value))); }
-export async function verifyAccessIdentity(request, env) {
-  const team = String(env.ACCESS_TEAM_DOMAIN || "").trim().replace(/^https?:\/\//, "").replace(/\/$/, "");
-  const audience = String(env.ACCESS_AUD || "").trim();
-  const allowedEmails = String(env.ADMIN_EMAILS || "").split(",").map((email) => email.trim().toLowerCase()).filter(Boolean);
-  if (!team || !audience || !allowedEmails.length) return { ok: false, status: 503, error: "Kawalan akses pentadbir belum dikonfigurasi." };
-  const token = request.headers.get("Cf-Access-Jwt-Assertion");
-  if (!token) return { ok: false, status: 401, error: "Pengesahan pentadbir diperlukan." };
-  try {
-    const parts = token.split(".");
-    if (parts.length !== 3) throw new Error("JWT format tidak sah.");
-    const header = decodeJsonPart(parts[0]);
-    const claims = decodeJsonPart(parts[1]);
-    const issuer = "https://" + team;
-    const now = Math.floor(Date.now() / 1000);
-    if (header.alg !== "RS256" || typeof header.kid !== "string") throw new Error("Algoritma JWT tidak diterima.");
-    if (claims.iss !== issuer || !Array.isArray(claims.aud) || !claims.aud.includes(audience)) throw new Error("Penerbit atau audience token tidak sepadan.");
-    if (!Number.isFinite(claims.exp) || claims.exp <= now || (claims.nbf && claims.nbf > now + 60)) throw new Error("Token luput.");
-    if (typeof claims.email !== "string" || !allowedEmails.includes(claims.email.toLowerCase())) return { ok: false, status: 403, error: "Akaun ini tidak mempunyai akses pentadbir." };
-    const jwksResponse = await fetch(issuer + "/cdn-cgi/access/certs", { cf: { cacheTtl: 3600, cacheEverything: true } });
-    if (!jwksResponse.ok) throw new Error("Kunci pengesahan tidak dapat diperoleh.");
-    const jwks = await jwksResponse.json();
-    const jwk = (jwks.keys || []).find((key) => key.kid === header.kid && key.kty === "RSA");
-    if (!jwk) throw new Error("Kunci token tidak ditemui.");
-    const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
-    const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, decodeBase64Url(parts[2]), new TextEncoder().encode(parts[0] + "." + parts[1]));
-    if (!valid) throw new Error("Tandatangan tidak sah.");
-    return { ok: true, email: claims.email.toLowerCase() };
-  } catch {
-    return { ok: false, status: 401, error: "Token akses tidak sah." };
-  }
-}
+const enc=new TextEncoder(),dec=new TextDecoder();
+const b64=b=>{let s="";for(const x of b)s+=String.fromCharCode(x);return btoa(s).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_")};
+const un64=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
+const safeEqual=(a,b)=>{a=enc.encode(String(a));b=enc.encode(String(b));let d=a.length^b.length;for(let i=0;i<Math.max(a.length,b.length);i++)d|=(a[i]||0)^(b[i]||0);return d===0};
+async function passwordHash(password,salt=crypto.getRandomValues(new Uint8Array(16))){const key=await crypto.subtle.importKey("raw",enc.encode(password),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt,iterations:210000},key,256);return "pbkdf2-sha256$210000$"+b64(salt)+"$"+b64(new Uint8Array(bits))}
+async function passwordVerify(password,stored){try{const [scheme,rounds,salt,hash]=stored.split("$");if(scheme!=="pbkdf2-sha256"||rounds!=="210000")return false;return safeEqual(await passwordHash(password,un64(salt)),stored)}catch{return false}}
+async function tokenFor(user,env){if(!env.JWT_SECRET||env.JWT_SECRET.length<32)throw new Error("JWT_SECRET belum dikonfigurasi.");const head=b64(enc.encode(JSON.stringify({alg:"HS256",typ:"JWT"})));const now=Math.floor(Date.now()/1000);const body=b64(enc.encode(JSON.stringify({sub:user.id,ver:Number(user.session_version||0),iat:now,exp:now+28800})));const input=head+"."+body;const key=await crypto.subtle.importKey("raw",enc.encode(env.JWT_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return input+"."+b64(new Uint8Array(await crypto.subtle.sign("HMAC",key,enc.encode(input))))}
+export async function authenticateAdmin(request,env){const match=(request.headers.get("authorization")||"").match(/^Bearer\s+(.+)$/i);if(!match)return null;try{const [h,p,s]=match[1].split(".");const header=JSON.parse(dec.decode(un64(h))),claims=JSON.parse(dec.decode(un64(p)));if(header.alg!=="HS256"||header.typ!=="JWT"||claims.exp<=Date.now()/1000||claims.iat>Date.now()/1000+60||claims.exp-claims.iat>28800)return null;const key=await crypto.subtle.importKey("raw",enc.encode(env.JWT_SECRET),{name:"HMAC",hash:"SHA-256"},false,["verify"]);if(!await crypto.subtle.verify("HMAC",key,un64(s),enc.encode(h+"."+p)))return null;const user=await env.DB.prepare("SELECT id,email,display_name,role,is_active,session_version FROM admin_users WHERE id=?").bind(claims.sub).first();if(!user||!user.is_active||Number(user.session_version)!==Number(claims.ver))return null;return user}catch{return null}}
+export async function adminAuthRoute(request,url,env){const path=url.pathname;const count=await env.DB.prepare("SELECT COUNT(*) AS total FROM admin_users").first();if(path==="/api/admin/auth/status"&&request.method==="GET")return Response.json({bootstrap_required:Number(count?.total||0)===0});
+if(path==="/api/admin/auth/bootstrap"&&request.method==="POST"){if(Number(count?.total||0)>0)return Response.json({error:"Bootstrap telah ditutup."},{status:409});if(!env.ILMU365_ADMIN_BOOTSTRAP_SECRET||!env.JWT_SECRET)return Response.json({error:"Konfigurasi bootstrap belum lengkap."},{status:503});const body=await request.json();if(!safeEqual(body.bootstrap_secret||"",env.ILMU365_ADMIN_BOOTSTRAP_SECRET))return Response.json({error:"Kunci bootstrap tidak sah."},{status:403});const email=String(body.email||"").trim().toLowerCase(),name=String(body.name||"").trim(),password=String(body.password||"");if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||name.length<2||password.length<12)return Response.json({error:"Nama, e-mel sah dan kata laluan minimum 12 aksara diperlukan."},{status:400});const id=crypto.randomUUID(),hash=await passwordHash(password);await env.DB.prepare("INSERT INTO admin_users(id,email,display_name,password_hash,role,is_active) VALUES(?,?,?,?, 'super_admin',1)").bind(id,email,name,hash).run();await env.DB.prepare("INSERT INTO admin_audit(id,actor_email,action,resource_type,resource_id,details_json) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),email,"admin.bootstrap","admin",id,"{}").run();const user={id,email,display_name:name,role:"super_admin",session_version:0};return Response.json({token:await tokenFor(user,env),user:{email,name,role:user.role}},{status:201})}
+if(path==="/api/admin/auth/login"&&request.method==="POST"){const body=await request.json();const email=String(body.email||"").trim().toLowerCase(),password=String(body.password||"");const ip=request.headers.get("CF-Connecting-IP")||"unknown",identityKey=ip+"|"+email,windowStart=new Date(Date.now()-15*60*1000).toISOString();const attempts=await env.DB.prepare("SELECT COUNT(*) AS total FROM admin_login_attempts WHERE identity_key=? AND attempted_at>=?").bind(identityKey,windowStart).first();if(Number(attempts?.total||0)>=8)return Response.json({error:"Terlalu banyak cubaan. Cuba semula selepas 15 minit."},{status:429});const row=await env.DB.prepare("SELECT id,email,display_name,password_hash,role,is_active,session_version FROM admin_users WHERE email=?").bind(email).first();const ok=row&&row.is_active&&await passwordVerify(password,row.password_hash);if(!ok){await env.DB.prepare("INSERT INTO admin_login_attempts(id,identity_key) VALUES(?,?)").bind(crypto.randomUUID(),identityKey).run();return Response.json({error:"E-mel atau kata laluan tidak tepat."},{status:401})}await env.DB.prepare("DELETE FROM admin_login_attempts WHERE identity_key=?").bind(identityKey).run();await env.DB.prepare("UPDATE admin_users SET last_login_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(row.id).run();return Response.json({token:await tokenFor(row,env),user:{email:row.email,name:row.display_name,role:row.role}})}
+if(path==="/api/admin/auth/logout"&&request.method==="POST"){const user=await authenticateAdmin(request,env);if(!user)return Response.json({error:"Sesi tidak sah."},{status:401});await env.DB.prepare("UPDATE admin_users SET session_version=session_version+1 WHERE id=?").bind(user.id).run();return Response.json({success:true})}
+if(path==="/api/admin/auth/me"&&request.method==="GET"){const user=await authenticateAdmin(request,env);return user?Response.json({user:{email:user.email,name:user.display_name,role:user.role}}):Response.json({error:"Sesi tidak sah."},{status:401})}
+return null}
