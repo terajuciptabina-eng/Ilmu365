@@ -4,7 +4,7 @@ export function slugify(value) {
 }
 export function validateBookInput(input, { partial = false } = {}) {
   if (!input || typeof input !== "object" || Array.isArray(input)) return { ok: false, error: "Body mesti berbentuk objek JSON." };
-  const fields = ["title", "author", "category_slug", "description", "price_minor", "is_featured", "status", "rights_confirmed", "editorial_approved", "editorial_notes", "cover_path", "sample_path"];
+  const fields = ["title", "author", "category_slug", "description", "price_minor", "is_featured", "status", "rights_confirmed", "editorial_approved", "editorial_notes", "cover_path", "sample_path", "god_mode_override", "override_reason"];
   const unknown = Object.keys(input).filter((key) => !fields.includes(key));
   if (unknown.length) return { ok: false, error: "Medan tidak dibenarkan: " + unknown.join(", ") };
   const output = {};
@@ -16,6 +16,16 @@ export function validateBookInput(input, { partial = false } = {}) {
   }
   if (Object.hasOwn(input, "title") && input.title.trim().length > 180) return { ok: false, error: "Tajuk melebihi had 180 aksara." };
   if (Object.hasOwn(input, "author") && input.author.trim().length > 120) return { ok: false, error: "Nama penulis melebihi had 120 aksara." };
+  if (Object.hasOwn(input, "god_mode_override")) {
+    if (typeof input.god_mode_override !== "boolean") return { ok: false, error: "god_mode_override mesti boolean." };
+    output.god_mode_override = input.god_mode_override;
+  }
+  if (Object.hasOwn(input, "override_reason")) {
+    if (typeof input.override_reason !== "string" || input.override_reason.trim().length < 10 || input.override_reason.trim().length > 1000) return { ok: false, error: "Sebab God Mode mesti antara 10 hingga 1000 aksara." };
+    output.override_reason = input.override_reason.trim();
+  }
+  if (output.god_mode_override === true && (!output.status || !["approved", "published"].includes(output.status) || !output.override_reason)) return { ok: false, error: "God Mode memerlukan status diluluskan/diterbitkan dan sebab override." };
+  if (output.override_reason && output.god_mode_override !== true) return { ok: false, error: "Sebab override hanya dibenarkan bersama God Mode." };
   if (Object.hasOwn(input, "description")) {
     if (typeof input.description !== "string" || input.description.length > 5000) return { ok: false, error: "Deskripsi tidak sah atau terlalu panjang." };
     output.description = input.description.trim();
