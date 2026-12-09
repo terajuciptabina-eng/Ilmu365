@@ -172,7 +172,8 @@ async function loadEbookVersions(bookId){
  try{const data=await api("/api/admin/books/"+bookId+"/versions");const versions=data.versions||[];
  if(!versions.length){list.textContent="Belum ada sejarah versi.";return}
  list.innerHTML=versions.map(version=>'<div class="version-row"><div><b>Versi '+escapeHtml(version.version_number)+'</b><small>'+escapeHtml(new Date(version.uploaded_at).toLocaleString("ms-MY"))+' · '+(Number(version.file_size)/1024/1024).toFixed(2)+' MB · '+escapeHtml(version.uploaded_by||"")+' · '+Number(version.page_count||0)+' halaman</small><small class="'+(version.qc_status==="passed"?"qc-pass":version.qc_status==="review"?"qc-review":"qc-fail")+'">QC: '+escapeHtml(version.qc_status||"not_checked")+'</small></div><div>'+(Number(version.is_active)===1?'<span class="status approved">Aktif</span>':'<button class="mini" data-restore-version="'+escapeHtml(version.id)+'">Pulihkan</button>')+'<button class="mini" data-view-qc="'+escapeHtml(version.id)+'">Laporan QC</button></div></div>').join("");
- $("[data-restore-version]").forEach(button=>button.addEventListener("click",()=>restoreEbookVersion(bookId,button.dataset.restoreVersion)));\n $("[data-view-qc]").forEach(button=>button.addEventListener("click",()=>showEbookQc(versions.find(item=>item.id===button.dataset.viewQc))));
+ $("[data-restore-version]").forEach(button=>button.addEventListener("click",()=>restoreEbookVersion(bookId,button.dataset.restoreVersion)));
+ $("[data-view-qc]").forEach(button=>button.addEventListener("click",()=>showEbookQc(versions.find(item=>item.id===button.dataset.viewQc))));
  }catch(error){list.textContent=error.message}
 }
 async function restoreEbookVersion(bookId,versionId){
@@ -216,7 +217,8 @@ const me=await api("/api/health");if(me.status!=="ok")throw new Error("API tidak
 await load();fillCategories();
 }catch(error){$("#book-rows").innerHTML='<tr><td colspan="6" class="empty"><b>Sistem belum bersedia</b>'+escapeHtml(error.message)+'</td></tr>';toast(error.message)}
 }
-$("#new-book").addEventListener("click",()=>openEditor(null));\n$("#readiness-refresh").addEventListener("click",loadReadiness);
+$("#new-book").addEventListener("click",()=>openEditor(null));
+$("#readiness-refresh").addEventListener("click",loadReadiness);
 $("#upload-ebook").addEventListener("click",async()=>{
 const file=$("#ebook-file").files[0];if(!state.editing){toast("Simpan rekod buku dahulu.");return}if(!file){toast("Pilih fail PDF dahulu.");return}if(file.type!=="application/pdf"&&!file.name.toLowerCase().endsWith(".pdf")){toast("Hanya fail PDF dibenarkan.");return}if(file.size>25*1024*1024){toast("Fail melebihi had 25 MB.");return}
 try{await api("/api/admin/books/"+state.editing+"/ebook",{method:"PUT",body:file,headers:{"content-type":"application/pdf"}});await load();openEditor(state.editing);toast("Manuskrip disimpan dalam storan peribadi.")}catch(error){toast(error.message)}
