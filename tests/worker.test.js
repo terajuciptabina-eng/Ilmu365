@@ -116,6 +116,7 @@ test("editorial source register is protected by Cloudflare Access", async () => 
   assert.equal(response.status, 401);
 });
 
+// Regression: the audit route must verify Access before reading any audit rows.
 test("administrator audit endpoint is protected by Cloudflare Access", async () => {
   const response = await worker.fetch(new Request(api("/api/admin/audit?limit=20")), env);
   assert.equal(response.status, 401);
