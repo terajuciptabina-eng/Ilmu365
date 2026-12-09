@@ -26,6 +26,8 @@ The platform is designed to grow from a publisher-owned e-book storefront into a
 
 - Responsive editorial storefront for mobile and desktop.
 - 30 subject categories aligned with the project proposal.
+- First real ILMU 365 title added: *NGO ATAU POLIS? Siapa Memberikan Mereka Kuasa?* by Sukhairi bin Napiah, with a designed cover and verified manuscript metadata.
+- The first title is visible as **Dalam Semakan** only; it is not purchasable and has no advertised price pending editorial and legal-reference approval.
 - Search across title, author, category and description.
 - Curated, latest and free catalogue filters.
 - Price and title sorting.
@@ -50,7 +52,7 @@ The platform is designed to grow from a publisher-owned e-book storefront into a
 
 **Deployment boundary:** the storefront is deployed. The Worker source is in GitHub, but the production API is not yet deployed. It still requires a real Cloudflare D1 database ID and Cloudflare Access configuration. The public catalogue therefore remains demonstration data until the API is deployed and connected.
 
-The sample catalogue is demonstration content. It must not be treated as a real sales ranking, verified reader rating or a published catalogue.
+The catalogue now contains one real manuscript entry in editorial review. The remaining sample titles are demonstration content and must not be treated as real sales rankings, verified reader ratings or published books. See [ILM009 editorial review](docs/editorial-review-ILM009.md) for source checks and publication blockers.
 
 ## Not yet implemented
 
@@ -107,7 +109,8 @@ The deployment workflow is `.github/workflows/pages.yml`. In GitHub repository s
 - `index.html` — storefront structure and dialogs.
 - `styles.css` — unified responsive design system.
 - `app.js` — catalogue, search, cart and interaction logic.
-- `data/books.json` — demonstration book catalogue.
+- `data/books.json` — storefront catalogue, including ILM009 in editorial review and demonstration placeholders.
+- `assets/covers/` — approved-in-progress cover artwork assets.
 - `data/categories.json` — the 30 proposal categories.
 - `src/worker.js` — Cloudflare Worker API.
 - `src/admin.js` — protected publishing console.

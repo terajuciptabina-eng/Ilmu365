@@ -15,7 +15,9 @@ This roadmap translates the business proposal into deliverable product stages. A
 - [x] Persistent local shopping cart and quantity controls.
 - [x] Custom domain `https://ilmu365.hellogomogie.com`, DNS verified and HTTPS enforced.
 - [ ] Real book preview content and per-book sample permissions.
-- [ ] Replace demonstration catalogue entries with approved, publishable titles.
+- [x] Add first real manuscript entry and designed cover (ILM009; editorial review only).
+- [ ] Reconcile manuscript contents page with the actual chapter body and complete source/legal review.
+- [ ] Replace remaining demonstration catalogue entries with approved, publishable titles.
 
 ## Stage 2 — Publishing backend foundation
 
@@ -81,6 +83,8 @@ This roadmap translates the business proposal into deliverable product stages. A
 - [ ] Human approval gates for sensitive subject areas.
 - [ ] Cover and interior file validation.
 - [ ] Publishing schedule and audit log viewer.
+
+**Current first-title gate:** ILM009 is listed for discovery but remains non-purchasable. Its PDF contents page lists 18 chapters while the body contains 12; source citations and current statutory references also require completion. See [ILM009 editorial review](editorial-review-ILM009.md).
 
 **Acceptance:** no manuscript can become publicly purchasable without required editorial approval, rights confirmation and publication metadata.
 
