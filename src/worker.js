@@ -71,7 +71,7 @@ async function uploadPrivateEbook(request, id, env, actor) {
   const bytes = new Uint8Array(await request.arrayBuffer());
   const validation = validatePdfUpload(bytes);
   if (!validation.ok) return json({ error: validation.error }, validation.status);
-  const book = await env.DB.prepare("SELECT id, status FROM books WHERE id = ?").bind(id).first();
+  const book = await env.DB.prepare("SELECT id, status, private_ebook_key FROM books WHERE id = ?").bind(id).first();
   if (!book) return json({ error: "Buku tidak ditemui." }, 404);
   if (book.status === "published" || book.status === "archived") return json({ error: "Fail buku terbit/arkib tidak boleh diganti melalui muat naik biasa. Gunakan aliran versi baharu." }, 409);
   const key = "books/" + id + "/" + crypto.randomUUID() + ".pdf";
@@ -82,10 +82,13 @@ async function uploadPrivateEbook(request, id, env, actor) {
   try {
     await env.DB.prepare("UPDATE books SET private_ebook_key = ?, ebook_uploaded_at = ?, updated_at = ? WHERE id = ?")
       .bind(key, new Date().toISOString(), new Date().toISOString(), id).run();
-    await audit(env, actor, "book.private_ebook_uploaded", "book", id, { bytes: bytes.byteLength });
   } catch (error) {
     await env.EBOOKS_BUCKET.delete(key);
     throw error;
+  }
+  await audit(env, actor, "book.private_ebook_uploaded", "book", id, { bytes: bytes.byteLength });
+  if (book.private_ebook_key && book.private_ebook_key !== key) {
+    try { await env.EBOOKS_BUCKET.delete(book.private_ebook_key); } catch (error) { console.error("ILMU365 old private file cleanup failed", error); }
   }
   return json({ id, uploaded: true, storage: "private", bytes: bytes.byteLength }, 201);
 }
@@ -189,7 +192,7 @@ export default {
       if (path.startsWith("/api/admin/")) {
         const identity = await verifyAccessIdentity(request, env);
         if (!identity.ok) return json({ error: identity.error }, identity.status, headers);
-        const ebookMatch = path.match(/^\\/api\\/admin\\/books\\/([a-f0-9-]{36})\\/ebook$/i);
+        const ebookMatch = path.match(/^\/api\/admin\/books\/([a-f0-9-]{36})\/ebook$/i);
         if (ebookMatch) {
           const result = await uploadPrivateEbook(request, ebookMatch[1], env, identity.email);
           return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
