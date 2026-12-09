@@ -123,7 +123,7 @@ A manual GitHub Actions workflow is available at **Actions → Deploy ILMU 365 A
 
 Before running it, configure these GitHub repository secrets:
 
-- `CLOUDFLARE_API_TOKEN` — scoped to the intended Cloudflare account with **D1 Edit**, **R2 Storage Edit**, and **Workers Scripts Edit** permissions.
+- `CLOUDFLARE_API_TOKEN` — scoped to the intended Cloudflare account with **D1 Write**, **Workers R2 Storage Write**, and **Workers Scripts Edit** permissions.
 - `CLOUDFLARE_ACCOUNT_ID` — the 32-character ID of that same account.
 
 Configure these GitHub repository variables:
@@ -143,7 +143,7 @@ In the selected Cloudflare account, create Access self-hosted applications for t
 The workflow must:
 1. Run syntax and automated tests.
 2. Create/reuse D1 and a private R2 bucket without enabling public bucket access.
-3. Apply all D1 migrations remotely.
+3. Apply all D1 migrations remotely using the actual database UUID.
 4. Deploy the Worker.
 5. Verify `/api/health` reports `database: connected`.
 6. Verify all 30 categories and a valid public books response.
