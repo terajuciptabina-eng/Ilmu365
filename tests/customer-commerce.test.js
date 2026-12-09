@@ -8,6 +8,7 @@ const payments = await readFile(new URL("../src/payments.js", import.meta.url), 
 const migration = await readFile(new URL("../migrations/0010_customer_accounts.sql", import.meta.url), "utf8");
 const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const paymentReturn = await readFile(new URL("../payment-return.html", import.meta.url), "utf8");
 
 test("customer passwords are salted PBKDF2 hashes and preserve nine-character minimum", () => {
   assert.match(auth, /PBKDF2/);
@@ -59,4 +60,22 @@ test("storefront exposes registration, login, logout and My Library", () => {
   assert.match(app, /\/api\/customer\/auth\/login/);
   assert.match(app, /\/api\/customer\/auth\/logout/);
   assert.match(app, /\/api\/customer\/library/);
+});
+
+test("My Library binds all book actions to a collection selector and supports protected reading", () => {
+  assert.ok(app.includes("$$('[data-library-read]').forEach"));
+  assert.ok(app.includes("$$('[data-library-download]').forEach"));
+  assert.ok(app.includes("customerRequest('/api/customer/books/'"));
+  assert.ok(app.includes("URL.createObjectURL(blob)"));
+  assert.ok(app.includes("$('#reader-frame').src=activeReaderUrl"));
+  assert.ok(html.includes('id="reader-dialog"'));
+  assert.ok(html.includes('id="reader-frame"'));
+  assert.ok(!app.includes("$('[data-library-book]').forEach"));
+});
+
+test("ToyyibPay return sends paid customers to their account library", () => {
+  assert.ok(paymentReturn.includes('href="/?account=1"'));
+  assert.ok(paymentReturn.includes("data.paid"));
+  assert.ok(paymentReturn.toLowerCase().includes("log masuk menggunakan e-mel akaun"));
+  assert.ok(!paymentReturn.includes("apabila fungsi perpustakaan pelanggan diaktifkan"));
 });

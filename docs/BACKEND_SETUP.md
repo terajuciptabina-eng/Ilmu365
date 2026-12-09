@@ -6,9 +6,9 @@
 - API and Admin Console: Cloudflare Worker `ilmu365-api` in `src/worker.js`, routed on the same hostname (`/api/*` and `/admin*`).
 - Database: Cloudflare D1, schema tracked in `migrations/`.
 - Admin access: ILMU365-owned login, PBKDF2 password hashes, short-lived HS256 JWT and D1 session-version revocation. No Cloudflare Access dependency.
-- Private e-book content: never store paid manuscripts or e-books in this public GitHub repository. The Worker includes an administrator-JWT-protected upload route that writes to a private R2 binding when configured; customer delivery remains a later milestone.
+- Private e-book content: never store paid manuscripts or e-books in this public GitHub repository. The Worker includes an administrator-JWT-protected upload route and serves customer PDFs only from a private R2 binding after checking the signed-in customer's paid entitlement.
 
-The Worker exposes public catalogue endpoints, protected publishing administration, ToyyibPay checkout and server-side payment verification. Customer accounts, customer library and secure e-book download delivery remain a separate milestone.
+The Worker exposes public catalogue endpoints, protected publishing administration, customer accounts, ToyyibPay checkout, server-side payment verification, My Library and authenticated PDF reading/download routes.
 
 ## 1. Create D1 database
 
@@ -39,7 +39,7 @@ ILMU365 admin access follows the GomoGie Worker pattern and does not depend on C
 - `JWT_SECRET` — random secret, minimum 32 characters, dedicated to ILMU365.
 - `ILMU365_ADMIN_BOOTSTRAP_SECRET` — one-time owner bootstrap secret. Use it once at `/admin`; bootstrap closes permanently after the first super admin is created.
 - `TOYYIBPAY_SECRET_KEY` and `TOYYIBPAY_CATEGORY_CODE` — same ToyyibPay account credentials used by TerajuWorks, stored separately in this Worker.
-- `TOYYIBPAY_MODE` — Worker variable `live` (default) or `sandbox`.
+- `TOYYIBPAY_MODE` — Worker variable. Use `sandbox` only when explicitly testing against the ToyyibPay sandbox; production uses the live endpoint (the committed production value is `production`).
 
 Admin passwords are PBKDF2-SHA256 hashed. Tokens expire after eight hours and are checked against the active D1 admin record and session version on every protected request. Logout revokes the current token. Do not share the bootstrap key or paste gateway credentials into chat.
 
@@ -101,10 +101,16 @@ Public book prices are integer sen (RM9.90 = 990). `price_set` distinguishes an 
 - SQL statements use bound parameters.
 - Request bodies are size-limited and validated.
 - Unknown book fields are rejected.
-- Paid book assets are not exposed by this API.
-- Checkout totals are calculated from published D1 book prices; browser-supplied prices are ignored.
+- Paid book assets are not exposed through public catalogue APIs or public R2 URLs.
+- Customer endpoints require a valid signed customer session. Customer sessions expire after seven days and are revoked by incrementing the account session version on logout.
+- Customer passwords are salted PBKDF2-SHA256 hashes; login attempts are throttled per IP/email key.
+- Checkout requires a signed-in customer, enforces that the submitted email matches the account email, and calculates totals from published D1 book prices; browser-supplied prices are ignored.
+- Checkout rejects books that are not published, rights-confirmed, explicitly priced, backed by a private R2 PDF, or missing from private R2 storage.
 - ToyyibPay callback and return routes re-query ToyyibPay transactions before marking an order paid.
-- Payment entitlements are created only after server-side transaction verification; customer library and private download delivery are not yet exposed.
+- Payment entitlements are linked to the customer ID only after server-side transaction verification.
+- My Library returns only the signed-in customer's paid entitlements. PDF read/download routes independently re-check the customer ID, paid order and entitlement before streaming from private R2.
+- PDF responses use private/no-store cache headers. The browser reader uses a short-lived in-memory object URL and revokes it when the reader closes.
+- Email ownership verification, password recovery and transactional email receipts are not enabled because no outbound email provider is configured. Do not advertise those functions as available.
 
 ## Deployment boundary
 
@@ -121,7 +127,7 @@ The protected admin console can upload a PDF to `PUT /api/admin/books/:uuid/eboo
 
 Before using this feature, create a **private** R2 bucket named `ilmu365-private-books` in the intended Cloudflare account and add an R2 binding named `EBOOKS_BUCKET` to the Worker configuration. Do not enable public bucket access or a public custom domain. Apply migrations through `npm run db:remote` only after checking the D1 database ID.
 
-This remains private manuscript storage. Paid entitlements are recorded after verification, but customer account sign-in, library UI and expiring private download delivery are not yet enabled.
+This remains private manuscript storage. Customer account sign-in, My Library, browser PDF reading and download are implemented. Every read/download request revalidates the authenticated account's paid entitlement; no permanent public download URL is created. A controlled real-money purchase and PDF read/download test is still required before the complete purchase journey can be marked production-accepted.
 
 
 ## 7. Automated production bootstrap and deployment
@@ -164,7 +170,7 @@ The workflow must:
 6. Verify all 30 categories, a valid public books response and `https://ilmu365.hellogomogie.com/admin` returns the Admin Console HTML.
 7. Keep the storefront API base on `https://ilmu365.hellogomogie.com` and deploy the Pages site.
 
-A successful API deployment does not by itself enable sales. Customer identity, payment provider credentials/webhooks, order records, verified entitlements, private PDF upload, and secure time-limited e-book delivery remain separate production acceptance gates.
+A successful API deployment does not by itself prove a complete sale. The account, checkout, order, server-side payment verification, customer entitlement, My Library and private PDF reader/download paths are deployed. A controlled live purchase followed by a successful PDF read/download and a denied cross-account access test remains a production acceptance gate. Email verification and password recovery require an outbound email provider and are not enabled.
 
 
 ## 8. Manuscript version history

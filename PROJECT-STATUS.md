@@ -41,7 +41,8 @@ Last verified: 10 December 2026
 - [ ] Email ownership verification and password recovery
 - [ ] Transactional email receipts and account notifications
 - [ ] Refunds and payment reconciliation operations
-- [ ] In-browser reader, bookmarks and reading progress
+- [x] In-browser PDF reader and authenticated PDF download from My Library
+- [ ] Bookmarks and reading progress
 - [ ] Verified-purchase reviews and moderation
 - [ ] End-to-end live payment and customer PDF delivery test with a controlled real purchase
 
