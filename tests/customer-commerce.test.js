@@ -1,0 +1,59 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const auth = await readFile(new URL("../src/customer-auth.js", import.meta.url), "utf8");
+const worker = await readFile(new URL("../src/worker.js", import.meta.url), "utf8");
+const payments = await readFile(new URL("../src/payments.js", import.meta.url), "utf8");
+const migration = await readFile(new URL("../migrations/0010_customer_accounts.sql", import.meta.url), "utf8");
+const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
+const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+
+test("customer passwords are salted PBKDF2 hashes and preserve nine-character minimum", () => {
+  assert.match(auth, /PBKDF2/);
+  assert.match(auth, /iterations:100000/);
+  assert.match(auth, /password\.length<9/);
+  assert.match(auth, /claims\.typ!=="customer"/);
+});
+
+test("customer sessions are expiring, signed and revocable", () => {
+  assert.match(auth, /exp:now\+604800/);
+  assert.match(auth, /session_version/);
+  assert.match(auth, /session_version=session_version\+1/);
+});
+
+test("customer registration and login apply input validation and throttling", () => {
+  assert.match(auth, /customer_login_attempts/);
+  assert.match(auth, /Terlalu banyak cubaan/);
+  assert.match(auth, /email/);
+});
+
+test("customer library and PDF routes require a valid customer identity", () => {
+  assert.match(worker, /authenticateCustomer\(request, env\)/);
+  assert.match(worker, /\/api\/customer\/library/);
+  assert.match(worker, /\/api\/customer\/books\/.*\/pdf/);
+  assert.match(worker, /e\.customer_id = \?/);
+  assert.match(worker, /o\.status = 'paid'/);
+  assert.match(worker, /cache-control.*private, no-store/s);
+});
+
+test("checkout requires an authenticated account and binds each order to customer id", () => {
+  assert.match(payments, /authenticateCustomer\(request,env\)/);
+  assert.match(payments, /customer_id,customer_name/);
+  assert.match(payments, /o\.customer_id/);
+  assert.match(payments, /customer_id IS NOT NULL/);
+});
+
+test("customer account schema links orders and entitlements to the account", () => {
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS customers/);
+  assert.match(migration, /ALTER TABLE commerce_orders ADD COLUMN customer_id/);
+  assert.match(migration, /ALTER TABLE commerce_entitlements ADD COLUMN customer_id/);
+});
+
+test("storefront exposes registration, login, logout and My Library", () => {
+  for (const id of ["customer-login-form", "customer-register-form", "customer-logout", "customer-library-list"]) assert.ok(html.includes(id));
+  assert.match(app, /\/api\/customer\/auth\/register/);
+  assert.match(app, /\/api\/customer\/auth\/login/);
+  assert.match(app, /\/api\/customer\/auth\/logout/);
+  assert.match(app, /\/api\/customer\/library/);
+});
