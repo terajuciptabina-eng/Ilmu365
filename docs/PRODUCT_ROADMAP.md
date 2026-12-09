@@ -16,7 +16,8 @@ This roadmap translates the business proposal into deliverable product stages. A
 - [x] Custom domain `https://ilmu365.hellogomogie.com`, DNS verified and HTTPS enforced.
 - [ ] Real book preview content and per-book sample permissions.
 - [x] Add first real manuscript entry and designed cover (ILM009; editorial review only).
-- [ ] Reconcile manuscript contents page with the actual chapter body and complete source/legal review.
+- [x] Reconcile manuscript contents page to the 12 chapter headings present in the body; revised 34-page proof generated.
+- [ ] Complete citations and current legal-reference review before publication.
 - [ ] Replace remaining demonstration catalogue entries with approved, publishable titles.
 
 ## Stage 2 — Publishing backend foundation
