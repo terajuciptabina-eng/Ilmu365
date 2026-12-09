@@ -110,7 +110,7 @@ This section supersedes earlier proof-version notes above.
 
 ## Proof update — 10 December 2026 (v2.0)
 
-- Current proof is v2.1 (35 A4 pages); catalogue metadata is page_count 35 and availability editorial_review.
+- Current proof is v2.2 (35 A4 pages); catalogue metadata is page_count 35 and availability editorial_review.
 - Corrected the incomplete JAKIM URL for “Hentikan Fitnah di Media Sosial” to https://www.islam.gov.my/ms/e-penerbitan/3406-hentikan-fitnah-di-media-sosial.
 - Updated bibliography access dates to 10 December 2026.
 - Corrected the source description: the cited JAKIM materials provide Malay meanings/translations for the cited verses. They do not independently authenticate the Arabic verse artwork. Arabic artwork must be checked separately against an authorised mushaf by a qualified reviewer.
@@ -123,11 +123,22 @@ This section supersedes earlier proof-version notes above.
 
 ## Proof update — 10 December 2026 (v2.1)
 
-- Current master files: `ILM009_NGO_atau_Polis_Draf_Editorial_v2_1.docx` and `ILM009_NGO_atau_Polis_Draf_Editorial_v2_1.pdf`.
+- Current master files: `ILM009_NGO_atau_Polis_Draf_Editorial_v2_2.docx` and `ILM009_NGO_atau_Polis_Draf_Editorial_v2_2.pdf`.
 - Final render checked at 35 A4 pages. A section break that stranded two short paragraphs on a nearly empty page was changed to continuous flow; no manuscript text was deleted.
 - Catalogue `page_count` updated to 35; availability remains `editorial_review`, and the book remains non-purchasable.
 - JAKIM source attribution and full official link corrections from v2.0 remain in force.
 - The 35-page PDF contact sheet was inspected. This is visual preflight, not external legal, religious-text or human proofreader sign-off.
 - Release gates remain open: qualified Malaysian legal review; Arabic verse verification against an authorised mushaf and translation review; rights/licence scope documentation; independent human Malay copy-edit; final artwork rights; private R2 and payment/entitlement delivery tests.
+
+**Release decision remains HOLD.**
+
+
+## Proof update — 10 December 2026 (v2.2)
+
+- Bibliography access dates have been normalised to 10 December 2026 for all 18 entries.
+- The JAKIM e-Penerbitan link is the full official URL; its cited text supports the Malay meaning of al-Hujurat 49:6, not verification of the Arabic artwork.
+- The JAKIM e-Khutbah source supports the Malay meaning of al-Ma'idah 5:8, not verification of the Arabic artwork.
+- Current proof remains 35 A4 pages. Catalogue page_count remains 35 and availability remains editorial_review.
+- No legal, religious-text, copyright or publication approval is implied. All independent professional release gates remain open.
 
 **Release decision remains HOLD.**
