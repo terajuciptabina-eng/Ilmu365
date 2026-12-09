@@ -38,7 +38,7 @@ h1{font:600 34px/1.15 var(--serif);margin:8px 0 7px;letter-spacing:-.4px}.sub{co
 .form{padding:22px 25px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}.field label{font-size:9px;font-weight:700;color:#5d6873}.field input,.field select,.field textarea{width:100%;border:1px solid #dedbd3;background:white;padding:11px 12px;font-size:10px;color:var(--ink);outline:none}.field textarea{min-height:88px;resize:vertical}.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold)}
 .checks{display:flex;flex-wrap:wrap;gap:16px;padding:8px 0 16px}.check{display:flex;align-items:center;gap:7px;font-size:9px;color:#66727d}.check input{accent-color:var(--navy)}
 .form-actions{display:flex;justify-content:space-between;gap:10px;padding-top:15px;border-top:1px solid var(--line)}.form-actions-right{display:flex;gap:8px}
-.toast{position:fixed;bottom:23px;right:23px;background:var(--navy);color:white;padding:12px 17px;font-size:10px;box-shadow:0 10px 25px #0002;display:none;z-index:10;max-width:calc(100% - 46px)}.toast.show{display:block}
+.source-list{display:grid;gap:10px;margin:0 25px 20px}.source-item{border:1px solid var(--line);background:#fff;padding:13px}.source-item b{display:block;font:600 13px var(--serif)}.source-item small{display:block;color:var(--muted);font-size:9px;margin:4px 0}.source-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}.source-status{font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.7px}.source-status.verified{color:var(--green)}.source-status.rejected{color:var(--red)}.source-status.pending{color:var(--amber)}.source-empty{padding:18px;text-align:center;color:var(--muted);font-size:10px}.toast{position:fixed;bottom:23px;right:23px;background:var(--navy);color:white;padding:12px 17px;font-size:10px;box-shadow:0 10px 25px #0002;display:none;z-index:10;max-width:calc(100% - 46px)}.toast.show{display:block}
 @media(max-width:850px){.shell{grid-template-columns:1fr}.sidebar{display:none}.main{padding:28px 20px 50px}.stats{grid-template-columns:repeat(2,1fr)}.heading{align-items:flex-start}.toolbar{align-items:flex-start;flex-direction:column}.tools{width:100%}.search{width:100%}}
 @media(max-width:520px){.topbar{height:62px;padding:0 17px}.shell{min-height:calc(100vh - 62px)}.top-right{font-size:8px}.brand-name{font-size:16px}.main{padding:24px 14px 40px}h1{font-size:29px}.heading{flex-direction:column}.heading>.btn{width:100%}.stats{gap:8px}.stat{padding:13px}.stat strong{font-size:23px}.tabs{gap:15px}.grid{grid-template-columns:1fr;gap:0}.form{padding:18px}.modal-head{padding:18px}.form-actions{flex-direction:column-reverse}.form-actions-right{width:100%}.form-actions-right .btn{flex:1}}
 </style>
@@ -56,7 +56,7 @@ h1{font:600 34px/1.15 var(--serif);margin:8px 0 7px;letter-spacing:-.4px}.sub{co
 <p class="footer-note">ILMU 365 · Semua perubahan pentadbir direkodkan dalam audit log.</p>
 </main></div>
 <div class="dialog" id="editor"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="form-title"><div class="modal-head"><div><div class="eyebrow">REKOD PENERBITAN</div><h2 id="form-title">Tambah buku</h2></div><button class="close" id="close-editor" aria-label="Tutup">×</button></div><form class="form" id="book-form"><div class="grid"><div class="field"><label for="title">Tajuk buku *</label><input id="title" name="title" maxlength="180" required></div><div class="field"><label for="author">Penulis *</label><input id="author" name="author" maxlength="120" required></div></div><div class="grid"><div class="field"><label for="category">Kategori *</label><select id="category" name="category_slug" required></select></div><div class="field"><label for="price">Harga (RM)</label><input id="price" name="price" type="number" min="0" max="1000000" step=".01" placeholder="Kosong = belum ditetapkan"></div></div><div class="field" id="ebook-panel" hidden><label for="ebook-file">Fail manuskrip PDF (storan peribadi)</label><input id="ebook-file" type="file" accept="application/pdf,.pdf"><small id="ebook-status" style="color:var(--muted);font-size:9px">Belum dimuat naik</small><button class="btn btn-quiet" type="button" id="upload-ebook">Muat naik PDF secara peribadi</button></div><div class="field"><label for="description">Sinopsis / deskripsi</label><textarea id="description" name="description" maxlength="5000"></textarea></div><div class="field"><label for="notes">Nota editorial (dalaman)</label><textarea id="notes" name="editorial_notes" maxlength="5000"></textarea></div><div class="checks"><label class="check"><input id="rights" type="checkbox"> Hak cipta disahkan</label><label class="check"><input id="editorial" type="checkbox"> Semakan editorial diluluskan</label><label class="check"><input id="featured" type="checkbox"> Pilihan editorial</label></div><div class="form-actions"><button class="btn btn-quiet" type="button" id="cancel-editor">Batal</button><div class="form-actions-right"><button class="btn btn-quiet" type="button" id="save-draft">Simpan draf</button><button class="btn btn-primary" type="submit" id="save-book">Simpan</button></div></div></form></section></div>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="dialog" id="sources-dialog"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="sources-title"><div class="modal-head"><div><div class="eyebrow">SEMAKAN FAKTA & RUJUKAN</div><h2 id="sources-title">Sumber editorial</h2><p class="sub" id="sources-book-title"></p></div><button class="close" id="close-sources" aria-label="Tutup">×</button></div><div class="source-list" id="source-list"><div class="source-empty">Memuatkan sumber…</div></div><form class="form" id="source-form"><div class="eyebrow" style="margin-bottom:13px">TAMBAH RUJUKAN</div><div class="grid"><div class="field"><label for="source-type">Jenis sumber *</label><select id="source-type" required><option value="law">Undang-undang</option><option value="government">Kerajaan</option><option value="court">Mahkamah</option><option value="academic">Akademik</option><option value="news">Berita</option><option value="book">Buku</option><option value="official_document">Dokumen rasmi</option><option value="other">Lain-lain</option></select></div><div class="field"><label for="source-title">Tajuk sumber *</label><input id="source-title" maxlength="240" required></div></div><div class="grid"><div class="field"><label for="source-publisher">Penerbit / organisasi</label><input id="source-publisher" maxlength="180"></div><div class="field"><label for="source-date">Tarikh penerbitan</label><input id="source-date" type="text" placeholder="YYYY-MM-DD"></div></div><div class="field"><label for="source-url">URL rujukan *</label><input id="source-url" type="url" maxlength="2048" placeholder="https://" required></div><div class="field"><label for="source-notes">Nota semakan awal</label><textarea id="source-notes" maxlength="4000"></textarea></div><div class="form-actions"><span class="sub">Sumber baharu bermula sebagai Pending.</span><div class="form-actions-right"><button class="btn btn-primary" type="submit" id="add-source">Tambah sumber</button></div></div></form></section></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 (function(){
 const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
@@ -76,7 +76,7 @@ $("#stat-published").textContent=state.books.filter(b=>b.status==="published").l
 $$(".tab").forEach(tab=>tab.classList.toggle("active",tab.dataset.status===state.filter));
 const books=filtered();
 $("#book-rows").innerHTML=books.map(book=>{
-let actions='<button class="mini" data-edit="'+escapeHtml(book.id)+'">Edit</button>';
+let actions='<button class="mini" data-edit="'+escapeHtml(book.id)+'">Edit</button><button class="mini" data-sources="'+escapeHtml(book.id)+'">Sumber</button>';
 if(book.status==="draft")actions+='<button class="mini primary" data-transition="'+escapeHtml(book.id)+'" data-next="review">Hantar semakan</button>';
 if(book.status==="review")actions+='<button class="mini primary" data-transition="'+escapeHtml(book.id)+'" data-next="approved">Luluskan</button>';
 if(book.status==="approved")actions+='<button class="mini primary" data-transition="'+escapeHtml(book.id)+'" data-next="published">Terbitkan</button>';
@@ -88,6 +88,38 @@ $("#book-rows").parentElement.querySelector("thead").hidden=books.length===0;
 $$("[data-edit]").forEach(button=>button.addEventListener("click",()=>openEditor(button.dataset.edit)));
 $$("[data-transition]").forEach(button=>button.addEventListener("click",()=>transition(button.dataset.id,button.dataset.next)));
 }
+
+let sourceBookId=null;
+const sourceTypes={law:"Undang-undang",government:"Kerajaan",court:"Mahkamah",academic:"Akademik",news:"Berita",book:"Buku",official_document:"Dokumen rasmi",other:"Lain-lain"};
+async function openSources(bookId){
+ sourceBookId=bookId;const book=state.books.find(item=>item.id===bookId);
+ $("#sources-book-title").textContent=book?book.title:"";$("#source-form").reset();
+ $("#sources-dialog").classList.add("open");await loadSources();
+}
+async function loadSources(){
+ const list=$("#source-list");list.innerHTML='<div class="source-empty">Memuatkan sumber…</div>';
+ try{
+  const data=await api("/api/admin/books/"+sourceBookId+"/sources");const sources=data.sources||[];
+  if(!sources.length){list.innerHTML='<div class="source-empty">Belum ada sumber. Tambah rujukan untuk memulakan semakan.</div>';return}
+  list.innerHTML=sources.map(source=>'<article class="source-item"><b>'+escapeHtml(source.title)+'</b><small>'+escapeHtml(sourceTypes[source.source_type]||source.source_type)+' · '+escapeHtml(source.publisher||"Penerbit tidak dinyatakan")+(source.published_date?' · '+escapeHtml(source.published_date):'')+'</small><small><a href="'+escapeHtml(source.source_url)+'" target="_blank" rel="noopener noreferrer">'+escapeHtml(source.source_url)+'</a></small><span class="source-status '+escapeHtml(source.verification_status)+'">'+escapeHtml(source.verification_status)+'</span>'+(source.verification_notes?'<small>Nota: '+escapeHtml(source.verification_notes)+'</small>':'')+'<div class="source-actions">'+(source.verification_status==='pending'?'<button class="mini primary" data-verify="'+escapeHtml(source.id)+'" data-state="verified">Sahkan sumber</button><button class="mini" data-verify="'+escapeHtml(source.id)+'" data-state="rejected">Tolak sumber</button>':'<button class="mini" data-verify="'+escapeHtml(source.id)+'" data-state="pending">Set semula Pending</button>')+'</div></article>').join('');
+  $("[data-verify]").forEach(button=>button.addEventListener("click",()=>verifySource(button.dataset.verify,button.dataset.state)));
+ }catch(error){list.innerHTML='<div class="source-empty">'+escapeHtml(error.message)+'</div>'}
+}
+async function verifySource(sourceId,status){
+ const notes=prompt(status==="verified"?"Nota pengesahan (nyatakan apa yang telah diperiksa):":"Sebab sumber ditolak:","");
+ if(notes===null)return;
+ if(status==="verified"&&!notes.trim()){toast("Nyatakan asas pengesahan sebelum menandakan sumber sebagai verified.");return}
+ try{await api("/api/admin/books/"+sourceBookId+"/sources/"+sourceId,{method:"PUT",body:JSON.stringify({verification_status:status,verification_notes:notes})});await loadSources();toast("Status sumber dikemas kini.")}catch(error){toast(error.message)}
+}
+$("#source-form").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const payload={source_type:$("#source-type").value,title:$("#source-title").value.trim(),publisher:$("#source-publisher").value.trim(),source_url:$("#source-url").value.trim(),published_date:$("#source-date").value.trim()||null,verification_notes:$("#source-notes").value.trim()};
+ try{await api("/api/admin/books/"+sourceBookId+"/sources",{method:"POST",body:JSON.stringify(payload)});$("#source-form").reset();await loadSources();toast("Sumber berjaya direkodkan.")}catch(error){toast(error.message)}
+});
+function closeSources(){$("#sources-dialog").classList.remove("open");sourceBookId=null}
+$("#close-sources").addEventListener("click",closeSources);
+$("#sources-dialog").addEventListener("click",event=>{if(event.target.id==="sources-dialog")closeSources()});
+
 function fillCategories(selected){$("#category").innerHTML=state.categories.map(c=>'<option value="'+escapeHtml(c.slug)+'">'+escapeHtml(c.name)+'</option>').join("");if(selected)$("#category").value=selected}
 function openEditor(id){
 state.editing=id||null;const book=state.books.find(item=>item.id===id);
