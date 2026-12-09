@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { canTransitionStatus, slugify, validateBookInput } from "../src/validation.js";
+import { validateEditorialSource } from "../src/editorial-sources.js";
 
 test("slugify produces URL-safe slugs", () => {
   assert.equal(slugify("Sejarah Melayu & Tamadun"), "sejarah-melayu-tamadun");
@@ -52,4 +53,23 @@ test("a book cannot be published without an explicitly set price", () => {
   const rightsAndEditorialApproved = { rights_confirmed: 1, editorial_approved: 1 };
   assert.equal(canTransitionStatus("approved", "published", { ...rightsAndEditorialApproved, price_set: 0 }), false);
   assert.equal(canTransitionStatus("approved", "published", { ...rightsAndEditorialApproved, price_set: 1 }), true);
+});
+
+test("editorial source requires a valid HTTP(S) URL and recognised source type", () => {
+  const valid = validateEditorialSource({ source_type: "law", title: "Akta Contoh", source_url: "https://lom.agc.gov.my/act-view.php?type=pub&lang=BI&no=123" });
+  assert.equal(valid.ok, true);
+  assert.equal(valid.value.verification_status, undefined);
+  assert.equal(validateEditorialSource({ source_type: "law", title: "Akta", source_url: "javascript:alert(1)" }).ok, false);
+  assert.equal(validateEditorialSource({ source_type: "unknown", title: "Akta", source_url: "https://example.com" }).ok, false);
+});
+test("editorial source rejects credentials, malformed dates and unknown fields", () => {
+  assert.equal(validateEditorialSource({ source_type: "academic", title: "Kajian", source_url: "https://user:pass@example.com" }).ok, false);
+  assert.equal(validateEditorialSource({ source_type: "news", title: "Berita", source_url: "https://example.com", published_date: "09/12/2026" }).ok, false);
+  assert.equal(validateEditorialSource({ source_type: "news", title: "Berita", source_url: "https://example.com", verified: true }).ok, false);
+});
+test("editorial source partial update accepts verification decisions only", () => {
+  const result = validateEditorialSource({ verification_status: "verified", verification_notes: "Semakan silang selesai." }, { partial: true });
+  assert.equal(result.ok, true);
+  assert.equal(result.value.verification_status, "verified");
+  assert.equal(validateEditorialSource({ verification_status: "approved" }, { partial: true }).ok, false);
 });
