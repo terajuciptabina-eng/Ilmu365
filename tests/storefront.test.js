@@ -92,3 +92,11 @@ test("API catalogue mapping preserves the static editorial/demo catalogue while 
   assert.ok(app.includes("books:[...liveBooks,...demoBooks.filter"));
   assert.ok(app.includes("const liveTitles=new Set(liveBooks.map"));
 });
+
+test("production seed stages ILM009 at RM9.90 without bypassing editorial approval", () => {
+  const migration = readFileSync(new URL("../migrations/0005_seed_ilm009_editorial_review.sql", import.meta.url), "utf8");
+  assert.match(migration, /990, 1, 0, 'MYR'/);
+  assert.match(migration, /'review', 1, 0,/);
+  assert.match(migration, /editorial_approved/);
+  assert.match(migration, /Sukhairi bin Napiah/);
+});
