@@ -1,25 +1,33 @@
-# ILM009 — Proposed contents-page reconciliation
+# ILM009 — Contents-page reconciliation
 
-This is a proposal based strictly on the 12 numbered chapter headings present in the supplied 34-page PDF. It does not add missing chapters or rewrite the manuscript. The author/publisher must confirm before replacing the existing contents page.
+**Source:** `NGO atau polis.pdf`, 34-page manuscript supplied on 9 December 2026.  
+**Decision:** Replace the old 18-entry contents list with the 12 chapter headings actually present in the body.  
+**Scope:** Contents page only. No chapter text, order, or heading wording in the manuscript body was changed.
 
-1. **Bab 1 — NGO: Perjuangan atau Kuasa?**
-2. **Bab 2 — Budaya Terjah di Malaysia**
-3. **Bab 3 — Kad NGO Bukan Kad Kuasa**
-4. **Bab 4 — Samseng Atas Nama Perjuangan**
-5. **Bab 5 — Perkauman dan Kebencian**
-6. **Bab 6 — Mahkamah Media Sosial**
-7. **Bab 7 — Populariti, Wang dan Pengaruh**
-8. **Bab 8 — Kutipan Derma dan Kepentingan Peribadi**
-9. **Bab 9 — NGO, Agama dan Politik**
-10. **Bab 10 — Apabila Peniaga Menjadi Mangsa**
-11. **Bab 11 — Hak Rakyat dan Batas Undang-undang**
-12. **Bab 12 — Malaysia: Negara Undang-undang atau Hukum Rimba?**
+## Approved contents list
 
-## Decision required
+1. NGO: Perjuangan atau Kuasa?
+2. Budaya Terjah di Malaysia
+3. Kad NGO Bukan Kad Kuasa
+4. Samseng Atas Nama Perjuangan
+5. Perkauman dan Kebencian
+6. Mahkamah Media Sosial
+7. Populariti, Wang dan Pengaruh
+8. Kutipan Derma dan Kepentingan Peribadi
+9. NGO, Agama dan Politik
+10. Apabila Peniaga Menjadi Mangsa
+11. Hak Rakyat dan Batas Undang-undang
+12. Malaysia: Negara Undang-undang atau Hukum Rimba?
 
-The current contents page lists 18 chapter entries, but only the 12 headings above appear as numbered chapters in the body. Before a revised PDF is generated, confirm one of these editorial decisions:
+## Proof status
 
-- Replace the contents page with the 12 chapters above; or
-- Supply the missing six chapters if they were accidentally omitted from the PDF.
+- [x] Verified all 12 chapter headings against the body of the supplied PDF.
+- [x] Replaced the contents table on PDF page 4.
+- [x] Preserved all other pages and retained the 34-page total.
+- [x] Rendered and visually inspected the revised contents page.
+- [x] Extracted the revised PDF text and verified all 12 headings.
 
-Do not infer or invent the missing chapter text. Preserve the chapter order and wording as they appear in the body.
+**Revised proof:** `NGO_atau_polis_ILM009_TOC_dikemaskini.pdf`  
+**SHA-256:** `f04d15c4f32c870c09d0c5e05c0f885b5160b24d7c932d3467ca026d03b3b991`
+
+This resolves the table-of-contents mismatch only. It does not constitute final editorial/legal approval or permission to put the book on sale. Citation completion, current-law review, author/publisher rights confirmation, price approval and secure delivery remain separate publication gates.

@@ -15,8 +15,9 @@
 - [x] Designed cover asset added and rendered in catalogue/detail view
 - [x] Metadata corrected against supplied 34-page PDF (title, author, founder, series and subtitle)
 - [x] Unapproved title blocked from free filter, price display and cart actions
-- [x] Editorial/source audit recorded; TOC/body chapter-count mismatch identified
-- [ ] Reconcile contents page (18 listed chapters) with 12 chapters present in manuscript body
+- [x] Editorial/source audit recorded
+- [x] Reconciled contents page to the 12 chapter headings present in the manuscript body
+- [x] Generated and visually checked revised 34-page PDF proof; only page 4 contents table changed
 - [ ] Complete citations and current legal-reference review before publication
 
 ## Milestone 02: Publishing backend foundation
