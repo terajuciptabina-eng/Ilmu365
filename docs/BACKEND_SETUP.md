@@ -71,6 +71,9 @@ Endpoints:
 - `POST /api/admin/books` — protected.
 - `PUT /api/admin/books/:uuid` — protected.
 - `DELETE /api/admin/books/:uuid` — protected, unpublished records only.
+- `GET /api/admin/books/:uuid/versions` — protected manuscript version history.
+- `PUT /api/admin/books/:uuid/ebook` — protected upload; each PDF becomes a new private R2 version.
+- `POST /api/admin/books/:uuid/versions/:versionId/restore` — protected restore; switches the active version without deleting other objects.
 
 A book can only be published when both rights confirmation and editorial approval are true. Admin changes are written to the audit table. Published books must be archived rather than deleted.
 
@@ -150,3 +153,10 @@ The workflow must:
 7. Connect the storefront to the deployed Worker URL and trigger the Pages deployment.
 
 A successful API deployment does not by itself enable sales. Customer identity, payment provider credentials/webhooks, order records, verified entitlements, private PDF upload, and secure time-limited e-book delivery remain separate production acceptance gates.
+
+
+## 8. Manuscript version history
+
+Migration `0007_manuscript_version_history.sql` creates the `ebook_versions` table. Existing `books.private_ebook_key` records are backfilled as version 1 so their R2 objects remain referenced. Each subsequent PDF upload creates a new unique private R2 object and a sequential version record, then switches the active pointer in D1. The upload flow never deletes older R2 objects. The Publishing Console shows version number, upload timestamp, file size and uploader; administrators can restore an earlier version. A restore changes the active pointer only and preserves every version object. Uploads and restores are written to the administrator audit log.
+
+Apply migration 0007 to the intended D1 database before deploying the updated Worker. Verify that the R2 bucket remains private. This feature is source-complete but is not active in production until the Cloudflare D1 migration and Worker deployment succeed.
