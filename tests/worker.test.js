@@ -304,7 +304,7 @@ test("public book API exposes a safe availability flag without exposing private 
           bind() { return this; },
           async first() { return { total: 1 }; },
           async all() {
-            assert.match(sql, /CASE WHEN b\.price_set = 1 AND b\.price_minor > 0 AND b\.private_ebook_key IS NOT NULL AND EXISTS \\(SELECT 1 FROM ebook_versions/);
+            assert.ok(sql.includes("CASE WHEN b.price_set = 1 AND b.price_minor > 0 AND b.private_ebook_key IS NOT NULL AND EXISTS (SELECT 1 FROM ebook_versions"));
             return { results: [{ id: "book-1", title: "Test book", price_minor: 990, price_set: 1, availability: "unavailable" }] };
           }
         };
