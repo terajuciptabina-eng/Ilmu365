@@ -7,10 +7,6 @@ for (const [name, value] of Object.entries({ CLOUDFLARE_ACCOUNT_ID: accountId, C
   if (!value) throw new Error(`Missing required GitHub secret: ${name}`);
 }
 if (!/^[a-f0-9]{32}$/i.test(accountId)) throw new Error("CLOUDFLARE_ACCOUNT_ID must be a 32-character Cloudflare account ID.");
-if (adminEmails && !adminEmails.split(",").some((email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))) {
-  throw new Error("ADMIN_EMAILS must contain at least one valid administrator email.");
-}
-
 const apiBase = `https://api.cloudflare.com/client/v4/accounts/${accountId}`;
 async function cf(path, options = {}) {
   const response = await fetch(apiBase + path, {

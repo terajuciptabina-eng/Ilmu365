@@ -133,23 +133,25 @@ Before running it, configure these GitHub repository secrets:
 - `CLOUDFLARE_API_TOKEN` — scoped to the intended Cloudflare account with **D1 Write**, **Workers R2 Storage Write**, and **Workers Scripts Edit** permissions.
 - `CLOUDFLARE_ACCOUNT_ID` — the 32-character ID of that same account.
 
-Configure these GitHub repository variables:
+Configure these GitHub repository secrets before deployment:
 
-- `ACCESS_TEAM_DOMAIN` — e.g. the ILMU365 administrator authentication team domain, without protocol.
-- `ACCESS_AUD` — audience tag from the ILMU365 administrator authentication application.
-- `ADMIN_EMAILS` — comma-separated exact administrator email addresses.
+- `ILMU365_JWT_SECRET` — unique random secret (at least 32 characters).
+- `ILMU365_ADMIN_BOOTSTRAP_SECRET` — strong one-time secret used to create the first super admin at `/admin`.
 
-Also configure these GitHub repository secrets before deployment:
+The Cloudflare account ID and API token are required. The deployment workflow requires both ILMU365 admin secrets and installs them as Worker Secrets. It must not receive ToyyibPay credentials.
 
-- \`ILMU365_JWT_SECRET\` — unique random secret (at least 32 characters).
-- \`ILMU365_ADMIN_BOOTSTRAP_SECRET\` — strong one-time secret used to create the first super admin at \`/admin\`.
-- \`TOYYIBPAY_SECRET_KEY\` and \`TOYYIBPAY_CATEGORY_CODE\` — use the existing TerajuWorks ToyyibPay account credentials. Store the same values as separate ILmu365 secrets; do not copy them into source files or repository variables.
+**ToyyibPay credential boundary:** do not add `TOYYIBPAY_SECRET_KEY` or `TOYYIBPAY_CATEGORY_CODE` to GitHub Secrets, repository variables or source code. Configure both directly in the ILMU365 Cloudflare Worker, using the same account values as TerajuWorks:
 
-The Cloudflare account ID and API token are required. Admin and ToyyibPay secrets must be configured before enabling the corresponding production flows. Never put API tokens or other secrets in repository variables or source files.
+```bash
+npx wrangler secret put TOYYIBPAY_SECRET_KEY
+npx wrangler secret put TOYYIBPAY_CATEGORY_CODE
+```
+
+Set `TOYYIBPAY_MODE` as a Worker variable to `sandbox` for testing. Do not enable live transactions until sandbox verification is complete. Never paste credentials into chat or commit them to the repository.
 
 ### ILMU365 administrator authentication prerequisite
 
-In the selected Cloudflare account, create Access self-hosted applications for the deployed Worker hostname covering both `/admin*` and `/api/admin/*`. Add an Allow policy for the exact administrator email(s). Configure the same team domain and application audience in the GitHub variables above. Do not protect the public `/api/books`, `/api/categories` or `/api/health` paths with an interactive Access login.
+No Cloudflare Access application is required for the Admin Console. The first owner is created once through the ILMU365 bootstrap screen at `/admin`, using the one-time `ILMU365_ADMIN_BOOTSTRAP_SECRET`. After the first super admin is created, bootstrap is permanently closed.
 
 ### Acceptance checks
 
