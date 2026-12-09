@@ -50,3 +50,9 @@ test("first real title uses manuscript metadata and a real cover asset", () => {
   assert.equal(book.availability, "editorial_review");
   assert.equal(book.price, null);
 });
+
+test("real cover asset is an embeddable SVG with the compressed artwork", () => {
+  const cover = readFileSync(new URL("../assets/covers/ngo-atau-polis-cover.svg", import.meta.url), "utf8");
+  assert.match(cover, /^<svg\s/);
+  assert.match(cover, /data:image\/webp;base64,/);
+});
