@@ -318,3 +318,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .cover.cover-image-only:before,.cover.cover-image-only:after{display:none;}
 .cover-image{display:block;width:100%;height:100%;object-fit:cover;}
 .dialog-cover .cover.cover-image-only{width:145px;height:218px;}
+
+/* Keep real manuscript covers inside the mobile book-dialog grid. */
+@media(max-width:760px){
+  .book-dialog .dialog-book{grid-template-columns:88px minmax(0,1fr);gap:13px;align-items:start;}
+  .book-dialog .dialog-cover .cover.cover-image-only{width:84px;height:126px;max-width:100%;}
+  .book-dialog .dialog-cover{min-width:0;}
+  .book-dialog .dialog-details{min-width:0;overflow-wrap:anywhere;}
+}
+@media(max-width:370px){
+  .book-dialog .dialog-book{grid-template-columns:74px minmax(0,1fr);gap:10px;}
+  .book-dialog .dialog-cover .cover.cover-image-only{width:70px;height:105px;}
+}
