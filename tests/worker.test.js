@@ -168,3 +168,17 @@ test("publishing console exposes the manuscript QC report panel", () => {
   assert.match(adminHtml, /showEbookQc/);
   assert.match(adminHtml, /Laporan QC/);
 });
+
+test("admin readiness dashboard is protected by Cloudflare Access", async () => {
+  const response = await worker.fetch(new Request(api("/api/admin/readiness")), env);
+  assert.equal(response.status, 401);
+});
+test("publishing console renders the readiness dashboard and refresh control", () => {
+  assert.match(adminHtml, /Publishing readiness/);
+  assert.match(adminHtml, /readiness-refresh/);
+  assert.match(adminHtml, /api\/admin\/readiness/);
+});
+test("publishing console wires transition buttons to their book IDs", () => {
+  assert.match(adminHtml, /button\.dataset\.transition,button\.dataset\.next/);
+  assert.match(adminHtml, /data-view-qc/);
+});

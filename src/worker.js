@@ -107,7 +107,7 @@ async function uploadPrivateEbook(request, id, env, actor) {
   try {
     await env.DB.batch([
       env.DB.prepare("UPDATE ebook_versions SET is_active = 0 WHERE book_id = ?").bind(id),
-      env.DB.prepare("undefined").bind(versionId, id, versionNumber, key, bytes.byteLength, actor, uploadedAt, quality.status, JSON.stringify(quality), quality.page_count),
+      env.DB.prepare("INSERT INTO ebook_versions (id, book_id, version_number, object_key, file_size, uploaded_by, uploaded_at, is_active, qc_status, qc_report_json, page_count) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)").bind(versionId, id, versionNumber, key, bytes.byteLength, actor, uploadedAt, quality.status, JSON.stringify(quality), quality.page_count),
       env.DB.prepare("UPDATE books SET private_ebook_key = ?, ebook_uploaded_at = ?, updated_at = ? WHERE id = ?").bind(key, uploadedAt, uploadedAt, id)
     ]);
   } catch (error) {
@@ -130,6 +130,41 @@ async function adminAudit(url, env) {
   const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM admin_audit" + where).bind(...bindings).first();
   const result = await env.DB.prepare("SELECT id, actor_email, action, resource_type, resource_id, details_json, created_at FROM admin_audit" + where + " ORDER BY created_at DESC LIMIT ? OFFSET ?").bind(...bindings, limit, offset).all();
   return json({ entries: result.results, pagination: { total: count.total, limit, offset } });
+}
+
+
+async function adminReadiness(env) {
+  const booksResult = await env.DB.prepare("SELECT id, title, author, status, price_set, rights_confirmed, editorial_approved, updated_at FROM books ORDER BY updated_at DESC LIMIT 200").all();
+  const items = [];
+  for (const book of booksResult.results) {
+    const sources = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN verification_status = 'verified' THEN 1 ELSE 0 END) AS verified FROM editorial_sources WHERE book_id = ?").bind(book.id).first();
+    const version = await env.DB.prepare("SELECT version_number, qc_status, page_count FROM ebook_versions WHERE book_id = ? AND is_active = 1").bind(book.id).first();
+    const checks = [
+      { key: "rights", label: "Hak cipta", passed: Number(book.rights_confirmed) === 1 },
+      { key: "sources", label: "Sumber disahkan", passed: Number(sources?.verified || 0) > 0, detail: Number(sources?.verified || 0) + "/" + Number(sources?.total || 0) + " sumber" },
+      { key: "qc", label: "QC manuskrip", passed: version?.qc_status === "passed", detail: version ? "Versi " + version.version_number + " · " + version.qc_status : "Tiada versi aktif" },
+      { key: "editorial", label: "Kelulusan editorial", passed: Number(book.editorial_approved) === 1 },
+      { key: "price", label: "Harga ditetapkan", passed: Number(book.price_set) === 1 }
+    ];
+    const ready = checks.every(check => check.passed);
+    items.push({ ...book, checks, ready, blockers: checks.filter(check => !check.passed).map(check => check.label) });
+  }
+  const readyCount = items.filter(item => item.ready).length;
+  return json({
+    items,
+    summary: {
+      total: items.length,
+      ready: readyCount,
+      blocked: items.length - readyCount,
+      by_status: {
+        draft: items.filter(item => item.status === "draft").length,
+        review: items.filter(item => item.status === "review").length,
+        approved: items.filter(item => item.status === "approved").length,
+        published: items.filter(item => item.status === "published").length,
+        archived: items.filter(item => item.status === "archived").length
+      }
+    }
+  });
 }
 
 async function adminBooks(request, url, env, actor) {
@@ -220,6 +255,9 @@ async function adminBookById(request, id, env, actor) {
       if (!activeVersion || activeVersion.qc_status !== "passed") {
         return json({ error: "Pengesahan manuskrip belum lulus. Muat naik PDF yang lulus pemeriksaan integriti sebelum meluluskan atau menerbitkan buku.", manuscript_qc: activeVersion?.qc_status || "not_checked" }, 422);
       }
+      const verifiedSources = await env.DB.prepare("SELECT COUNT(*) AS total FROM editorial_sources WHERE book_id = ? AND verification_status = 'verified'").bind(id).first();
+      if (Number(verifiedSources?.total || 0) < 1) return json({ error: "Sekurang-kurangnya satu sumber editorial yang telah disahkan diperlukan sebelum kelulusan atau penerbitan." }, 422);
+      if (Number(book.price_set) !== 1) return json({ error: "Harga mesti ditetapkan secara jelas, termasuk RM0 untuk buku percuma." }, 422);
     }
     if (validated.value.category_slug) {
       const category = await env.DB.prepare("SELECT slug FROM categories WHERE slug = ? AND is_active = 1").bind(validated.value.category_slug).first();
@@ -276,6 +314,10 @@ export default {
       if (path.startsWith("/api/admin/")) {
         const identity = await verifyAccessIdentity(request, env);
         if (!identity.ok) return json({ error: identity.error }, identity.status, headers);
+        if (path === "/api/admin/readiness" && request.method === "GET") {
+          const result = await adminReadiness(env);
+          return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+        }
         if (path === "/api/admin/audit" && request.method === "GET") {
           const result = await adminAudit(url, env);
           return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
