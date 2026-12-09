@@ -82,7 +82,7 @@ function renderCategories(){
 }
 function openBook(id){
   const book=state.books.find(item=>item.id===id);if(!book)return;
-  $('#book-dialog-content').innerHTML='<div class="dialog-book"><div class="dialog-cover">'+cover(book)+'</div><div class="dialog-details"><div class="eyebrow">'+safe(book.category)+'</div><h3 id="dialog-book-title">'+safe(book.title)+'</h3><small>Oleh '+safe(book.author)+'</small><p>'+safe(book.description)+'</p><div class="price">'+(Number(book.price)===0?'PERCUMA':money(book.price))+'</div></div></div>';
+  $('#book-dialog-content').innerHTML='<div class="dialog-book"><div class="dialog-cover">'+cover(book)+'</div><div class="dialog-details"><div class="eyebrow">'+safe(book.category)+'</div><h3 id="dialog-book-title">'+safe(book.title)+'</h3><small>Oleh '+safe(book.author)+'</small><p>'+safe(book.description)+'</p><div class="price">'+(book.availability==='editorial_review'?'DALAM SEMAKAN':Number(book.price)===0?'PERCUMA':money(book.price))+'</div></div></div>';
   $('#book-dialog-action').innerHTML=book.availability==='editorial_review'?'<p class="editorial-notice" role="status">Buku ini belum dibuka untuk jualan. Kami sedang menyemak manuskrip dan rujukan.</p>':'<button class="button button-dark" type="button" data-dialog-add="'+safe(book.id)+'">Tambah ke troli <span>→</span></button>';
   $('#book-dialog').showModal();$('#book-dialog-content').scrollTop=0;
   $('[data-dialog-add]').onclick=()=>{addToCart(book.id);$('#book-dialog').close()};
