@@ -7,7 +7,8 @@
 **Edition / format:** Edisi Pertama / E-Book  
 **Length:** 34 PDF pages (front matter included)  
 **Editorial state:** HOLD — not approved for sale  
-**Prepared:** 9 December 2026
+**Prepared:** 9 December 2026  
+**Contents-page proof:** `NGO_atau_polis_ILM009_TOC_dikemaskini.pdf` (34 pages; revised PDF page 4)
 
 ## Manuscript metadata verified from the supplied PDF
 
@@ -35,7 +36,7 @@
 - Attribute claims about incidents, allegations and public statements to the named source and date. Do not generalise a particular allegation to all NGOs or all members of a community.
 - Confirm the Arabic text and Malay translation of Qur'anic verses against an authoritative mushaf / translation edition; standardise verse references and typography.
 - Conduct a final copy-edit for chapter headings and consistency: the contents page uses a different chapter-title sequence from the chapter headings in the body. Confirm whether this is intentional and align the contents page.
-- The contents page lists 18 chapter headings, while the PDF body contains 12 numbered chapters. This is a material structure mismatch and must be reconciled before publication.
+- **Resolved in the revised proof:** the contents page now lists the 12 chapter headings actually present in the manuscript body, in the same order and wording. The original 18-entry contents page is superseded by the corrected proof generated on 9 December 2026.
 - Add a complete references / bibliography section with publication title, author, date, URL, and access date; remove raw extraction artifacts.
 
 ## Commercial / distribution gate
@@ -49,7 +50,7 @@
 
 - [ ] Author confirms final title, author credit and permission to publish.
 - [ ] Publisher confirms imprint and cover artwork.
-- [ ] Contents page reconciled with actual 12-chapter body.
+- [x] Contents page reconciled with actual 12-chapter body in the revised 34-page proof (9 December 2026).
 - [ ] Current legislation and section references checked by qualified Malaysian legal reviewer.
 - [ ] Case references and outcomes independently verified.
 - [ ] Qur'anic quotations / translation checked.
