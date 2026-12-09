@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import worker from "../src/worker.js";
 import { adminHtml } from "../src/admin.js";
 import vm from "node:vm";
+import { validatePdfUpload } from "../src/private-files.js";
 
 function database() {
   return {
@@ -93,4 +94,19 @@ test("publishing console inline JavaScript parses successfully", () => {
   const end = adminHtml.indexOf("</script>", start);
   assert.ok(start >= 0 && end > start, "admin console script is present");
   assert.doesNotThrow(() => new vm.Script(adminHtml.slice(start + 8, end)));
+});
+
+test("private manuscript upload route requires Cloudflare Access", async () => {
+  const response = await worker.fetch(new Request(api("/api/admin/books/00000000-0000-4000-8000-000000000000/ebook"), {
+    method: "PUT",
+    headers: { "content-type": "application/pdf" },
+    body: "%PDF-1.7"
+  }), env);
+  assert.equal(response.status, 401);
+});
+
+test("private manuscript upload validates PDF signature and size", () => {
+  assert.equal(validatePdfUpload(new TextEncoder().encode("%PDF-1.7\\nbody")).ok, true);
+  assert.equal(validatePdfUpload(new TextEncoder().encode("not a pdf")).ok, false);
+  assert.equal(validatePdfUpload(new Uint8Array(25 * 1024 * 1024 + 1)).status, 413);
 });
