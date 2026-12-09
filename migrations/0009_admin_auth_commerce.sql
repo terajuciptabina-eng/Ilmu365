@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS commerce_orders (
 CREATE TABLE IF NOT EXISTS commerce_order_items (
  id TEXT PRIMARY KEY, order_id TEXT NOT NULL REFERENCES commerce_orders(id),
  book_id TEXT NOT NULL REFERENCES books(id), title_snapshot TEXT NOT NULL,
- unit_price_minor INTEGER NOT NULL CHECK(unit_price_minor>=0), quantity INTEGER NOT NULL DEFAULT 1 CHECK(quantity=1)
+ unit_price_minor INTEGER NOT NULL CHECK(unit_price_minor>=0), quantity INTEGER NOT NULL DEFAULT 1 CHECK(quantity BETWEEN 1 AND 10)
 );
 CREATE TABLE IF NOT EXISTS commerce_entitlements (
  id TEXT PRIMARY KEY, order_id TEXT NOT NULL REFERENCES commerce_orders(id),
