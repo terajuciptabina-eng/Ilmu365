@@ -12,7 +12,7 @@ function getVisibleBooks(){
   let books=[...state.books];
   if(state.filter==='popular')books=books.filter(book=>book.is_featured===true||book.is_featured===1||book.tag==='popular');
   if(state.filter==='new')books=books.filter(book=>book.tag==='new'||book.published_at).sort((a,b)=>String(b.published_at||'').localeCompare(String(a.published_at||''))).slice(0,8);
-  if(state.filter==='free')books=books.filter(book=>Number(book.price)===0);
+  if(state.filter==='free')books=books.filter(book=>book.availability!=='editorial_review'&&Number(book.price)===0);
   if(state.category)books=books.filter(book=>book.category===state.category);
   const query=state.query.trim().toLocaleLowerCase('ms');
   if(query)books=books.filter(book=>[book.title,book.author,book.category,book.description].join(' ').toLocaleLowerCase('ms').includes(query));
