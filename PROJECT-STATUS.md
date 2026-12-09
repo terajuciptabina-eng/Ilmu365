@@ -17,6 +17,8 @@
 - [x] Unapproved title blocked from free filter, price display and cart actions
 - [x] Editorial/source audit recorded
 - [x] Reconciled contents page to the 12 chapter headings present in the manuscript body
+- [x] Retail price confirmed as RM9.90 and reflected in the public catalogue record
+- [x] Editorial-review state still blocks add-to-cart and checkout
 - [x] Generated and visually checked revised 34-page PDF proof; only page 4 contents table changed
 - [ ] Complete citations and current legal-reference review before publication
 

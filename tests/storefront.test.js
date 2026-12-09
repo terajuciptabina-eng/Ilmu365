@@ -16,7 +16,7 @@ test("demonstration books have unique IDs and valid category references", () => 
   for (const book of books) {
     assert.ok(book.title && book.author && book.description, "book metadata is complete");
     assert.ok(categories.includes(book.category), book.title + " references an unknown category");
-    if (book.availability === "editorial_review") assert.equal(book.price, null, book.title + " must not advertise an unapproved price");
+    if (book.availability === "editorial_review" && book.id !== "ILM009") assert.equal(book.price, null, book.title + " must not advertise an unapproved price");
     else assert.ok(Number.isFinite(book.price) && book.price >= 0, book.title + " has an invalid price");
     assert.ok(Number.isInteger(book.cover) && book.cover >= 1 && book.cover <= 8, book.title + " has an invalid cover variant");
   }
@@ -35,7 +35,7 @@ test("NGO ATAU POLIS is listed as an editorial-review title, not a purchasable i
   assert.equal(book.category, "Undang-undang dan Hak Rakyat");
   assert.equal(book.page_count, 34);
   assert.equal(book.availability, "editorial_review");
-  assert.equal(book.price, null);
+  assert.equal(book.price, 9.90);
 });
 
 test("first real title uses manuscript metadata and a real cover asset", () => {
@@ -48,7 +48,7 @@ test("first real title uses manuscript metadata and a real cover asset", () => {
   assert.equal(book.founder, "Khairi Napiah");
   assert.equal(book.cover_image, "assets/covers/ngo-atau-polis-cover.svg");
   assert.equal(book.availability, "editorial_review");
-  assert.equal(book.price, null);
+  assert.equal(book.price, 9.90);
 });
 
 test("real cover asset is an embeddable SVG with the compressed artwork", () => {
@@ -73,4 +73,15 @@ test("mobile real cover has explicit constrained dimensions and stylesheet cache
   assert.ok(css.includes("height: 126px !important"));
   assert.ok(css.includes("object-fit: cover"));
   assert.ok(html.includes('href="styles.css?v=20261209-2"'));
+});
+
+test("ILM009 shows confirmed RM9.90 while remaining unavailable for purchase in editorial review", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const books = JSON.parse(readFileSync(new URL("../data/books.json", import.meta.url), "utf8"));
+  const book = books.find((item) => item.id === "ILM009");
+  assert.equal(book.price, 9.90);
+  assert.equal(book.availability, "editorial_review");
+  assert.ok(app.includes("const priceLabel=Number(book.price)===0&&!review?'PERCUMA':money(book.price)"));
+  assert.ok(app.includes("review?'':'<button"));
+  assert.ok(app.includes("book.availability==='editorial_review'?'<p class="));
 });
