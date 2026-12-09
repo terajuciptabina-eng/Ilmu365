@@ -38,7 +38,6 @@ export function validateBookInput(input, { partial = false } = {}) {
     if (typeof input.editorial_notes !== "string" || input.editorial_notes.length > 5000) return { ok: false, error: "Nota editorial tidak sah atau terlalu panjang." };
     output.editorial_notes = input.editorial_notes.trim();
   }
-  for (const field of ["category_slug", "title", "author"]) if (Object.hasOwn(input, field)) output[field] = input[field].trim();
   for (const field of ["cover_path", "sample_path"]) {
     if (Object.hasOwn(input, field)) {
       if (input[field] !== null && (typeof input[field] !== "string" || input[field].length > 500 || /^https?:/i.test(input[field]))) return { ok: false, error: field + " mesti laluan aset dalaman yang sah." };
@@ -47,6 +46,12 @@ export function validateBookInput(input, { partial = false } = {}) {
   }
   return { ok: true, value: output };
 }
-export function canPublish(book) {
-  return book.status !== "published" || (Number(book.rights_confirmed) === 1 && Number(book.editorial_approved) === 1);
+export function canTransitionStatus(currentStatus, nextStatus, book) {
+  if (currentStatus === nextStatus) return true;
+  const transitions = { draft: ["review"], review: ["approved"], approved: ["published"], published: ["archived"], archived: [] };
+  if (!transitions[currentStatus]?.includes(nextStatus)) return false;
+  if (nextStatus === "approved" || nextStatus === "published") {
+    return Number(book.rights_confirmed) === 1 && Number(book.editorial_approved) === 1;
+  }
+  return true;
 }
