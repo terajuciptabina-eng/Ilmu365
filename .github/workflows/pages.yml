@@ -24,7 +24,10 @@ jobs:
         with:
           node-version: 22
       - name: Check JavaScript syntax
-        run: node --check app.js
+        run: |
+          node --check app.js
+          node --check src/worker.js
+          node --check scripts/bootstrap-cloudflare.mjs
       - name: Validate project JSON configuration
         run: |
           node -e "JSON.parse(require('node:fs').readFileSync('data/books.json','utf8'))"
