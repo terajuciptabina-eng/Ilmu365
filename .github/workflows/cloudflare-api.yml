@@ -26,6 +26,9 @@ jobs:
         run: |
           node --check app.js
           node --check src/worker.js
+          node --check src/auth.js
+          node --check src/payments.js
+          node --check app.js
           node --check scripts/bootstrap-cloudflare.mjs
           npm test
       - name: Bootstrap Cloudflare D1 and private R2
@@ -50,7 +53,7 @@ jobs:
         run: |
           set -euo pipefail
           for key in JWT_SECRET ILMU365_ADMIN_BOOTSTRAP_SECRET TOYYIBPAY_SECRET_KEY TOYYIBPAY_CATEGORY_CODE; do
-            value="\${!key}"
+            value="${!key}"
             if [ -n "$value" ]; then printf '%s' "$value" | npx wrangler secret put "$key"; else echo "Optional secret $key not configured yet."; fi
           done
       - name: Deploy Worker and verify API
