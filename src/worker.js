@@ -1,4 +1,5 @@
 import { verifyAccessIdentity } from "./auth.js";
+import { validateEditorialSource } from "./editorial-sources.js";
 import { adminHtml } from "./admin.js";
 import { canTransitionStatus, slugify, validateBookInput } from "./validation.js";
 import { validatePdfUpload, MAX_EBOOK_BYTES } from "./private-files.js";
@@ -125,6 +126,44 @@ async function adminBooks(request, url, env, actor) {
   }
   return json({ error: "Kaedah tidak dibenarkan." }, 405, { allow: "GET, POST" });
 }
+async function adminBookSources(request, bookId, sourceId, env, actor) {
+  const book = await env.DB.prepare("SELECT id FROM books WHERE id = ?").bind(bookId).first();
+  if (!book) return json({ error: "Buku tidak ditemui." }, 404);
+  if (!sourceId && request.method === "GET") {
+    const { results } = await env.DB.prepare("SELECT id, book_id, source_type, title, publisher, source_url, published_date, accessed_at, verification_status, verification_notes, added_by, created_at, updated_at FROM editorial_sources WHERE book_id = ? ORDER BY created_at DESC").bind(bookId).all();
+    return json({ sources: results });
+  }
+  if (!sourceId && request.method === "POST") {
+    const body = await readJson(request);
+    if (!body.ok) return json({ error: body.error }, body.status);
+    const validated = validateEditorialSource(body.value);
+    if (!validated.ok) return json({ error: validated.error }, 400);
+    const source = validated.value;
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
+    await env.DB.prepare("INSERT INTO editorial_sources (id, book_id, source_type, title, publisher, source_url, published_date, accessed_at, verification_status, verification_notes, added_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(id, bookId, source.source_type, source.title, source.publisher || "", source.source_url, source.published_date || null, now, source.verification_status || "pending", source.verification_notes || "", actor, now, now).run();
+    await audit(env, actor, "editorial_source.created", "editorial_source", id, { bookId, source_type: source.source_type, verification_status: source.verification_status || "pending" });
+    return json({ id, book_id: bookId, created: true, verification_status: source.verification_status || "pending" }, 201);
+  }
+  if (sourceId && request.method === "PUT") {
+    const body = await readJson(request);
+    if (!body.ok) return json({ error: body.error }, body.status);
+    const validated = validateEditorialSource(body.value, { partial: true });
+    if (!validated.ok) return json({ error: validated.error }, 400);
+    const existing = await env.DB.prepare("SELECT id FROM editorial_sources WHERE id = ? AND book_id = ?").bind(sourceId, bookId).first();
+    if (!existing) return json({ error: "Rekod sumber tidak ditemui." }, 404);
+    const fields = Object.keys(validated.value);
+    if (!fields.length) return json({ error: "Tiada perubahan untuk disimpan." }, 400);
+    const values = fields.map((field) => validated.value[field]);
+    fields.push("updated_at"); values.push(new Date().toISOString());
+    await env.DB.prepare("UPDATE editorial_sources SET " + fields.map((field) => field + " = ?").join(", ") + " WHERE id = ? AND book_id = ?").bind(...values, sourceId, bookId).run();
+    await audit(env, actor, "editorial_source.updated", "editorial_source", sourceId, { bookId, fields });
+    return json({ id: sourceId, updated: true });
+  }
+  return json({ error: "Kaedah tidak dibenarkan." }, 405, { allow: sourceId ? "PUT" : "GET, POST" });
+}
+
 async function adminBookById(request, id, env, actor) {
   if (request.method === "PUT") {
     const body = await readJson(request);
@@ -192,6 +231,11 @@ export default {
       if (path.startsWith("/api/admin/")) {
         const identity = await verifyAccessIdentity(request, env);
         if (!identity.ok) return json({ error: identity.error }, identity.status, headers);
+        const sourceMatch = path.match(/^\/api\/admin\/books\/([a-f0-9-]{36})\/sources(?:\/([a-f0-9-]{36}))?$/i);
+        if (sourceMatch) {
+          const result = await adminBookSources(request, sourceMatch[1], sourceMatch[2] || null, env, identity.email);
+          return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+        }
         const ebookMatch = path.match(/^\/api\/admin\/books\/([a-f0-9-]{36})\/ebook$/i);
         if (ebookMatch) {
           const result = await uploadPrivateEbook(request, ebookMatch[1], env, identity.email);
