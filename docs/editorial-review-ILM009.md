@@ -9,7 +9,7 @@
 **Source length:** 34 PDF pages before editorial changes  
 **Working proof:** 36-page editorial proof v2.0, with 18 bibliography entries and a 12-chapter contents page (TOC, selected legal/religious-text corrections, corrected JAKIM source attribution and bibliography)  
 **Editorial state:** HOLD — not approved for sale  
-**Prepared:** 9 December 2026  
+**Prepared:** 10 December 2026  
 **Contents-page proof:** `NGO_atau_polis_ILM009_TOC_dikemaskini.pdf` (34 pages; revised PDF page 4)
 
 ## Manuscript metadata verified from the supplied PDF
@@ -92,7 +92,7 @@ This section supersedes earlier proof-version notes above.
 - The TTPM ceiling, three-year accrual period, consumer definition and jurisdiction exclusions are described with official TTPM references.
 - Quranic Arabic for al-Ma'idah 5:8 and al-Hujurat 49:6 is presented as artwork in the working proof. JAKIM references cited in the bibliography provide Malay meanings/translations, not independent validation of the Arabic artwork. A qualified Quranic reviewer must verify the Arabic against an authorised mushaf and approve the translation before publication.
 - Copyright attribution no longer claims ILMU 365 owns the copyright absent evidence of assignment. The written licence scope (digital publication, territory, term, distribution and artwork rights) must still be confirmed.
-- Bibliography expanded to 18 entries with access dates of 9 December 2026.
+- Bibliography expanded to 18 entries with access dates of 10 December 2026.
 - An AI-assisted editorial language/structure pass has been performed across the 12-chapter proof. This is not a substitute for an independent human Malay copy-editor/proofreader.
 
 ## Current outstanding release gates
