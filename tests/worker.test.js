@@ -127,3 +127,16 @@ test("publishing console exposes the audit viewer entry point", () => {
   assert.match(adminHtml, /id="audit-dialog"/);
   assert.match(adminHtml, /\/api\/admin\/audit/);
 });
+
+test("manuscript version endpoints require Cloudflare Access", async () => {
+  const bookId = "00000000-0000-4000-8000-000000000009";
+  const list = await worker.fetch(new Request(api("/api/admin/books/" + bookId + "/versions")), env);
+  assert.equal(list.status, 401);
+  const restore = await worker.fetch(new Request(api("/api/admin/books/" + bookId + "/versions/00000000000040008000000000000001/restore"), { method: "POST", body: "{}" }), env);
+  assert.equal(restore.status, 401);
+});
+test("publishing console includes manuscript version history and restore flow", () => {
+  assert.match(adminHtml, /Sejarah versi manuskrip/);
+  assert.match(adminHtml, /loadEbookVersions/);
+  assert.match(adminHtml, /restoreEbookVersion/);
+});
