@@ -4,7 +4,7 @@ export function slugify(value) {
 }
 export function validateBookInput(input, { partial = false } = {}) {
   if (!input || typeof input !== "object" || Array.isArray(input)) return { ok: false, error: "Body mesti berbentuk objek JSON." };
-  const fields = ["title", "author", "category_slug", "description", "price_minor", "status", "rights_confirmed", "editorial_approved", "editorial_notes", "cover_path", "sample_path"];
+  const fields = ["title", "author", "category_slug", "description", "price_minor", "is_featured", "status", "rights_confirmed", "editorial_approved", "editorial_notes", "cover_path", "sample_path"];
   const unknown = Object.keys(input).filter((key) => !fields.includes(key));
   if (unknown.length) return { ok: false, error: "Medan tidak dibenarkan: " + unknown.join(", ") };
   const output = {};
@@ -23,6 +23,10 @@ export function validateBookInput(input, { partial = false } = {}) {
   if (Object.hasOwn(input, "price_minor")) {
     if (!Number.isSafeInteger(input.price_minor) || input.price_minor < 0 || input.price_minor > 100000000) return { ok: false, error: "Harga mesti nombor integer sen MYR yang sah." };
     output.price_minor = input.price_minor;
+  }
+  if (Object.hasOwn(input, "is_featured")) {
+    if (typeof input.is_featured !== "boolean") return { ok: false, error: "is_featured mesti boolean." };
+    output.is_featured = input.is_featured ? 1 : 0;
   }
   if (Object.hasOwn(input, "status")) {
     if (!ALLOWED_STATUSES.has(input.status)) return { ok: false, error: "Status penerbitan tidak sah." };
