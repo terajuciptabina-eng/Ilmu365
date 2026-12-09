@@ -321,7 +321,10 @@ test("public book API exposes a safe availability flag without exposing private 
 
 test("ToyyibPay checkout independently requires a QC-passed active version and a real private R2 object", () => {
   const source = readFileSync(new URL("../src/payments.js", import.meta.url), "utf8");
-  assert.match(source, /active_qc_status!=="passed"/);\n  assert.match(source, /Number\\(b\\.rights_confirmed\\)!==1/);\n  assert.match(source, /Number\\(b\\.editorial_approved\\)!==1/);\n  assert.match(source, /Number\\(b\\.verified_source_count\\)<=0/);
+  assert.match(source, /active_qc_status!=="passed"/);
+  assert.match(source, /Number\\(b\\.rights_confirmed\\)!==1/);
+  assert.match(source, /Number\\(b\\.editorial_approved\\)!==1/);
+  assert.match(source, /Number\\(b\\.verified_source_count\\)<=0/);
   assert.match(source, /if\(!env\.EBOOKS_BUCKET\)/);
   assert.match(source, /EBOOKS_BUCKET\.head\(b\.private_ebook_key\)/);
   assert.match(source, /objects\.some\(object=>!object\)/);
