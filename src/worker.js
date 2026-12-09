@@ -1,0 +1,170 @@
+import { verifyAccessIdentity } from "./auth.js";
+import { canPublish, slugify, validateBookInput } from "./validation.js";
+
+const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" };
+const MAX_BODY_BYTES = 64 * 1024;
+
+function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), { status, headers: { ...JSON_HEADERS, ...headers } });
+}
+function allowedOrigins(env) {
+  return String(env.ALLOWED_ORIGINS || "").split(",").map((value) => value.trim()).filter(Boolean);
+}
+function corsHeaders(request, env) {
+  const origin = request.headers.get("Origin");
+  if (!origin) return {};
+  if (!allowedOrigins(env).includes(origin)) return null;
+  return {
+    "access-control-allow-origin": origin,
+    "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS",
+    "access-control-allow-headers": "Content-Type",
+    "access-control-max-age": "86400",
+    "vary": "Origin"
+  };
+}
+async function readJson(request) {
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (declaredLength > MAX_BODY_BYTES) return { ok: false, status: 413, error: "Permintaan terlalu besar." };
+  const raw = await request.text();
+  if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return { ok: false, status: 413, error: "Permintaan terlalu besar." };
+  try { return { ok: true, value: JSON.parse(raw) }; }
+  catch { return { ok: false, status: 400, error: "Format JSON tidak sah." }; }
+}
+async function audit(env, actor, action, resourceType, resourceId, details = {}) {
+  await env.DB.prepare("INSERT INTO admin_audit (id, actor_email, action, resource_type, resource_id, details_json) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(crypto.randomUUID(), actor, action, resourceType, resourceId, JSON.stringify(details)).run();
+}
+async function publicCategories(env) {
+  const { results } = await env.DB.prepare("SELECT slug, name FROM categories WHERE is_active = 1 ORDER BY sort_order, name").all();
+  return json({ categories: results }, 200, { "cache-control": "public, max-age=60, s-maxage=300" });
+}
+async function publicBooks(url, env) {
+  const params = url.searchParams;
+  const limit = Math.min(100, Math.max(1, Number.parseInt(params.get("limit") || "24", 10) || 24));
+  const offset = Math.max(0, Number.parseInt(params.get("offset") || "0", 10) || 0);
+  const search = (params.get("q") || "").trim().slice(0, 100);
+  const category = (params.get("category") || "").trim().slice(0, 160);
+  const conditions = ["b.status = 'published'"];
+  const bindings = [];
+  if (category) { conditions.push("b.category_slug = ?"); bindings.push(category); }
+  if (search) {
+    conditions.push("(b.title LIKE ? OR b.author LIKE ? OR b.description LIKE ?)");
+    const term = "%" + search + "%";
+    bindings.push(term, term, term);
+  }
+  const where = conditions.join(" AND ");
+  const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM books b WHERE " + where).bind(...bindings).first();
+  const sql = "SELECT b.id, b.slug, b.title, b.author, b.category_slug, c.name AS category, b.description, b.price_minor, b.currency, b.cover_path, b.sample_path, b.published_at FROM books b JOIN categories c ON c.slug = b.category_slug WHERE " + where + " ORDER BY b.published_at DESC LIMIT ? OFFSET ?";
+  const { results } = await env.DB.prepare(sql).bind(...bindings, limit, offset).all();
+  return json({ books: results, pagination: { total: count.total, limit, offset } }, 200, { "cache-control": "public, max-age=60, s-maxage=300" });
+}
+async function adminBooks(request, url, env, actor) {
+  if (request.method === "GET") {
+    const status = url.searchParams.get("status");
+    const valid = ["draft", "review", "approved", "published", "archived"];
+    if (status && !valid.includes(status)) return json({ error: "Penapis status tidak sah." }, 400);
+    const sql = "SELECT b.*, c.name AS category FROM books b JOIN categories c ON c.slug = b.category_slug" + (status ? " WHERE b.status = ?" : "") + " ORDER BY b.updated_at DESC LIMIT 200";
+    const result = status ? await env.DB.prepare(sql).bind(status).all() : await env.DB.prepare(sql).all();
+    return json({ books: result.results });
+  }
+  if (request.method === "POST") {
+    const body = await readJson(request);
+    if (!body.ok) return json({ error: body.error }, body.status);
+    const validated = validateBookInput(body.value);
+    if (!validated.ok) return json({ error: validated.error }, 400);
+    const book = validated.value;
+    const status = book.status || "draft";
+    if (status === "published" && !canPublish({ ...book, status })) return json({ error: "Penerbitan memerlukan pengesahan hak cipta dan kelulusan editorial." }, 422);
+    const category = await env.DB.prepare("SELECT slug FROM categories WHERE slug = ? AND is_active = 1").bind(book.category_slug).first();
+    if (!category) return json({ error: "Kategori tidak ditemui." }, 422);
+    const id = crypto.randomUUID();
+    const slug = slugify(book.title) + "-" + id.slice(0, 8);
+    const publishedAt = status === "published" ? new Date().toISOString() : null;
+    try {
+      await env.DB.prepare("INSERT INTO books (id, slug, title, author, category_slug, description, price_minor, cover_path, sample_path, status, rights_confirmed, editorial_approved, editorial_notes, created_by, published_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(id, slug, book.title, book.author, book.category_slug, book.description || "", book.price_minor ?? 0, book.cover_path ?? null, book.sample_path ?? null, status, book.rights_confirmed || 0, book.editorial_approved || 0, book.editorial_notes || "", actor, publishedAt).run();
+    } catch {
+      return json({ error: "Buku tidak dapat disimpan. Semak data dan cuba lagi." }, 409);
+    }
+    await audit(env, actor, "book.created", "book", id, { status });
+    return json({ id, slug, status }, 201);
+  }
+  return json({ error: "Kaedah tidak dibenarkan." }, 405, { allow: "GET, POST" });
+}
+async function adminBookById(request, id, env, actor) {
+  if (request.method === "PUT") {
+    const body = await readJson(request);
+    if (!body.ok) return json({ error: body.error }, body.status);
+    const validated = validateBookInput(body.value, { partial: true });
+    if (!validated.ok) return json({ error: validated.error }, 400);
+    const existing = await env.DB.prepare("SELECT * FROM books WHERE id = ?").bind(id).first();
+    if (!existing) return json({ error: "Buku tidak ditemui." }, 404);
+    const book = { ...existing, ...validated.value };
+    if (!canPublish(book)) return json({ error: "Penerbitan memerlukan pengesahan hak cipta dan kelulusan editorial." }, 422);
+    if (validated.value.category_slug) {
+      const category = await env.DB.prepare("SELECT slug FROM categories WHERE slug = ? AND is_active = 1").bind(validated.value.category_slug).first();
+      if (!category) return json({ error: "Kategori tidak ditemui." }, 422);
+    }
+    const fields = ["title", "author", "category_slug", "description", "price_minor", "status", "rights_confirmed", "editorial_approved", "editorial_notes", "cover_path", "sample_path"];
+    const assignments = fields.filter((field) => Object.hasOwn(validated.value, field));
+    const values = assignments.map((field) => validated.value[field]);
+    if (validated.value.status === "published" && !existing.published_at) { assignments.push("published_at"); values.push(new Date().toISOString()); }
+    assignments.push("updated_at"); values.push(new Date().toISOString());
+    if (assignments.length > 1) {
+      await env.DB.prepare("UPDATE books SET " + assignments.map((field) => field + " = ?").join(", ") + " WHERE id = ?").bind(...values, id).run();
+    }
+    await audit(env, actor, "book.updated", "book", id, { fields: assignments });
+    return json({ id, updated: true });
+  }
+  if (request.method === "DELETE") {
+    const existing = await env.DB.prepare("SELECT id, status FROM books WHERE id = ?").bind(id).first();
+    if (!existing) return json({ error: "Buku tidak ditemui." }, 404);
+    if (existing.status === "published") return json({ error: "Buku terbit tidak boleh dipadam terus. Arkibkan buku untuk mengekalkan rekod." }, 409);
+    await env.DB.prepare("DELETE FROM books WHERE id = ?").bind(id).run();
+    await audit(env, actor, "book.deleted", "book", id);
+    return json({ id, deleted: true });
+  }
+  return json({ error: "Kaedah tidak dibenarkan." }, 405, { allow: "PUT, DELETE" });
+}
+
+export default {
+  async fetch(request, env) {
+    const cors = corsHeaders(request, env);
+    if (cors === null) return json({ error: "Origin tidak dibenarkan." }, 403);
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors || {} });
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/\/$/, "") || "/";
+    const headers = cors || {};
+    try {
+      if (path === "/api/health" && request.method === "GET") {
+        const db = await env.DB.prepare("SELECT 1 AS ok").first();
+        return json({ status: "ok", database: db?.ok === 1 ? "connected" : "unavailable" }, 200, headers);
+      }
+      if (path === "/api/categories" && request.method === "GET") {
+        const result = await publicCategories(env);
+        return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+      }
+      if (path === "/api/books" && request.method === "GET") {
+        const result = await publicBooks(url, env);
+        return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+      }
+      if (path.startsWith("/api/admin/")) {
+        const identity = await verifyAccessIdentity(request, env);
+        if (!identity.ok) return json({ error: identity.error }, identity.status, headers);
+        if (path === "/api/admin/books") {
+          const result = await adminBooks(request, url, env, identity.email);
+          return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+        }
+        const match = path.match(/^\/api\/admin\/books\/([a-f0-9-]{36})$/i);
+        if (match) {
+          const result = await adminBookById(request, match[1], env, identity.email);
+          return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+        }
+      }
+      return json({ error: "Endpoint tidak ditemui." }, 404, headers);
+    } catch (error) {
+      console.error("ILMU365 API error", error);
+      return json({ error: "Ralat dalaman. Sila cuba lagi." }, 500, headers);
+    }
+  }
+};
