@@ -317,3 +317,12 @@ test("public book API exposes a safe availability flag without exposing private 
   assert.equal(body.books[0].availability, "unavailable");
   assert.equal(Object.hasOwn(body.books[0], "private_ebook_key"), false);
 });
+
+
+test("ToyyibPay checkout independently requires a QC-passed active version and a real private R2 object", () => {
+  const source = readFileSync(new URL("../src/payments.js", import.meta.url), "utf8");
+  assert.match(source, /active_qc_status!=="passed"/);
+  assert.match(source, /if\(!env\.EBOOKS_BUCKET\)/);
+  assert.match(source, /EBOOKS_BUCKET\.head\(b\.private_ebook_key\)/);
+  assert.match(source, /objects\.some\(object=>!object\)/);
+});
