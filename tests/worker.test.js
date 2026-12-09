@@ -5,6 +5,7 @@ import { adminHtml } from "../src/admin.js";
 import vm from "node:vm";
 import { readFileSync } from "node:fs";
 import { validatePdfUpload, inspectPdfQuality } from "../src/private-files.js";
+import { validateBookInput } from "../src/validation.js";
 
 function database() {
   return {
@@ -264,4 +265,31 @@ test("storefront API configuration uses the same ILMU365 hostname", () => {
   const config = readFileSync(new URL("../config.js", import.meta.url), "utf8");
   assert.ok(config.includes('apiBase: "https://ilmu365.hellogomogie.com"'));
   assert.ok(!config.includes("api.ilmu365.hellogomogie.com"));
+});
+
+
+test("God Mode override requires a valid target status and an explicit reason", () => {
+  const base = { status: "approved", god_mode_override: true, override_reason: "Manual owner review approved." };
+  assert.equal(validateBookInput(base, { partial: true }).ok, true);
+  assert.equal(validateBookInput({ ...base, override_reason: "short" }, { partial: true }).ok, false);
+  assert.equal(validateBookInput({ ...base, status: "archived" }, { partial: true }).ok, false);
+  assert.equal(validateBookInput({ status: "approved", god_mode_override: true }, { partial: true }).ok, false);
+  assert.equal(validateBookInput({ status: "approved", override_reason: "Not an override reason" }, { partial: true }).ok, false);
+});
+
+test("God Mode UI requires a reason, explicit confirmation and sends a distinct override payload", () => {
+  assert.match(adminHtml, /data-god-mode=/);
+  assert.match(adminHtml, /minimum 10 aksara/);
+  assert.match(adminHtml, /Tindakan ini memintas readiness gates dan direkodkan dalam audit log/);
+  assert.match(adminHtml, /god_mode_override:true/);
+  assert.match(adminHtml, /override_reason:reason\.trim\(\)/);
+});
+
+test("God Mode backend skips publication gates only for explicit validated override and audits bypass context", () => {
+  const source = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
+  assert.match(source, /!godModeOverride && !canTransitionStatus/);
+  assert.match(source, /&& !godModeOverride/);
+  assert.match(source, /book\.god_mode_override/);
+  assert.match(source, /bypassed_checks/);
+  assert.match(source, /validated\.value\.override_reason/);
 });
