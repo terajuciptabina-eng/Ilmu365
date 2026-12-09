@@ -25,3 +25,9 @@ CREATE TABLE IF NOT EXISTS commerce_entitlements (
 );
 CREATE INDEX IF NOT EXISTS idx_commerce_orders_email ON commerce_orders(customer_email,created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_commerce_items_order ON commerce_order_items(order_id);
+
+CREATE TABLE IF NOT EXISTS admin_login_attempts (
+ id TEXT PRIMARY KEY, identity_key TEXT NOT NULL,
+ attempted_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS idx_admin_login_attempts_window ON admin_login_attempts(identity_key,attempted_at);
