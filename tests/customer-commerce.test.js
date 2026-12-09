@@ -13,12 +13,12 @@ const paymentReturn = await readFile(new URL("../payment-return.html", import.me
 test("customer passwords are salted PBKDF2 hashes and preserve nine-character minimum", () => {
   assert.match(auth, /PBKDF2/);
   assert.match(auth, /iterations:100000/);
-  assert.match(auth, /password\.length<9/);
+  assert.match(auth, /password\\.length\\s*<\\s*9/);
   assert.match(auth, /claims\.typ!=="customer"/);
 });
 
 test("customer sessions are expiring, signed and revocable", () => {
-  assert.match(auth, /exp:now\+604800/);
+  assert.match(auth, /exp:\\s*now\\s*\\+\\s*604800/);
   assert.match(auth, /session_version/);
   assert.match(auth, /session_version=session_version\+1/);
 });
