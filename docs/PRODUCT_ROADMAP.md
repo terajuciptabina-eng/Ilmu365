@@ -17,7 +17,7 @@ This roadmap translates the business proposal into deliverable product stages. A
 - [ ] Real book preview content and per-book sample permissions.
 - [x] Add first real manuscript entry and designed cover (ILM009; editorial review only).
 - [x] Reconcile the uploaded editable manuscript's original 18-entry contents table to the 12 actual chapter headings in the body.
-- [x] Generate the 36-page A4 working editorial proof v2.0 with 12-chapter contents, section 27 clarification, TTPM jurisdiction note, Quranic verse artwork, JAKIM Malay-translation references and an 18-entry bibliography.
+- [x] Generate the 35-page A4 working editorial proof v2.1 with 12-chapter contents, section 27 clarification, TTPM jurisdiction note, Quranic verse artwork, JAKIM Malay-translation references and an 18-entry bibliography.
 - [ ] Complete qualified Malaysian legal and Quran-text reviews, independent human copy-edit/proofread, rights/licence documentation and final publication QC before release.
 - [ ] Replace remaining demonstration catalogue entries with approved, publishable titles.
 
@@ -91,7 +91,7 @@ This roadmap translates the business proposal into deliverable product stages. A
 - [ ] Cover and interior file validation.
 - [ ] Publishing schedule and audit log viewer.
 
-**Current first-title gate:** ILM009 is listed for discovery but remains non-purchasable. The editable source manuscript has been received and converted to a working DOCX. Its original contents table listed 18 entries while the body contains 12 chapters; a corrected 12-chapter contents table and a 36-page A4 working editorial proof v2.0 with an 18-entry bibliography has been generated. The publisher-confirmed price is RM9.90 and author permission has been confirmed in the project conversation. Qualified Malaysian legal review, qualified Quran-text review of the Arabic artwork against an authorised mushaf and Malay translations, independent human copy-edit/proofread, written rights/licence scope, final manuscript QC, and secure paid-delivery testing remain open. JAKIM sources support the Malay meanings/translations cited; they do not independently authenticate the Arabic artwork. The source manuscript and paid e-book file are not stored in this public repository. See [ILM009 editorial review](editorial-review-ILM009.md).
+**Current first-title gate:** ILM009 is listed for discovery but remains non-purchasable. The editable source manuscript has been received and converted to a working DOCX. Its original contents table listed 18 entries while the body contains 12 chapters; a corrected 12-chapter contents table and a 35-page A4 working editorial proof v2.1 with an 18-entry bibliography has been generated. The publisher-confirmed price is RM9.90 and author permission has been confirmed in the project conversation. Qualified Malaysian legal review, qualified Quran-text review of the Arabic artwork against an authorised mushaf and Malay translations, independent human copy-edit/proofread, written rights/licence scope, final manuscript QC, and secure paid-delivery testing remain open. JAKIM sources support the Malay meanings/translations cited; they do not independently authenticate the Arabic artwork. The source manuscript and paid e-book file are not stored in this public repository. See [ILM009 editorial review](editorial-review-ILM009.md).
 
 **Acceptance:** no manuscript can become publicly purchasable without required editorial approval, rights confirmation and publication metadata.
 
@@ -142,3 +142,12 @@ Production commerce cannot safely be implemented only in browser JavaScript. Bef
 5. Operational ownership, backup and incident procedures.
 
 Do not commit provider secrets or private book files to this public repository.
+
+
+### ILM009 proof update — 10 December 2026 (v2.1)
+
+- Current working proof: 35-page A4 DOCX/PDF v2.1.
+- The near-empty page caused by a section break was removed by continuous reflow; no manuscript paragraphs were removed.
+- Catalogue page_count is 35; availability remains editorial_review and the title remains non-purchasable.
+- JAKIM references are explicitly described as support for Malay meanings/translations only; Arabic artwork still requires verification against an authorised mushaf by a qualified reviewer.
+- Legal review, independent human copy-edit, rights/licence evidence, final art permissions, private R2 upload and paid-delivery acceptance tests remain open.
