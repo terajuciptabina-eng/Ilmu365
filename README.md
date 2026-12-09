@@ -43,14 +43,15 @@ The platform is designed to grow from a publisher-owned e-book storefront into a
 - D1 schema and category seed migrations in `migrations/`.
 - Public read-only book and category endpoints.
 - Cloudflare Access JWT verification and administrator email allow-list.
-- Protected publishing console at the Worker `/admin` route.
+- Protected publishing console at `https://ilmu365.hellogomogie.com/admin`, served by the Worker route on the storefront hostname.
+- API endpoints share the same hostname under `/api/*`; the GitHub Pages storefront remains at `/`.
 - Book metadata create/update workflow with editorial states.
 - Rights confirmation and editorial approval gates before publication.
 - Audit records for administrative book changes.
 - Automated tests for validation, Worker routes, CORS and catalogue integrity.
 - GitHub Actions quality checks run before Pages deployment.
 
-**Deployment boundary:** the storefront is deployed. The Worker source is in GitHub, but the production API is not yet deployed. It still requires a real Cloudflare D1 database ID and Cloudflare Access configuration. The public catalogue therefore remains demonstration data until the API is deployed and connected.
+**Deployment boundary:** the storefront is deployed on GitHub Pages. The production API and Admin Console run on the `ilmu365-api` Worker, routed through the same hostname at `/api/*` and `/admin*`. The `ilmu365` DNS record must be proxied through Cloudflare for path-based Worker routes to execute. Admin authentication is ILMU365-owned and does not require Cloudflare Access.
 
 The catalogue now contains one real manuscript entry in editorial review at RM9.90. The remaining sample titles are demonstration content and must not be treated as real sales rankings, verified reader ratings or published books. See [ILM009 editorial review](docs/editorial-review-ILM009.md) for source checks and publication blockers.
 
@@ -121,6 +122,7 @@ The deployment workflow is `.github/workflows/pages.yml`. In GitHub repository s
 - `migrations/` — D1 schema and seed data.
 - `tests/` — automated validation, Worker and storefront data tests.
 - `.github/workflows/pages.yml` — quality gate and GitHub Pages deployment.
+- `.github/workflows/cloudflare-api.yml` — Worker deployment and same-host route smoke tests.
 
 ## Development roadmap
 

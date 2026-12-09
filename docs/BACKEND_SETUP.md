@@ -3,7 +3,7 @@
 ## Architecture
 
 - Frontend: GitHub Pages at `https://ilmu365.hellogomogie.com`.
-- API: Cloudflare Worker in `src/worker.js`.
+- API and Admin Console: Cloudflare Worker `ilmu365-api` in `src/worker.js`, routed on the same hostname (`/api/*` and `/admin*`).
 - Database: Cloudflare D1, schema tracked in `migrations/`.
 - Admin access: ILMU365-owned login, PBKDF2 password hashes, short-lived HS256 JWT and D1 session-version revocation. No Cloudflare Access dependency.
 - Private e-book content: never store paid manuscripts or e-books in this public GitHub repository. The Worker includes an administrator-JWT-protected upload route that writes to a private R2 binding when configured; customer delivery remains a later milestone.
@@ -108,7 +108,7 @@ Public book prices are integer sen (RM9.90 = 990). `price_set` distinguishes an 
 
 ## Deployment boundary
 
-The frontend custom domain is configured independently from the API. The API is not production-ready until a real D1 database ID, ILMU365 administrator authentication settings, and a deployed Worker URL have been configured and tested. Do not mark the API live based only on a successful GitHub Pages deployment.
+The storefront and Worker share `ilmu365.hellogomogie.com`. Cloudflare Worker routes handle `/admin*` and `/api/*`; all other paths continue to the GitHub Pages origin. The `ilmu365` DNS record must be **Proxied (orange cloud)** for Worker routes to run. Do not change the apex `hellogomogie.com` or GomoGie `share` records. The API is not production-ready until D1, ILMU365 admin secrets and both same-host routes have been verified.
 
 ## 6. Private manuscript storage (R2)
 
@@ -159,10 +159,10 @@ The workflow must:
 1. Run syntax and automated tests.
 2. Create/reuse D1 and a private R2 bucket without enabling public bucket access.
 3. Apply all D1 migrations remotely using the actual database UUID.
-4. Deploy the Worker.
-5. Verify `/api/health` reports `database: connected`.
-6. Verify all 30 categories and a valid public books response.
-7. Connect the storefront to the deployed Worker URL and trigger the Pages deployment.
+4. Deploy the Worker with routes for `ilmu365.hellogomogie.com/admin*` and `ilmu365.hellogomogie.com/api/*`.
+5. Verify `https://ilmu365.hellogomogie.com/api/health` reports `database: connected`.
+6. Verify all 30 categories, a valid public books response and `https://ilmu365.hellogomogie.com/admin` returns the Admin Console HTML.
+7. Keep the storefront API base on `https://ilmu365.hellogomogie.com` and deploy the Pages site.
 
 A successful API deployment does not by itself enable sales. Customer identity, payment provider credentials/webhooks, order records, verified entitlements, private PDF upload, and secure time-limited e-book delivery remain separate production acceptance gates.
 
@@ -175,3 +175,7 @@ Apply migration 0007 to the intended D1 database before deploying the updated Wo
 
 \n\n## 9. Manuscript Quality Control\n\nMigration `0008_manuscript_quality_control.sql` adds persisted QC status, report JSON and page count to each manuscript version. Uploads are checked for PDF header, terminal EOF marker, startxref, detectable page objects and file-size limit. Missing title/author metadata is recorded as a warning. JavaScript, automatic-open actions, Launch actions and embedded-file markers trigger manual review; they are not treated as proof of malware. Structural failures are marked failed. Only versions with QC status `passed` can move a book to approved or published. Existing versions are marked `not_checked` and must be uploaded/assessed again before a new approval or publication transition. Automated checks are not a full PDF parser, malware scan, content review or rights verification.\n
 \n\n## 10. Editorial Approval & Publishing Readiness\n\nThe protected `GET /api/admin/readiness` endpoint powers the Publishing Readiness dashboard. It reports five independent gates per book: rights confirmation, at least one verified editorial source, an active manuscript version with QC status `passed`, editorial approval, and an explicitly set price (including an explicit free price of RM0). The Worker enforces verified-source, QC and price gates on new transitions to Approved or Published; existing rights/editorial transition checks remain in force. Dashboard readiness is operational guidance and does not replace legal review or editorial judgment.\n
+
+## 11. Single-host routing (ILMU365)
+
+The public storefront remains served by GitHub Pages at `/`. Cloudflare Worker routes on the same hostname forward `/admin*` and `/api/*` to `ilmu365-api`; this avoids separate `admin.ilmu365` and `api.ilmu365` TLS hostnames. In Cloudflare DNS, the existing `ilmu365.hellogomogie.com` CNAME to GitHub Pages must be **Proxied (orange cloud)** so Cloudflare can apply path-based Worker routes. Verify the GitHub Pages site still loads at `/` after enabling proxy. Keep the root `hellogomogie.com` and GomoGie `share.hellogomogie.com` DNS records unchanged. The previous Advanced Certificate custom hostnames are no longer required for the ILMU365 Admin/API paths; remove those old Worker custom domains only after the new same-host routes pass production smoke tests. Do not remove root-domain CAA records as part of this routing change.

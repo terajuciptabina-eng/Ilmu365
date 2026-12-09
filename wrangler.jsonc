@@ -6,16 +6,16 @@
   "workers_dev": true,
   "routes": [
     {
-      "pattern": "admin.ilmu365.hellogomogie.com",
-      "custom_domain": true
+      "pattern": "ilmu365.hellogomogie.com/admin*",
+      "zone_name": "hellogomogie.com"
     },
     {
-      "pattern": "api.ilmu365.hellogomogie.com",
-      "custom_domain": true
+      "pattern": "ilmu365.hellogomogie.com/api/*",
+      "zone_name": "hellogomogie.com"
     }
   ],
   "vars": {
-    "ALLOWED_ORIGINS": "https://ilmu365.hellogomogie.com,https://admin.ilmu365.hellogomogie.com,https://api.ilmu365.hellogomogie.com,https://terajuciptabina-eng.github.io,http://localhost:4173,http://127.0.0.1:4173",
+    "ALLOWED_ORIGINS": "https://ilmu365.hellogomogie.com,https://terajuciptabina-eng.github.io,http://localhost:4173,http://127.0.0.1:4173",
     "TOYYIBPAY_MODE": "sandbox"
   },
   "d1_databases": [
