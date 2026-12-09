@@ -1,4 +1,5 @@
 import { authenticateAdmin, adminAuthRoute } from "./auth.js";
+import { authenticateCustomer, customerAuthRoute } from "./customer-auth.js";
 import { paymentRoute } from "./payments.js";
 import { validateEditorialSource } from "./editorial-sources.js";
 import { adminHtml } from "./admin.js";
@@ -133,6 +134,24 @@ async function adminAudit(url, env) {
   return json({ entries: result.results, pagination: { total: count.total, limit, offset } });
 }
 
+
+
+async function customerLibrary(customer, env) {
+  const result = await env.DB.prepare("SELECT DISTINCT b.id, b.slug, b.title, b.author, b.description, b.cover_path, b.currency, b.price_minor, e.created_at AS purchased_at, o.id AS order_id FROM commerce_entitlements e JOIN commerce_orders o ON o.id = e.order_id AND o.status = 'paid' JOIN books b ON b.id = e.book_id WHERE e.customer_id = ? AND o.customer_id = ? ORDER BY e.created_at DESC")
+    .bind(customer.id, customer.id).all();
+  return json({ books: result.results });
+}
+async function customerPdf(bookId, customer, env) {
+  if (!env.EBOOKS_BUCKET) return json({ error: "Storan e-buku belum tersedia." }, 503);
+  const entitlement = await env.DB.prepare("SELECT b.private_ebook_key, b.title FROM commerce_entitlements e JOIN commerce_orders o ON o.id=e.order_id AND o.status='paid' JOIN books b ON b.id=e.book_id WHERE e.customer_id=? AND o.customer_id=? AND b.id=? LIMIT 1")
+    .bind(customer.id, customer.id, bookId).first();
+  if (!entitlement) return json({ error: "Akses buku tidak tersedia untuk akaun ini." }, 404);
+  if (!entitlement.private_ebook_key) return json({ error: "Fail buku belum tersedia." }, 404);
+  const object = await env.EBOOKS_BUCKET.get(entitlement.private_ebook_key);
+  if (!object) return json({ error: "Fail buku tidak ditemui." }, 404);
+  const safeName = String(entitlement.title || "ILMU365").normalize("NFKD").replace(/[^a-zA-Z0-9 -]/g, "").trim().replace(/\s+/g, "-").slice(0, 80) || "ILMU365";
+  return new Response(object.body, { status: 200, headers: { "content-type": "application/pdf", "content-disposition": 'inline; filename="' + safeName + '.pdf"', "cache-control": "private, no-store, max-age=0", "pragma": "no-cache", "x-content-type-options": "nosniff" } });
+}
 
 async function adminReadiness(env) {
   const booksResult = await env.DB.prepare("SELECT id, title, author, status, price_set, rights_confirmed, editorial_approved, updated_at FROM books ORDER BY updated_at DESC LIMIT 200").all();
@@ -311,6 +330,20 @@ export default {
         return new Response(adminHtml, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...headers } });
       }
       if (path.startsWith("/api/admin/auth/")) { const result = await adminAuthRoute(request, url, env); if (result) return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } }); }
+      if (path.startsWith("/api/customer/auth/")) { const result = await customerAuthRoute(request, url, env); if (result) return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } }); }
+      if (path.startsWith("/api/customer/")) {
+        const customer = await authenticateCustomer(request, env);
+        if (!customer) return json({ error: "Log masuk pelanggan diperlukan." }, 401, headers);
+        if (path === "/api/customer/library" && request.method === "GET") {
+          const result = await customerLibrary(customer, env);
+          return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+        }
+        const pdfMatch = path.match(/^\/api\/customer\/books\/([a-z0-9-]{1,80})\/pdf$/i);
+        if (pdfMatch && request.method === "GET") {
+          const result = await customerPdf(pdfMatch[1], customer, env);
+          return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+        }
+      }
       if (path.startsWith("/api/payments/")) { const result = await paymentRoute(request, url, env); if (result) return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } }); }
       if (path === "/api/health" && request.method === "GET") {
         const db = await env.DB.prepare("SELECT 1 AS ok").first();

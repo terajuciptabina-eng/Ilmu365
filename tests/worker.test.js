@@ -100,12 +100,22 @@ test("admin API remains blocked without its own bearer session", async () => {
   const response = await worker.fetch(new Request(api("/api/admin/books")), env);
   assert.equal(response.status, 401);
 });
-test("ToyyibPay checkout fails closed until gateway credentials are configured", async () => {
+test("ToyyibPay checkout requires a customer session before gateway access", async () => {
   const response = await worker.fetch(new Request(api("/api/payments/create"), {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ name: "Test Buyer", email: "buyer@example.com", phone: "0123456789", book_ids: ["ILM009"] })
   }), env);
-  assert.equal(response.status, 503);
+  assert.equal(response.status, 401);
+});
+
+test("customer library rejects unauthenticated access", async () => {
+  const response = await worker.fetch(new Request(api("/api/customer/library")), env);
+  assert.equal(response.status, 401);
+});
+
+test("customer account routes are mounted and do not expose customer data publicly", async () => {
+  const response = await worker.fetch(new Request(api("/api/customer/auth/me")), env);
+  assert.equal(response.status, 401);
 });
 
 test("owner bootstrap accepts passwords from 9 characters and rejects shorter passwords", () => {

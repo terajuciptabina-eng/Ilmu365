@@ -29,6 +29,7 @@ jobs:
           node --check app.js
           node --check src/worker.js
           node --check src/auth.js
+          node --check src/customer-auth.js
           node --check src/payments.js
           node --check scripts/bootstrap-cloudflare.mjs
           npm test
