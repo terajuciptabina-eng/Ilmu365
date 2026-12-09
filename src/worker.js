@@ -338,7 +338,7 @@ export default {
           const result = await customerLibrary(customer, env);
           return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
         }
-        const pdfMatch = path.match(/^\/api\/customer\/books\/([a-f0-9-]{1,80})\/pdf$/i);
+        const pdfMatch = path.match(/^\/api\/customer\/books\/([a-z0-9-]{1,80})\/pdf$/i);
         if (pdfMatch && request.method === "GET") {
           const result = await customerPdf(pdfMatch[1], customer, env);
           return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
