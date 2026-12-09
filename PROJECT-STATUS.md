@@ -11,6 +11,13 @@
 - [x] Custom domain `ilmu365.hellogomogie.com` configured
 - [x] GitHub Pages DNS check successful and Enforce HTTPS enabled
 - [x] Latest custom-domain deployment completed successfully
+- [x] First real manuscript added to storefront catalogue as editorial review (ILM009)
+- [x] Designed cover asset added and rendered in catalogue/detail view
+- [x] Metadata corrected against supplied 34-page PDF (title, author, founder, series and subtitle)
+- [x] Unapproved title blocked from free filter, price display and cart actions
+- [x] Editorial/source audit recorded; TOC/body chapter-count mismatch identified
+- [ ] Reconcile contents page (18 listed chapters) with 12 chapters present in manuscript body
+- [ ] Complete citations and current legal-reference review before publication
 
 ## Milestone 02: Publishing backend foundation
 
@@ -29,7 +36,7 @@
 - [ ] Deploy Worker and verify live health/catalogue/admin protection
 - [ ] Connect the deployed API to the public storefront
 
-**Important:** backend source is merged, but the Worker is not production-deployed. The frontend currently uses demonstration catalogue data.
+**Important:** backend source is merged, but the Worker is not production-deployed. The storefront catalogue contains ILM009 as a real manuscript entry in editorial review; other entries remain demonstration data. The Worker is not production-deployed and the storefront currently uses the static JSON catalogue.
 
 ## Milestone 03: Customer commerce and digital library
 
