@@ -19,38 +19,69 @@ function database() {
 }
 const env = {
   DB: database(),
-  ALLOWED_ORIGINS: "https://ilmu365.example",
+  ALLOWED_ORIGINS: "https://ilmu365.hellogomogie.com,https://ilmu365.example",
   ACCESS_TEAM_DOMAIN: "example.cloudflareaccess.com",
   ACCESS_AUD: "test-audience",
   ADMIN_EMAILS: "admin@example.com"
 };
+const api = path => "https://api.example.com" + path;
 
 test("health endpoint confirms D1 connectivity", async () => {
-  const response = await worker.fetch(new Request("https://api.example.com/api/health"), env);
+  const response = await worker.fetch(new Request(api("/api/health")), env);
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { status: "ok", database: "connected" });
 });
 
 test("public categories endpoint returns a structured collection", async () => {
-  const response = await worker.fetch(new Request("https://api.example.com/api/categories"), env);
+  const response = await worker.fetch(new Request(api("/api/categories")), env);
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { categories: [] });
 });
 
 test("public catalogue endpoint returns pagination metadata", async () => {
-  const response = await worker.fetch(new Request("https://api.example.com/api/books?limit=10"), env);
+  const response = await worker.fetch(new Request(api("/api/books?limit=10&offset=5")), env);
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.deepEqual(body.books, []);
-  assert.deepEqual(body.pagination, { total: 0, limit: 10, offset: 0 });
+  assert.deepEqual(body.pagination, { total: 0, limit: 10, offset: 5 });
+});
+
+test("custom ILMU 365 storefront origin is allowed by CORS", async () => {
+  const response = await worker.fetch(new Request(api("/api/health"), {
+    headers: { Origin: "https://ilmu365.hellogomogie.com" }
+  }), env);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("access-control-allow-origin"), "https://ilmu365.hellogomogie.com");
+  assert.equal(response.headers.get("vary"), "Origin");
 });
 
 test("unconfigured origins are rejected", async () => {
-  const response = await worker.fetch(new Request("https://api.example.com/api/health", { headers: { Origin: "https://attacker.example" } }), env);
+  const response = await worker.fetch(new Request(api("/api/health"), {
+    headers: { Origin: "https://attacker.example" }
+  }), env);
   assert.equal(response.status, 403);
 });
 
+test("custom-domain CORS preflight is accepted", async () => {
+  const response = await worker.fetch(new Request(api("/api/books"), {
+    method: "OPTIONS",
+    headers: {
+      Origin: "https://ilmu365.hellogomogie.com",
+      "Access-Control-Request-Method": "GET"
+    }
+  }), env);
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get("access-control-allow-origin"), "https://ilmu365.hellogomie.com");
+  assert.match(response.headers.get("access-control-allow-methods"), /GET/);
+});
+
 test("admin API rejects requests without a Cloudflare Access assertion", async () => {
-  const response = await worker.fetch(new Request("https://api.example.com/api/admin/books"), env);
+  const response = await worker.fetch(new Request(api("/api/admin/books")), env);
   assert.equal(response.status, 401);
+});
+
+test("unknown routes return a structured 404", async () => {
+  const response = await worker.fetch(new Request(api("/api/not-real")), env);
+  assert.equal(response.status, 404);
+  assert.equal((await response.json()).error, "Endpoint tidak ditemui.");
 });
