@@ -315,6 +315,7 @@ export default {
       if (path.startsWith("/api/admin/")) {
         const identity = await authenticateAdmin(request, env);
         if (!identity) return json({ error: "Pengesahan pentadbir diperlukan." }, 401, headers);
+        if (identity.role !== "super_admin") return json({ error: "Peranan ini belum diberi kebenaran untuk operasi pentadbiran." }, 403, headers);
         if (path === "/api/admin/readiness" && request.method === "GET") {
           const result = await adminReadiness(env);
           return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
