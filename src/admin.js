@@ -96,6 +96,7 @@ if(book.status==="draft")actions+='<button class="mini primary" data-transition=
 if(book.status==="review")actions+='<button class="mini primary" data-transition="'+escapeHtml(book.id)+'" data-next="approved">Luluskan</button>';
 if(book.status==="approved")actions+='<button class="mini primary" data-transition="'+escapeHtml(book.id)+'" data-next="published">Terbitkan</button>';
 if(book.status==="published")actions+='<button class="mini" data-transition="'+escapeHtml(book.id)+'" data-next="archived">Arkibkan</button>';
+actions+='<button class="mini" data-god-mode="'+escapeHtml(book.id)+'">God Mode</button>';
 return '<tr><td><div class="book-cell"><b>'+escapeHtml(book.title)+'</b><small>'+escapeHtml(book.author)+'</small></div></td><td><span class="category">'+escapeHtml(book.category)+'</span></td><td><span class="price">'+(Number(book.price_set)===1?money(book.price_minor):'Belum ditetapkan')+'</span></td><td><span class="status '+escapeHtml(book.status)+'">'+escapeHtml(statusNames[book.status]||book.status)+'</span></td><td>'+new Date(book.updated_at).toLocaleDateString("ms-MY")+'</td><td><div class="row-actions">'+actions+'</div></td></tr>';
 }).join("");
 $("#empty").hidden=books.length>0;
@@ -103,6 +104,7 @@ $("#book-rows").parentElement.querySelector("thead").hidden=books.length===0;
 $$("[data-edit]").forEach(button=>button.addEventListener("click",()=>openEditor(button.dataset.edit)));
 $$("[data-sources]").forEach(button=>button.addEventListener("click",()=>openSources(button.dataset.sources)));
 $$("[data-transition]").forEach(button=>button.addEventListener("click",()=>transition(button.dataset.transition,button.dataset.next)));
+$$("[data-god-mode]").forEach(button=>button.addEventListener("click",()=>godModeTransition(button.dataset.godMode)));
 }
 
 let auditOffset=0,auditTotal=0;
@@ -207,6 +209,15 @@ if(payload.price_minor!==null&&(!Number.isSafeInteger(payload.price_minor)||payl
 if(state.editing)await api("/api/admin/books/"+state.editing,{method:"PUT",body:JSON.stringify(payload)});
 else await api("/api/admin/books",{method:"POST",body:JSON.stringify(payload)});
 closeEditor();await load();toast("Rekod buku berjaya disimpan.");
+}
+async function godModeTransition(id){
+const book=state.books.find(item=>item.id===id);if(!book)return;
+const next=window.prompt("God Mode: masukkan status sasaran (approved atau published).","approved");if(!next)return;
+if(!["approved","published"].includes(next.trim())){toast("Status God Mode hanya approved atau published.");return}
+const reason=window.prompt("Wajib: nyatakan sebab override (minimum 10 aksara).");if(reason===null)return;
+if(reason.trim().length<10||reason.trim().length>1000){toast("Sebab override mesti antara 10 hingga 1000 aksara.");return}
+if(!window.confirm("Sahkan GOD MODE untuk "+book.title+"? Tindakan ini memintas readiness gates dan direkodkan dalam audit log."))return;
+try{await api("/api/admin/books/"+id,{method:"PUT",body:JSON.stringify({status:next.trim(),god_mode_override:true,override_reason:reason.trim()})});await load();toast("God Mode berjaya: "+statusNames[next.trim()])}catch(error){toast(error.message)}
 }
 async function transition(id,next){
 const book=state.books.find(item=>item.id===id);if(!book)return;
