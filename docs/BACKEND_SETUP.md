@@ -5,10 +5,10 @@
 - Frontend: GitHub Pages at `https://ilmu365.hellogomogie.com`.
 - API: Cloudflare Worker in `src/worker.js`.
 - Database: Cloudflare D1, schema tracked in `migrations/`.
-- Admin access: ILMU365-owned login, PBKDF2 password hashes, short-lived HS256 JWT and D1 session-version revocation. No ILMU365 administrator authentication dependency.
+- Admin access: ILMU365-owned login, PBKDF2 password hashes, short-lived HS256 JWT and D1 session-version revocation. No Cloudflare Access dependency.
 - Private e-book content: never store paid manuscripts or e-books in this public GitHub repository. The Worker includes an Access-protected upload route that writes to a private R2 binding when configured; customer delivery remains a later milestone.
 
-The Worker exposes public read-only catalogue endpoints and protected administrative book-management endpoints. This is a backend foundation; it does not yet implement customer accounts, checkout, payment processing, or paid-file delivery.
+The Worker exposes public catalogue endpoints, protected publishing administration, ToyyibPay checkout and server-side payment verification. Customer accounts, customer library and secure e-book download delivery remain a separate milestone.
 
 ## 1. Create D1 database
 
@@ -34,12 +34,12 @@ npm run db:remote
 
 ## 2. Configure administrator authentication
 
-ILMU365 admin access follows the GomoGie Worker pattern and does not depend on ILMU365 administrator authentication. Configure Worker Secrets (never repository variables or source files):
+ILMU365 admin access follows the GomoGie Worker pattern and does not depend on Cloudflare Access. Configure Worker Secrets (never repository variables or source files):
 
-- \`JWT_SECRET\` — random secret, minimum 32 characters, dedicated to ILMU365.
-- \`ILMU365_ADMIN_BOOTSTRAP_SECRET\` — one-time owner bootstrap secret. Use it once at \`/admin\`; bootstrap closes permanently after the first super admin is created.
-- \`TOYYIBPAY_SECRET_KEY\` and \`TOYYIBPAY_CATEGORY_CODE\` — same ToyyibPay account credentials used by TerajuWorks, stored separately in this Worker.
-- \`TOYYIBPAY_MODE\` — Worker variable \`live\` (default) or \`sandbox\`.
+- `JWT_SECRET` — random secret, minimum 32 characters, dedicated to ILMU365.
+- `ILMU365_ADMIN_BOOTSTRAP_SECRET` — one-time owner bootstrap secret. Use it once at `/admin`; bootstrap closes permanently after the first super admin is created.
+- `TOYYIBPAY_SECRET_KEY` and `TOYYIBPAY_CATEGORY_CODE` — same ToyyibPay account credentials used by TerajuWorks, stored separately in this Worker.
+- `TOYYIBPAY_MODE` — Worker variable `live` (default) or `sandbox`.
 
 Admin passwords are PBKDF2-SHA256 hashed. Tokens expire after eight hours and are checked against the active D1 admin record and session version on every protected request. Logout revokes the current token. Do not share the bootstrap key or paste gateway credentials into chat.
 
@@ -83,7 +83,7 @@ A book can only be published when both rights confirmation and editorial approva
 Before deployment:
 
 1. Replace the D1 placeholder with the actual database ID.
-2. Configure the Access application, allow-list and allowed origins.
+2. Configure the required GitHub repository secrets and allowed origins.
 3. Apply remote D1 migrations after verifying the account and database.
 4. Deploy using `npm run deploy:api`.
 5. Test health, public catalogue and blocked unauthenticated admin requests.
@@ -95,13 +95,16 @@ Public book prices are integer sen (RM9.90 = 990). `price_set` distinguishes an 
 
 ## Security boundaries
 
-- Admin routes require a verified ILMU365 administrator authentication JWT and allow-listed email.
+- Admin routes require a valid ILMU365 JWT and an active D1 admin account.
+- Login is throttled after eight failed attempts per IP/email combination in a rolling 15-minute window.
 - Public routes return published records only.
 - SQL statements use bound parameters.
 - Request bodies are size-limited and validated.
 - Unknown book fields are rejected.
 - Paid book assets are not exposed by this API.
-- Payment and customer entitlement must be implemented server-side in a later milestone.
+- Checkout totals are calculated from published D1 book prices; browser-supplied prices are ignored.
+- ToyyibPay callback and return routes re-query ToyyibPay transactions before marking an order paid.
+- Payment entitlements are created only after server-side transaction verification; customer library and private download delivery are not yet exposed.
 
 ## Deployment boundary
 
@@ -110,7 +113,7 @@ The frontend custom domain is configured independently from the API. The API is 
 ## 6. Private manuscript storage (R2)
 
 The protected admin console can upload a PDF to `PUT /api/admin/books/:uuid/ebook`. The route:
-- requires a valid ILMU365 administrator authentication JWT and administrator allow-list membership;
+- requires a valid ILMU365 administrator JWT and active D1 admin record;
 - accepts PDF only, checks the `%PDF-` signature and enforces a 25 MB limit;
 - writes to the `EBOOKS_BUCKET` R2 binding with private/no-store metadata;
 - records only the private object key and upload timestamp in D1;
@@ -118,7 +121,7 @@ The protected admin console can upload a PDF to `PUT /api/admin/books/:uuid/eboo
 
 Before using this feature, create a **private** R2 bucket named `ilmu365-private-books` in the intended Cloudflare account and add an R2 binding named `EBOOKS_BUCKET` to the Worker configuration. Do not enable public bucket access or a public custom domain. Apply migrations through `npm run db:remote` only after checking the D1 database ID.
 
-This is private manuscript storage, not paid delivery. No customer download endpoint is enabled until customer identity, verified payment, entitlement checks and expiring delivery authorization are implemented and tested.
+This remains private manuscript storage. Paid entitlements are recorded after verification, but customer account sign-in, library UI and expiring private download delivery are not yet enabled.
 
 
 ## 7. Automated production bootstrap and deployment
@@ -135,6 +138,12 @@ Configure these GitHub repository variables:
 - `ACCESS_TEAM_DOMAIN` — e.g. the ILMU365 administrator authentication team domain, without protocol.
 - `ACCESS_AUD` — audience tag from the ILMU365 administrator authentication application.
 - `ADMIN_EMAILS` — comma-separated exact administrator email addresses.
+
+Also configure these GitHub repository secrets before deployment:
+
+- \`ILMU365_JWT_SECRET\` — unique random secret (at least 32 characters).
+- \`ILMU365_ADMIN_BOOTSTRAP_SECRET\` — strong one-time secret used to create the first super admin at \`/admin\`.
+- \`TOYYIBPAY_SECRET_KEY\` and \`TOYYIBPAY_CATEGORY_CODE\` — use the existing TerajuWorks ToyyibPay account credentials. Store the same values as separate ILmu365 secrets; do not copy them into source files or repository variables.
 
 The two Cloudflare secrets are required. The three Access variables are optional as a group during initial public API deployment; if left empty, public catalogue endpoints work but all admin endpoints return 503 until Access is configured. Never put API tokens or other secrets in repository variables or source files.
 
