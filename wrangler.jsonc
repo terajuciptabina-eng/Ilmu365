@@ -5,7 +5,7 @@
   "compatibility_date": "2026-12-09",
   "workers_dev": true,
   "vars": {
-    "ALLOWED_ORIGINS": "https://terajuciptabina-eng.github.io,http://localhost:4173,http://127.0.0.1:4173",
+    "ALLOWED_ORIGINS": "https://ilmu365.hellogomogie.com,https://terajuciptabina-eng.github.io,http://localhost:4173,http://127.0.0.1:4173",
     "ACCESS_TEAM_DOMAIN": "",
     "ACCESS_AUD": "",
     "ADMIN_EMAILS": ""
