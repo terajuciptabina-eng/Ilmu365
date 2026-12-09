@@ -54,7 +54,7 @@ function makeHarness({ transaction, initialStatus = "pending" } = {}) {
       body: JSON.stringify({ order_id: "order-123", bill_code: "bill-123" })
     }), new URL("https://ilmu365.example/api/payments/verify"), env);
   }
-  return { order, callback, verify, counts: () => ({ batchCalls, gatewayCalls }), restore: () => { globalThis.fetch = originalFetch; } };
+  return { order, DB, env, callback, verify, counts: () => ({ batchCalls, gatewayCalls }), restore: () => { globalThis.fetch = originalFetch; } };
 }
 
 test("forged successful-looking callback cannot grant entitlement without ToyyibPay transaction", async () => {
