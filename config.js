@@ -1,3 +1,2 @@
-// Set apiBase to the deployed ILMU 365 Worker URL after backend setup.
-// Leave empty to use the static demonstration catalogue.
-window.ILMU365_CONFIG = Object.freeze({ apiBase: "" });
+// Production API endpoint set by the Cloudflare deployment workflow.
+window.ILMU365_CONFIG = Object.freeze({ apiBase: "https://ilmu365-api.terajuciptabina.workers.dev" });
