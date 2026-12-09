@@ -2,7 +2,7 @@
 
 ## Architecture
 
-- Frontend: GitHub Pages static storefront.
+- Frontend: GitHub Pages at `https://ilmu365.hellogomogie.com`.
 - API: Cloudflare Worker in `src/worker.js`.
 - Database: Cloudflare D1, schema tracked in `migrations/`.
 - Admin access: Cloudflare Access JWT verification plus an explicit email allow-list.
@@ -44,7 +44,14 @@ The Worker validates the Access JWT signature, issuer, audience, expiry and emai
 
 ## 3. Configure frontend origins
 
-Set `ALLOWED_ORIGINS` to exact production GitHub Pages origin and local development origins. Add a custom domain only after it is configured. Wildcard CORS is not used.
+The committed Worker configuration already allows the production storefront origin:
+
+- `https://ilmu365.hellogomogie.com`
+- `https://terajuciptabina-eng.github.io`
+- `http://localhost:4173`
+- `http://127.0.0.1:4173`
+
+Keep this list exact. Do not use wildcard CORS. If the storefront domain changes, update `ALLOWED_ORIGINS` deliberately.
 
 ## 4. Run and test
 
@@ -91,3 +98,7 @@ Public book prices are integer sen (RM9.90 = 990). Browser values are never trus
 - Unknown book fields are rejected.
 - Paid book assets are not exposed by this API.
 - Payment and customer entitlement must be implemented server-side in a later milestone.
+
+## Deployment boundary
+
+The frontend custom domain is configured independently from the API. The API is not production-ready until a real D1 database ID, Cloudflare Access settings, and a deployed Worker URL have been configured and tested. Do not mark the API live based only on a successful GitHub Pages deployment.
