@@ -14,7 +14,7 @@ if (accessValues.some(Boolean) && !accessValues.every(Boolean)) {
   throw new Error("Configure all three Access variables together, or leave all three empty until the Access application is ready.");
 }
 if (!/^[a-f0-9]{32}$/i.test(accountId)) throw new Error("CLOUDFLARE_ACCOUNT_ID must be a 32-character Cloudflare account ID.");
-if (!adminEmails.split(",").some((email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))) {
+if (adminEmails && !adminEmails.split(",").some((email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))) {
   throw new Error("ADMIN_EMAILS must contain at least one valid administrator email.");
 }
 
@@ -61,9 +61,9 @@ config.r2_buckets = (config.r2_buckets || []).filter((binding) => binding.bindin
 config.r2_buckets.push({ binding: "EBOOKS_BUCKET", bucket_name: "ilmu365-private-books" });
 config.vars = {
   ...(config.vars || {}),
-  ACCESS_TEAM_DOMAIN: accessTeam.replace(/^https?:\/\//, "").replace(/\/$/, ""),
-  ACCESS_AUD: accessAud,
-  ADMIN_EMAILS: adminEmails
+  ACCESS_TEAM_DOMAIN: accessTeam ? accessTeam.replace(/^https?:\/\//, "").replace(/\/$/, "") : "",
+  ACCESS_AUD: accessAud || "",
+  ADMIN_EMAILS: adminEmails || ""
 };
 await (await import("node:fs/promises")).writeFile("wrangler.jsonc", JSON.stringify(config, null, 2) + "\n");
 console.log("Prepared Worker configuration with D1, private R2 binding and Cloudflare Access verification settings.");
