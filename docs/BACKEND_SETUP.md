@@ -185,3 +185,34 @@ Apply migration 0007 to the intended D1 database before deploying the updated Wo
 ## 11. Single-host routing (ILMU365)
 
 The public storefront remains served by GitHub Pages at `/`. Cloudflare Worker routes on the same hostname forward `/admin*` and `/api/*` to `ilmu365-api`; this avoids separate `admin.ilmu365` and `api.ilmu365` TLS hostnames. In Cloudflare DNS, the existing `ilmu365.hellogomogie.com` CNAME to GitHub Pages must be **Proxied (orange cloud)** so Cloudflare can apply path-based Worker routes. Verify the GitHub Pages site still loads at `/` after enabling proxy. Keep the root `hellogomogie.com` and GomoGie `share.hellogomogie.com` DNS records unchanged. The previous Advanced Certificate custom hostnames are no longer required for the ILMU365 Admin/API paths; remove those old Worker custom domains only after the new same-host routes pass production smoke tests. Do not remove root-domain CAA records as part of this routing change.
+
+## 12. Customer email verification and password recovery
+
+The Worker includes an optional Resend-compatible transactional email adapter. It does not create a paid service, domain, or account automatically. Email delivery remains disabled until the owner configures a verified sender and enables the feature.
+
+Configure the following directly in the intended Cloudflare account:
+
+1. Verify a sending domain and sender address with Resend (or an API-compatible service only after adapting the provider endpoint and request contract).
+2. Add the provider API key as a Worker secret; never put it in GitHub, repository variables, frontend configuration, or source code:
+
+```bash
+npx wrangler secret put RESEND_API_KEY
+```
+
+3. Set `CUSTOMER_EMAIL_FROM` to the verified sender address in `wrangler.jsonc` (or the Worker variables in Cloudflare).
+4. Change `CUSTOMER_EMAIL_VERIFICATION` to `"true"` only after the API key and sender are configured, then deploy the Worker.
+
+The adapter calls the Resend email API from the Worker. No provider credential is exposed to the browser. The API key is not synchronized by the GitHub Actions deployment workflow; a secret configured directly in Cloudflare remains separate from repository secrets.
+
+### Account security behaviour
+
+- With verification disabled (the default), existing registration and login behaviour is preserved.
+- With verification enabled, new registrations receive a one-time verification link; no customer session is issued until the address is verified.
+- Existing accounts without an `email_verified_at` value must verify before login. A successful password check prompts a verification email; the resend form is also available.
+- Verification links expire after 24 hours. Password-reset links expire after one hour. Both are random, single-use tokens; only SHA-256 token digests are stored in D1.
+- Password reset updates the salted PBKDF2 password hash and increments `session_version`, revoking existing sessions.
+- Forgot-password responses do not reveal whether an email address is registered. Verification/resend responses likewise avoid account enumeration.
+- Token issuance is limited to three emails per account and purpose per rolling hour. Provider failures do not expose credentials or token values in logs.
+- Email verification and password recovery do not prove the legal identity of a customer; they verify control of the mailbox.
+
+The migration `0011_customer_email_security.sql` adds the email verification timestamp and one-time token table. Until the owner supplies a provider key and verified sender, these flows must not be advertised as active in production.

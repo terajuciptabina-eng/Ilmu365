@@ -26,6 +26,7 @@ ILMU 365 is a Malaysian digital publishing platform focused on discovering, publ
 
 ### Customer accounts, payments and My Library
 - Customer registration, login and logout.
+- Optional Resend-based email ownership verification and password recovery, enabled only after the owner configures a verified sender and Worker secret.
 - Salted PBKDF2 password hashing, minimum 9-character passwords, signed seven-day sessions and login-attempt throttling.
 - Checkout requires a signed-in customer and associates each new order with that customer ID.
 - ToyyibPay payment settlement is verified server-side before an order is marked paid and entitlements are issued.
@@ -37,7 +38,7 @@ ILMU 365 is a Malaysian digital publishing platform focused on discovering, publ
 
 ## Not yet production-ready
 
-- Email ownership verification and password recovery (no transactional email provider configured).
+- Email ownership verification and password recovery are implemented but remain disabled until a transactional email provider key and verified sender are configured in Cloudflare.
 - Transactional purchase receipts and account notifications.
 - Refund processing and payment reconciliation.
 - Bookmarks and reading progress.

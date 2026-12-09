@@ -38,7 +38,8 @@ Last verified: 10 December 2026
 - [x] My Library lists only books owned by the signed-in customer
 - [x] PDF delivery requires an active customer session and paid order entitlement
 - [x] PDF served from private R2 with private/no-store response headers
-- [ ] Email ownership verification and password recovery
+- [x] Email ownership verification and password recovery flows (Resend adapter, single-use hashed tokens, expiry, rate limits, session revocation)
+- [ ] Configure Resend API key and verified sender in Cloudflare; enable CUSTOMER_EMAIL_VERIFICATION only after configuration
 - [ ] Transactional email receipts and account notifications
 - [ ] Refunds and payment reconciliation operations
 - [x] In-browser PDF reader and authenticated PDF download from My Library
@@ -48,7 +49,7 @@ Last verified: 10 December 2026
 
 **Production boundary:** Customer account, checkout, entitlement and private PDF routes are deployed. GitHub Actions confirmed Worker deployment, D1 migration, Worker route smoke checks and GitHub Pages deployment. Automated tests passed. A real paid transaction and customer PDF download have not yet been executed; do not claim that the live purchase journey has been proven until that controlled test succeeds.
 
-**Identity boundary:** Registration currently does not verify email ownership. Password recovery is not enabled because no transactional email provider/configuration is present. Existing historic email-only entitlements are preserved but are not automatically assigned to new customer accounts.
+**Identity boundary:** Email verification and password recovery code is implemented. Production sending remains disabled until the owner configures a transactional email provider API key and verified sender in Cloudflare and explicitly enables CUSTOMER_EMAIL_VERIFICATION. Existing historic email-only entitlements are preserved but are not automatically assigned to new customer accounts.
 
 ## Milestone 04: Publishing operations expansion
 
