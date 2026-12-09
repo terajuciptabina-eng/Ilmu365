@@ -158,10 +158,8 @@ function setup(){
   $('#overlay').addEventListener('click',closeCart);
   $('.search-open').addEventListener('click',openSearch);
   $('.account-open').addEventListener('click',()=>{ $('#account-dialog').showModal();renderCustomerAccount(); });
-/* account mode controls are bound with the authentication forms */
   $('#reader-close').addEventListener('click',()=>$('#reader-dialog').close());
   $('#reader-dialog').addEventListener('close',releaseReaderUrl);
-/* account mode controls are bound with the authentication forms */
 $('#account-show-login').addEventListener('click',()=>showAccountMode('login'));$('#account-show-register').addEventListener('click',()=>showAccountMode('register'));$('#customer-forgot-open').addEventListener('click',()=>showAccountMode('forgot'));$$('[data-account-back]').forEach(button=>button.addEventListener('click',()=>showAccountMode('login')));$('#customer-login-form').addEventListener('submit',async event=>{event.preventDefault();const form=new FormData(event.currentTarget);const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;showAccountError('');try{const response=await fetch(apiBase()+'/api/customer/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:form.get('email'),password:form.get('password')})});const data=await response.json();if(!response.ok){if(data.verification_required){$('#customer-verification-form [name="email"]').value=form.get('email');showAccountMode('verify');showAccountError(data.error);return;}throw new Error(data.error||'Log masuk gagal.');}setCustomerToken(data.token);await renderCustomerAccount();}catch(error){showAccountError(error.message)}finally{button.disabled=false;}});
 $('#customer-register-form').addEventListener('submit',async event=>{event.preventDefault();const form=new FormData(event.currentTarget);const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;showAccountError('');try{const response=await fetch(apiBase()+'/api/customer/auth/register',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:form.get('name'),email:form.get('email'),password:form.get('password')})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Pendaftaran gagal.');if(data.verification_required){$('#customer-verification-form [name="email"]').value=form.get('email');showAccountMode('verify');showAccountError(data.message||'Akaun diwujudkan. Sila sahkan e-mel anda.');return;}setCustomerToken(data.token);await renderCustomerAccount();}catch(error){showAccountError(error.message)}finally{button.disabled=false;}});
 $('#customer-verification-form').addEventListener('submit',async event=>{event.preventDefault();const form=new FormData(event.currentTarget);const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;try{const response=await fetch(apiBase()+'/api/customer/auth/resend-verification',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:form.get('email')})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Permintaan gagal.');showAccountError(data.message||'Jika akaun memerlukan pengesahan, pautan akan dihantar.');}catch(error){showAccountError(error.message)}finally{button.disabled=false;}});
@@ -219,11 +217,26 @@ async function loadCatalogue(){
   return {books,categories};
 }
 async function init(){
+  const params=new URLSearchParams(location.search);
+  const verificationToken=params.get('verify_email');
+  pendingPasswordResetToken=params.get('reset_password')||'';
+  const hasAccountAction=Boolean(verificationToken||pendingPasswordResetToken);
+  setup();
+  if(hasAccountAction){
+    $('#account-dialog').showModal();
+    showAccountMode(pendingPasswordResetToken?'reset':'login');
+    if(verificationToken){
+      fetch(apiBase()+'/api/customer/auth/verify-email',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:verificationToken})})
+        .then(async response=>{const data=await response.json();if(!response.ok)throw new Error(data.error||'Pengesahan gagal.');showAccountError(data.message||'E-mel berjaya disahkan. Sila log masuk.');})
+        .catch(error=>showAccountError(error.message));
+    }
+    history.replaceState({},'',location.pathname);
+  }
   try{
     const catalogue=await loadCatalogue();
     state.books=catalogue.books;state.categories=catalogue.categories;
-    setup();renderBooks();renderCategories();renderCart();
-const params=new URLSearchParams(location.search);const verificationToken=params.get('verify_email');pendingPasswordResetToken=params.get('reset_password')||'';if(verificationToken||pendingPasswordResetToken){$('#account-dialog').showModal();showAccountMode(pendingPasswordResetToken?'reset':'login');if(verificationToken){fetch(apiBase()+'/api/customer/auth/verify-email',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:verificationToken})}).then(async response=>{const data=await response.json();if(!response.ok)throw new Error(data.error||'Pengesahan gagal.');showAccountError(data.message||'E-mel berjaya disahkan. Sila log masuk.');}).catch(error=>showAccountError(error.message));}history.replaceState({},'',location.pathname);}else if(params.get('account')==='1'){$('#account-dialog').showModal();renderCustomerAccount();}
+    renderBooks();renderCategories();renderCart();
+    if(!hasAccountAction&&params.get('account')==='1'){$('#account-dialog').showModal();renderCustomerAccount();}
   }catch(error){
     console.error(error);
     $('#book-grid').hidden=true;
