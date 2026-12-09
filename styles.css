@@ -6,3 +6,18 @@
 .footer-wordmark{color:#fff;font-size:25px}
 .footer-wordmark small{color:#c6a56b}
 @media(max-width:700px){.site-header{padding:0 15px}.brand-wordmark{font-size:24px;letter-spacing:1px}.brand-wordmark small{font-size:6px;letter-spacing:1.1px}.header-actions{gap:3px}.header-actions .icon-btn{width:34px}}
+
+/* Keep the primary add-to-cart action reachable while book details scroll */
+.book-dialog{max-height:90dvh;overflow-y:auto;overscroll-behavior:contain}
+.dialog-details .button[data-dialog-add]{position:sticky;bottom:0;z-index:3;width:100%;margin-top:12px;box-shadow:0 -10px 18px var(--paper);min-height:50px}
+@media(max-width:700px){
+  .book-dialog{width:calc(100% - 20px);max-height:calc(100dvh - 20px);padding:34px 16px calc(16px + env(safe-area-inset-bottom));}
+  .dialog-book{grid-template-columns:92px minmax(0,1fr);align-items:start;gap:13px}
+  .dialog-cover .cover{width:88px;height:126px;padding:11px 9px}
+  .dialog-cover .cover b{font-size:15px}
+  .dialog-details{min-width:0}
+  .dialog-details h3{font-size:19px;line-height:1.2;margin:9px 0}
+  .dialog-details p{font-size:11px;line-height:1.6;margin:10px 0}
+  .dialog-details .price{margin:12px 0;font-size:16px}
+  .dialog-details .button[data-dialog-add]{position:sticky;bottom:0;min-height:52px;padding:0 12px;white-space:nowrap}
+}
