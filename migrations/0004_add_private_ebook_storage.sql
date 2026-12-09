@@ -1,0 +1,1 @@
+ALTER TABLE books ADD COLUMN private_ebook_key TEXT;\nALTER TABLE books ADD COLUMN ebook_uploaded_at TEXT;\n
