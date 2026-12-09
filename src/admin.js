@@ -79,7 +79,7 @@ async function loadReadiness(){
   const data=await api("/api/admin/readiness");const summary=data.summary||{};state.readiness=data.items||[];
   $("#ready-count").textContent=summary.ready??0;$("#blocked-count").textContent=summary.blocked??0;$("#readiness-total").textContent=summary.total??0;
   list.innerHTML=state.readiness.length?state.readiness.map(item=>'<div class="readiness-item"><div><b>'+escapeHtml(item.title)+'</b><small>'+escapeHtml(statusNames[item.status]||item.status)+'</small></div><div class="readiness-checks">'+item.checks.map(check=>'<span class="readiness-check '+(check.passed?'ok':'')+'" title="'+escapeHtml(check.detail||check.label)+'">'+(check.passed?'✓ ':'! ')+escapeHtml(check.label)+'</span>').join('')+'</div><button class="mini" data-readiness-edit="'+escapeHtml(item.id)+'">Semak</button></div>').join(''):'<div class="readiness-empty">Tiada rekod buku.</div>';
-  $("[data-readiness-edit]").forEach(button=>button.addEventListener("click",()=>openEditor(button.dataset.readinessEdit)));
+  $$("[data-readiness-edit]").forEach(button=>button.addEventListener("click",()=>openEditor(button.dataset.readinessEdit)));
  }catch(error){list.innerHTML='<div class="readiness-empty">'+escapeHtml(error.message)+'</div>'}
 }
 function filtered(){return state.books.filter(book=>(state.filter==="all"||book.status===state.filter)&&(!state.query||[book.title,book.author,book.category].join(" ").toLowerCase().includes(state.query)))}
@@ -100,9 +100,9 @@ return '<tr><td><div class="book-cell"><b>'+escapeHtml(book.title)+'</b><small>'
 }).join("");
 $("#empty").hidden=books.length>0;
 $("#book-rows").parentElement.querySelector("thead").hidden=books.length===0;
-$("[data-edit]").forEach(button=>button.addEventListener("click",()=>openEditor(button.dataset.edit)));
-$("[data-sources]").forEach(button=>button.addEventListener("click",()=>openSources(button.dataset.sources)));
-$("[data-transition]").forEach(button=>button.addEventListener("click",()=>transition(button.dataset.transition,button.dataset.next)));
+$$("[data-edit]").forEach(button=>button.addEventListener("click",()=>openEditor(button.dataset.edit)));
+$$("[data-sources]").forEach(button=>button.addEventListener("click",()=>openSources(button.dataset.sources)));
+$$("[data-transition]").forEach(button=>button.addEventListener("click",()=>transition(button.dataset.transition,button.dataset.next)));
 }
 
 let auditOffset=0,auditTotal=0;
@@ -147,7 +147,7 @@ async function loadSources(){
   const data=await api("/api/admin/books/"+sourceBookId+"/sources");const sources=data.sources||[];
   if(!sources.length){list.innerHTML='<div class="source-empty">Belum ada sumber. Tambah rujukan untuk memulakan semakan.</div>';return}
   list.innerHTML=sources.map(source=>'<article class="source-item"><b>'+escapeHtml(source.title)+'</b><small>'+escapeHtml(sourceTypes[source.source_type]||source.source_type)+' · '+escapeHtml(source.publisher||"Penerbit tidak dinyatakan")+(source.published_date?' · '+escapeHtml(source.published_date):'')+'</small><small><a href="'+escapeHtml(source.source_url)+'" target="_blank" rel="noopener noreferrer">'+escapeHtml(source.source_url)+'</a></small><span class="source-status '+escapeHtml(source.verification_status)+'">'+escapeHtml(source.verification_status)+'</span>'+(source.verification_notes?'<small>Nota: '+escapeHtml(source.verification_notes)+'</small>':'')+'<div class="source-actions">'+(source.verification_status==='pending'?'<button class="mini primary" data-verify="'+escapeHtml(source.id)+'" data-state="verified">Sahkan sumber</button><button class="mini" data-verify="'+escapeHtml(source.id)+'" data-state="rejected">Tolak sumber</button>':'<button class="mini" data-verify="'+escapeHtml(source.id)+'" data-state="pending">Set semula Pending</button>')+'</div></article>').join('');
-  $("[data-verify]").forEach(button=>button.addEventListener("click",()=>verifySource(button.dataset.verify,button.dataset.state)));
+  $$("[data-verify]").forEach(button=>button.addEventListener("click",()=>verifySource(button.dataset.verify,button.dataset.state)));
  }catch(error){list.innerHTML='<div class="source-empty">'+escapeHtml(error.message)+'</div>'}
 }
 async function verifySource(sourceId,status){
@@ -178,8 +178,8 @@ async function loadEbookVersions(bookId){
  try{const data=await api("/api/admin/books/"+bookId+"/versions");const versions=data.versions||[];
  if(!versions.length){list.textContent="Belum ada sejarah versi.";return}
  list.innerHTML=versions.map(version=>'<div class="version-row"><div><b>Versi '+escapeHtml(version.version_number)+'</b><small>'+escapeHtml(new Date(version.uploaded_at).toLocaleString("ms-MY"))+' · '+(Number(version.file_size)/1024/1024).toFixed(2)+' MB · '+escapeHtml(version.uploaded_by||"")+' · '+Number(version.page_count||0)+' halaman</small><small class="'+(version.qc_status==="passed"?"qc-pass":version.qc_status==="review"?"qc-review":"qc-fail")+'">QC: '+escapeHtml(version.qc_status||"not_checked")+'</small></div><div>'+(Number(version.is_active)===1?'<span class="status approved">Aktif</span>':'<button class="mini" data-restore-version="'+escapeHtml(version.id)+'">Pulihkan</button>')+'<button class="mini" data-view-qc="'+escapeHtml(version.id)+'">Laporan QC</button></div></div>').join("");
- $("[data-restore-version]").forEach(button=>button.addEventListener("click",()=>restoreEbookVersion(bookId,button.dataset.restoreVersion)));
- $("[data-view-qc]").forEach(button=>button.addEventListener("click",()=>showEbookQc(versions.find(item=>item.id===button.dataset.viewQc))));
+ $$("[data-restore-version]").forEach(button=>button.addEventListener("click",()=>restoreEbookVersion(bookId,button.dataset.restoreVersion)));
+ $$("[data-view-qc]").forEach(button=>button.addEventListener("click",()=>showEbookQc(versions.find(item=>item.id===button.dataset.viewQc))));
  }catch(error){list.textContent=error.message}
 }
 async function restoreEbookVersion(bookId,versionId){
