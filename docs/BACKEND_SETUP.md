@@ -132,7 +132,7 @@ Configure these GitHub repository variables:
 - `ACCESS_AUD` — audience tag from the Cloudflare Access application.
 - `ADMIN_EMAILS` — comma-separated exact administrator email addresses.
 
-The workflow intentionally fails if any of these values is missing. Never put API tokens or other secrets in repository variables or source files.
+The two Cloudflare secrets are required. The three Access variables are optional as a group during initial public API deployment; if left empty, public catalogue endpoints work but all admin endpoints return 503 until Access is configured. Never put API tokens or other secrets in repository variables or source files.
 
 ### Cloudflare Access prerequisite
 
