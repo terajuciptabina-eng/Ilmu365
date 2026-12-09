@@ -87,7 +87,7 @@ Before deployment:
 
 ## Data contract
 
-Public book prices are integer sen (RM9.90 = 990). `price_set` distinguishes an explicitly free title (`price_minor = 0`, `price_set = 1`) from an editorial record whose price is still pending (`price_set = 0`). A title cannot transition to published until a price is explicitly set. Browser values are never trusted for a future checkout total. Private e-book paths are not exposed by the public API.
+Public book prices are integer sen (RM9.90 = 990). `price_set` distinguishes an explicitly free title (`price_minor = 0`, `price_set = 1`) from an editorial record whose price is still pending (`price_set = 0`). Existing published titles and records with a positive legacy price are preserved as priced during migration. A legacy draft with RM0 is deliberately treated as unconfirmed and must be reviewed. A title cannot transition to published until a price is explicitly set. Browser values are never trusted for a future checkout total. Private e-book paths are not exposed by the public API.
 
 ## Security boundaries
 
