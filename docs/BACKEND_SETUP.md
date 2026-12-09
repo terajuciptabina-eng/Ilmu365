@@ -5,7 +5,7 @@
 - Frontend: GitHub Pages at `https://ilmu365.hellogomogie.com`.
 - API: Cloudflare Worker in `src/worker.js`.
 - Database: Cloudflare D1, schema tracked in `migrations/`.
-- Admin access: Cloudflare Access JWT verification plus an explicit email allow-list.
+- Admin access: ILMU365-owned login, PBKDF2 password hashes, short-lived HS256 JWT and D1 session-version revocation. No ILMU365 administrator authentication dependency.
 - Private e-book content: never store paid manuscripts or e-books in this public GitHub repository. The Worker includes an Access-protected upload route that writes to a private R2 binding when configured; customer delivery remains a later milestone.
 
 The Worker exposes public read-only catalogue endpoints and protected administrative book-management endpoints. This is a backend foundation; it does not yet implement customer accounts, checkout, payment processing, or paid-file delivery.
@@ -32,15 +32,16 @@ Apply schema remotely only after verifying the target Cloudflare account and dat
 npm run db:remote
 ```
 
-## 2. Configure protected admin access
+## 2. Configure administrator authentication
 
-Create a Cloudflare Access application protecting the Worker admin hostname or route. Add an allow policy for the intended administrators. Configure:
+ILMU365 admin access follows the GomoGie Worker pattern and does not depend on ILMU365 administrator authentication. Configure Worker Secrets (never repository variables or source files):
 
-- `ACCESS_TEAM_DOMAIN` — Access team domain, without protocol.
-- `ACCESS_AUD` — application audience tag.
-- `ADMIN_EMAILS` — comma-separated exact email allow-list.
+- \`JWT_SECRET\` — random secret, minimum 32 characters, dedicated to ILMU365.
+- \`ILMU365_ADMIN_BOOTSTRAP_SECRET\` — one-time owner bootstrap secret. Use it once at \`/admin\`; bootstrap closes permanently after the first super admin is created.
+- \`TOYYIBPAY_SECRET_KEY\` and \`TOYYIBPAY_CATEGORY_CODE\` — same ToyyibPay account credentials used by TerajuWorks, stored separately in this Worker.
+- \`TOYYIBPAY_MODE\` — Worker variable \`live\` (default) or \`sandbox\`.
 
-The Worker validates the Access JWT signature, issuer, audience, expiry and email. It does not trust a client-supplied email header.
+Admin passwords are PBKDF2-SHA256 hashed. Tokens expire after eight hours and are checked against the active D1 admin record and session version on every protected request. Logout revokes the current token. Do not share the bootstrap key or paste gateway credentials into chat.
 
 ## 3. Configure frontend origins
 
@@ -67,7 +68,7 @@ Endpoints:
 - `GET /api/health`
 - `GET /api/categories`
 - `GET /api/books?q=...&category=...&limit=24&offset=0`
-- `GET /api/admin/books` — Cloudflare Access protected.
+- `GET /api/admin/books` — JWT-authenticated administrator protected.
 - `POST /api/admin/books` — protected.
 - `PUT /api/admin/books/:uuid` — protected.
 - `DELETE /api/admin/books/:uuid` — protected, unpublished records only.
@@ -94,7 +95,7 @@ Public book prices are integer sen (RM9.90 = 990). `price_set` distinguishes an 
 
 ## Security boundaries
 
-- Admin routes require a verified Cloudflare Access JWT and allow-listed email.
+- Admin routes require a verified ILMU365 administrator authentication JWT and allow-listed email.
 - Public routes return published records only.
 - SQL statements use bound parameters.
 - Request bodies are size-limited and validated.
@@ -104,12 +105,12 @@ Public book prices are integer sen (RM9.90 = 990). `price_set` distinguishes an 
 
 ## Deployment boundary
 
-The frontend custom domain is configured independently from the API. The API is not production-ready until a real D1 database ID, Cloudflare Access settings, and a deployed Worker URL have been configured and tested. Do not mark the API live based only on a successful GitHub Pages deployment.
+The frontend custom domain is configured independently from the API. The API is not production-ready until a real D1 database ID, ILMU365 administrator authentication settings, and a deployed Worker URL have been configured and tested. Do not mark the API live based only on a successful GitHub Pages deployment.
 
 ## 6. Private manuscript storage (R2)
 
 The protected admin console can upload a PDF to `PUT /api/admin/books/:uuid/ebook`. The route:
-- requires a valid Cloudflare Access JWT and administrator allow-list membership;
+- requires a valid ILMU365 administrator authentication JWT and administrator allow-list membership;
 - accepts PDF only, checks the `%PDF-` signature and enforces a 25 MB limit;
 - writes to the `EBOOKS_BUCKET` R2 binding with private/no-store metadata;
 - records only the private object key and upload timestamp in D1;
@@ -131,13 +132,13 @@ Before running it, configure these GitHub repository secrets:
 
 Configure these GitHub repository variables:
 
-- `ACCESS_TEAM_DOMAIN` — e.g. the Cloudflare Access team domain, without protocol.
-- `ACCESS_AUD` — audience tag from the Cloudflare Access application.
+- `ACCESS_TEAM_DOMAIN` — e.g. the ILMU365 administrator authentication team domain, without protocol.
+- `ACCESS_AUD` — audience tag from the ILMU365 administrator authentication application.
 - `ADMIN_EMAILS` — comma-separated exact administrator email addresses.
 
 The two Cloudflare secrets are required. The three Access variables are optional as a group during initial public API deployment; if left empty, public catalogue endpoints work but all admin endpoints return 503 until Access is configured. Never put API tokens or other secrets in repository variables or source files.
 
-### Cloudflare Access prerequisite
+### ILMU365 administrator authentication prerequisite
 
 In the selected Cloudflare account, create Access self-hosted applications for the deployed Worker hostname covering both `/admin*` and `/api/admin/*`. Add an Allow policy for the exact administrator email(s). Configure the same team domain and application audience in the GitHub variables above. Do not protect the public `/api/books`, `/api/categories` or `/api/health` paths with an interactive Access login.
 
