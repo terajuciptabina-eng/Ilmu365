@@ -56,3 +56,10 @@ test("real cover asset is an embeddable SVG with the compressed artwork", () => 
   assert.match(cover, /^<svg\s/);
   assert.match(cover, /data:image\/webp;base64,/);
 });
+
+test("mobile book dialog keeps the real cover inside its grid column", () => {
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(css, /@media\\s*\\(max-width:\\s*760px\\)[\\s\\S]*?book-dialog \\.dialog-book\\{grid-template-columns:88px minmax\\(0,1fr\\)/);
+  assert.match(css, /book-dialog \\.dialog-cover \\.cover\\.cover-image-only\\{width:84px;height:126px;max-width:100%/);
+  assert.match(css, /book-dialog \\.dialog-details\\{min-width:0;overflow-wrap:anywhere/);
+});
