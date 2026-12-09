@@ -55,7 +55,7 @@ h1{font:600 34px/1.15 var(--serif);margin:8px 0 7px;letter-spacing:-.4px}.sub{co
 <div class="table-wrap"><table><thead><tr><th>BUKU / PENULIS</th><th>KATEGORI</th><th>HARGA</th><th>STATUS</th><th>KEMAS KINI</th><th>TINDAKAN</th></tr></thead><tbody id="book-rows"></tbody></table><div class="empty" id="empty" hidden><b>Belum ada rekod</b>Tambah buku baharu untuk memulakan katalog.</div></div></section>
 <p class="footer-note">ILMU 365 · Semua perubahan pentadbir direkodkan dalam audit log.</p>
 </main></div>
-<div class="dialog" id="editor"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="form-title"><div class="modal-head"><div><div class="eyebrow">REKOD PENERBITAN</div><h2 id="form-title">Tambah buku</h2></div><button class="close" id="close-editor" aria-label="Tutup">×</button></div><form class="form" id="book-form"><div class="grid"><div class="field"><label for="title">Tajuk buku *</label><input id="title" name="title" maxlength="180" required></div><div class="field"><label for="author">Penulis *</label><input id="author" name="author" maxlength="120" required></div></div><div class="grid"><div class="field"><label for="category">Kategori *</label><select id="category" name="category_slug" required></select></div><div class="field"><label for="price">Harga (RM)</label><input id="price" name="price" type="number" min="0" max="1000000" step=".01" value="0" required></div></div><div class="field"><label for="description">Sinopsis / deskripsi</label><textarea id="description" name="description" maxlength="5000"></textarea></div><div class="field"><label for="notes">Nota editorial (dalaman)</label><textarea id="notes" name="editorial_notes" maxlength="5000"></textarea></div><div class="checks"><label class="check"><input id="rights" type="checkbox"> Hak cipta disahkan</label><label class="check"><input id="editorial" type="checkbox"> Semakan editorial diluluskan</label><label class="check"><input id="featured" type="checkbox"> Pilihan editorial</label></div><div class="form-actions"><button class="btn btn-quiet" type="button" id="cancel-editor">Batal</button><div class="form-actions-right"><button class="btn btn-quiet" type="button" id="save-draft">Simpan draf</button><button class="btn btn-primary" type="submit" id="save-book">Simpan</button></div></div></form></section></div>
+<div class="dialog" id="editor"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="form-title"><div class="modal-head"><div><div class="eyebrow">REKOD PENERBITAN</div><h2 id="form-title">Tambah buku</h2></div><button class="close" id="close-editor" aria-label="Tutup">×</button></div><form class="form" id="book-form"><div class="grid"><div class="field"><label for="title">Tajuk buku *</label><input id="title" name="title" maxlength="180" required></div><div class="field"><label for="author">Penulis *</label><input id="author" name="author" maxlength="120" required></div></div><div class="grid"><div class="field"><label for="category">Kategori *</label><select id="category" name="category_slug" required></select></div><div class="field"><label for="price">Harga (RM)</label><input id="price" name="price" type="number" min="0" max="1000000" step=".01" placeholder="Kosong = belum ditetapkan"></div></div><div class="field"><label for="description">Sinopsis / deskripsi</label><textarea id="description" name="description" maxlength="5000"></textarea></div><div class="field"><label for="notes">Nota editorial (dalaman)</label><textarea id="notes" name="editorial_notes" maxlength="5000"></textarea></div><div class="checks"><label class="check"><input id="rights" type="checkbox"> Hak cipta disahkan</label><label class="check"><input id="editorial" type="checkbox"> Semakan editorial diluluskan</label><label class="check"><input id="featured" type="checkbox"> Pilihan editorial</label></div><div class="form-actions"><button class="btn btn-quiet" type="button" id="cancel-editor">Batal</button><div class="form-actions-right"><button class="btn btn-quiet" type="button" id="save-draft">Simpan draf</button><button class="btn btn-primary" type="submit" id="save-book">Simpan</button></div></div></form></section></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 (function(){
@@ -81,7 +81,7 @@ if(book.status==="draft")actions+='<button class="mini primary" data-transition=
 if(book.status==="review")actions+='<button class="mini primary" data-transition="'+escapeHtml(book.id)+'" data-next="approved">Luluskan</button>';
 if(book.status==="approved")actions+='<button class="mini primary" data-transition="'+escapeHtml(book.id)+'" data-next="published">Terbitkan</button>';
 if(book.status==="published")actions+='<button class="mini" data-transition="'+escapeHtml(book.id)+'" data-next="archived">Arkibkan</button>';
-return '<tr><td><div class="book-cell"><b>'+escapeHtml(book.title)+'</b><small>'+escapeHtml(book.author)+'</small></div></td><td><span class="category">'+escapeHtml(book.category)+'</span></td><td><span class="price">'+money(book.price_minor)+'</span></td><td><span class="status '+escapeHtml(book.status)+'">'+escapeHtml(statusNames[book.status]||book.status)+'</span></td><td>'+new Date(book.updated_at).toLocaleDateString("ms-MY")+'</td><td><div class="row-actions">'+actions+'</div></td></tr>';
+return '<tr><td><div class="book-cell"><b>'+escapeHtml(book.title)+'</b><small>'+escapeHtml(book.author)+'</small></div></td><td><span class="category">'+escapeHtml(book.category)+'</span></td><td><span class="price">'+(Number(book.price_set)===1?money(book.price_minor):'Belum ditetapkan')+'</span></td><td><span class="status '+escapeHtml(book.status)+'">'+escapeHtml(statusNames[book.status]||book.status)+'</span></td><td>'+new Date(book.updated_at).toLocaleDateString("ms-MY")+'</td><td><div class="row-actions">'+actions+'</div></td></tr>';
 }).join("");
 $("#empty").hidden=books.length>0;
 $("#book-rows").parentElement.querySelector("thead").hidden=books.length===0;
@@ -93,17 +93,17 @@ function openEditor(id){
 state.editing=id||null;const book=state.books.find(item=>item.id===id);
 $("#book-form").reset();fillCategories(book&&book.category_slug);
 $("#form-title").textContent=book?"Kemaskini buku":"Tambah buku";
-$("#title").value=book?.title||"";$("#author").value=book?.author||"";$("#price").value=((Number(book?.price_minor)||0)/100).toFixed(2);
+$("#title").value=book?.title||"";$("#author").value=book?.author||"";$("#price").value=book?.price_set===0?"":book?.price_minor!=null?(Number(book.price_minor)/100).toFixed(2):"";
 $("#description").value=book?.description||"";$("#notes").value=book?.editorial_notes||"";
 $("#rights").checked=Number(book?.rights_confirmed)===1;$("#editorial").checked=Number(book?.editorial_approved)===1;$("#featured").checked=Number(book?.is_featured)===1;
 $("#editor").classList.add("open");$("#title").focus();
 }
 function closeEditor(){$("#editor").classList.remove("open");state.editing=null}
 async function save(status){
-const payload={title:$("#title").value.trim(),author:$("#author").value.trim(),category_slug:$("#category").value,price_minor:Math.round(Number($("#price").value)*100),description:$("#description").value,editorial_notes:$("#notes").value,rights_confirmed:$("#rights").checked,editorial_approved:$("#editorial").checked,is_featured:$("#featured").checked};
+const payload={title:$("#title").value.trim(),author:$("#author").value.trim(),category_slug:$("#category").value,price_minor:$("#price").value.trim()===""?null:Math.round(Number($("#price").value)*100),description:$("#description").value,editorial_notes:$("#notes").value,rights_confirmed:$("#rights").checked,editorial_approved:$("#editorial").checked,is_featured:$("#featured").checked};
 if(status)payload.status=status;
 if(!payload.title||!payload.author||!payload.category_slug)throw new Error("Lengkapkan tajuk, penulis dan kategori.");
-if(!Number.isSafeInteger(payload.price_minor)||payload.price_minor<0)throw new Error("Harga tidak sah.");
+if(payload.price_minor!==null&&(!Number.isSafeInteger(payload.price_minor)||payload.price_minor<0))throw new Error("Harga tidak sah.");
 if(state.editing)await api("/api/admin/books/"+state.editing,{method:"PUT",body:JSON.stringify(payload)});
 else await api("/api/admin/books",{method:"POST",body:JSON.stringify(payload)});
 closeEditor();await load();toast("Rekod buku berjaya disimpan.");
@@ -114,6 +114,7 @@ let payload={status:next};
 if(next==="approved"||next==="published"){
 if(Number(book.rights_confirmed)!==1||Number(book.editorial_approved)!==1){openEditor(id);toast("Sahkan hak cipta dan semakan editorial sebelum kelulusan.");return}
 }
+if(next==="published"&&Number(book.price_set)!==1){openEditor(id);toast("Tetapkan harga buku atau RM0 untuk buku percuma sebelum diterbitkan.");return}
 try{await api("/api/admin/books/"+id,{method:"PUT",body:JSON.stringify(payload)});await load();toast("Status buku dikemas kini: "+statusNames[next])}catch(error){toast(error.message)}
 }
 async function init(){

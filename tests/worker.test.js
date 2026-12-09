@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/worker.js";
+import { adminHtml } from "../src/admin.js";
+import vm from "node:vm";
 
 function database() {
   return {
@@ -84,4 +86,11 @@ test("unknown routes return a structured 404", async () => {
   const response = await worker.fetch(new Request(api("/api/not-real")), env);
   assert.equal(response.status, 404);
   assert.equal((await response.json()).error, "Endpoint tidak ditemui.");
+});
+
+test("publishing console inline JavaScript parses successfully", () => {
+  const start = adminHtml.indexOf("<script>");
+  const end = adminHtml.indexOf("</script>", start);
+  assert.ok(start >= 0 && end > start, "admin console script is present");
+  assert.doesNotThrow(() => new vm.Script(adminHtml.slice(start + 8, end)));
 });

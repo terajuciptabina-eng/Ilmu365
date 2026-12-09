@@ -56,7 +56,7 @@ async function publicBooks(url, env) {
   }
   const where = conditions.join(" AND ");
   const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM books b WHERE " + where).bind(...bindings).first();
-  const sql = "SELECT b.id, b.slug, b.title, b.author, b.category_slug, c.name AS category, b.description, b.price_minor, b.is_featured, b.currency, b.cover_path, b.sample_path, b.published_at FROM books b JOIN categories c ON c.slug = b.category_slug WHERE " + where + " ORDER BY b.published_at DESC LIMIT ? OFFSET ?";
+  const sql = "SELECT b.id, b.slug, b.title, b.author, b.category_slug, c.name AS category, b.description, b.price_minor, b.price_set, b.is_featured, b.currency, b.cover_path, b.sample_path, b.published_at FROM books b JOIN categories c ON c.slug = b.category_slug WHERE " + where + " ORDER BY b.published_at DESC LIMIT ? OFFSET ?";
   const { results } = await env.DB.prepare(sql).bind(...bindings, limit, offset).all();
   return json({ books: results, pagination: { total: count.total, limit, offset } }, 200, { "cache-control": "public, max-age=60, s-maxage=300" });
 }
@@ -83,8 +83,8 @@ async function adminBooks(request, url, env, actor) {
     const slug = slugify(book.title) + "-" + id.slice(0, 8);
     const publishedAt = status === "published" ? new Date().toISOString() : null;
     try {
-      await env.DB.prepare("INSERT INTO books (id, slug, title, author, category_slug, description, price_minor, is_featured, cover_path, sample_path, status, rights_confirmed, editorial_approved, editorial_notes, created_by, published_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-        .bind(id, slug, book.title, book.author, book.category_slug, book.description || "", book.price_minor ?? 0, book.is_featured || 0, book.cover_path ?? null, book.sample_path ?? null, status, book.rights_confirmed || 0, book.editorial_approved || 0, book.editorial_notes || "", actor, publishedAt).run();
+      await env.DB.prepare("INSERT INTO books (id, slug, title, author, category_slug, description, price_minor, price_set, is_featured, cover_path, sample_path, status, rights_confirmed, editorial_approved, editorial_notes, created_by, published_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(id, slug, book.title, book.author, book.category_slug, book.description || "", book.price_minor ?? 0, book.price_set ?? 0, book.is_featured || 0, book.cover_path ?? null, book.sample_path ?? null, status, book.rights_confirmed || 0, book.editorial_approved || 0, book.editorial_notes || "", actor, publishedAt).run();
     } catch {
       return json({ error: "Buku tidak dapat disimpan. Semak data dan cuba lagi." }, 409);
     }
@@ -109,7 +109,7 @@ async function adminBookById(request, id, env, actor) {
       const category = await env.DB.prepare("SELECT slug FROM categories WHERE slug = ? AND is_active = 1").bind(validated.value.category_slug).first();
       if (!category) return json({ error: "Kategori tidak ditemui." }, 422);
     }
-    const fields = ["title", "author", "category_slug", "description", "price_minor", "is_featured", "status", "rights_confirmed", "editorial_approved", "editorial_notes", "cover_path", "sample_path"];
+    const fields = ["title", "author", "category_slug", "description", "price_minor", "price_set", "is_featured", "status", "rights_confirmed", "editorial_approved", "editorial_notes", "cover_path", "sample_path"];
     const assignments = fields.filter((field) => Object.hasOwn(validated.value, field));
     const values = assignments.map((field) => validated.value[field]);
     if (validated.value.status === "published" && !existing.published_at) { assignments.push("published_at"); values.push(new Date().toISOString()); }
