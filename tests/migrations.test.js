@@ -33,3 +33,13 @@ test("admin and commerce migration creates dedicated roles, orders and entitleme
   assert.match(sql, /CREATE TABLE IF NOT EXISTS commerce_entitlements/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS admin_login_attempts/);
 });
+
+test("customer email security migration stores verification state and single-use token digests", () => {
+  const sql = readFileSync(new URL("../migrations/0011_customer_email_security.sql", import.meta.url), "utf8");
+  assert.match(sql, /email_verified_at/);
+  assert.match(sql, /customer_email_tokens/);
+  assert.match(sql, /token_hash TEXT NOT NULL UNIQUE/);
+  assert.match(sql, /purpose IN \('verify_email','password_reset'\)/);
+  assert.match(sql, /expires_at TEXT NOT NULL/);
+  assert.match(sql, /consumed_at TEXT/);
+});
