@@ -6,7 +6,7 @@
 - API: Cloudflare Worker in `src/worker.js`.
 - Database: Cloudflare D1, schema tracked in `migrations/`.
 - Admin access: ILMU365-owned login, PBKDF2 password hashes, short-lived HS256 JWT and D1 session-version revocation. No Cloudflare Access dependency.
-- Private e-book content: never store paid manuscripts or e-books in this public GitHub repository. The Worker includes an Access-protected upload route that writes to a private R2 binding when configured; customer delivery remains a later milestone.
+- Private e-book content: never store paid manuscripts or e-books in this public GitHub repository. The Worker includes an administrator-JWT-protected upload route that writes to a private R2 binding when configured; customer delivery remains a later milestone.
 
 The Worker exposes public catalogue endpoints, protected publishing administration, ToyyibPay checkout and server-side payment verification. Customer accounts, customer library and secure e-book download delivery remain a separate milestone.
 
