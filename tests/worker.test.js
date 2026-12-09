@@ -78,9 +78,37 @@ test("custom-domain CORS preflight is accepted", async () => {
   assert.match(response.headers.get("access-control-allow-methods"), /GET/);
 });
 
-test("admin API rejects requests without a Cloudflare Access assertion", async () => {
+test("admin API rejects requests without a ILMU365 admin authentication assertion", async () => {
   const response = await worker.fetch(new Request(api("/api/admin/books")), env);
   assert.equal(response.status, 401);
+});
+
+
+test("admin console is served without Cloudflare Access and shows its own login", async () => {
+  const response = await worker.fetch(new Request(api("/admin")), env);
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /auth-screen/);
+});
+test("admin bootstrap status reports first-owner setup while no admin exists", async () => {
+  const response = await worker.fetch(new Request(api("/api/admin/auth/status")), env);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { bootstrap_required: true });
+});
+test("admin API remains blocked without its own bearer session", async () => {
+  const response = await worker.fetch(new Request(api("/api/admin/books")), env);
+  assert.equal(response.status, 401);
+});
+test("ToyyibPay checkout fails closed until gateway credentials are configured", async () => {
+  const response = await worker.fetch(new Request(api("/api/payments/create"), {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name: "Test Buyer", email: "buyer@example.com", phone: "0123456789", book_ids: ["ILM009"] })
+  }), env);
+  assert.equal(response.status, 503);
+});
+test("admin console includes owner bootstrap, login and logout controls", () => {
+  assert.match(adminHtml, /Daftar pemilik pertama/);
+  assert.match(adminHtml, /ilmu365_admin_token/);
+  assert.match(adminHtml, /admin-logout/);
 });
 
 test("unknown routes return a structured 404", async () => {
@@ -96,7 +124,7 @@ test("publishing console inline JavaScript parses successfully", () => {
   assert.doesNotThrow(() => new vm.Script(adminHtml.slice(start + 8, end)));
 });
 
-test("private manuscript upload route requires Cloudflare Access", async () => {
+test("private manuscript upload route requires ILMU365 admin authentication", async () => {
   const response = await worker.fetch(new Request(api("/api/admin/books/00000000-0000-4000-8000-000000000000/ebook"), {
     method: "PUT",
     headers: { "content-type": "application/pdf" },
@@ -111,13 +139,13 @@ test("private manuscript upload validates PDF signature and size", () => {
   assert.equal(validatePdfUpload(new Uint8Array(25 * 1024 * 1024 + 1)).status, 413);
 });
 
-test("editorial source register is protected by Cloudflare Access", async () => {
+test("editorial source register is protected by ILMU365 admin authentication", async () => {
   const response = await worker.fetch(new Request(api("/api/admin/books/00000000-0000-4000-8000-000000000009/sources")), env);
   assert.equal(response.status, 401);
 });
 
 // Regression: the audit route must verify Access before reading any audit rows.
-test("administrator audit endpoint is protected by Cloudflare Access", async () => {
+test("administrator audit endpoint is protected by ILMU365 admin authentication", async () => {
   const response = await worker.fetch(new Request(api("/api/admin/audit?limit=20")), env);
   assert.equal(response.status, 401);
 });
@@ -128,7 +156,7 @@ test("publishing console exposes the audit viewer entry point", () => {
   assert.match(adminHtml, /\/api\/admin\/audit/);
 });
 
-test("manuscript version endpoints require Cloudflare Access", async () => {
+test("manuscript version endpoints require ILMU365 admin authentication", async () => {
   const bookId = "00000000-0000-4000-8000-000000000009";
   const list = await worker.fetch(new Request(api("/api/admin/books/" + bookId + "/versions")), env);
   assert.equal(list.status, 401);
@@ -169,7 +197,7 @@ test("publishing console exposes the manuscript QC report panel", () => {
   assert.match(adminHtml, /Laporan QC/);
 });
 
-test("admin readiness dashboard is protected by Cloudflare Access", async () => {
+test("admin readiness dashboard is protected by ILMU365 admin authentication", async () => {
   const response = await worker.fetch(new Request(api("/api/admin/readiness")), env);
   assert.equal(response.status, 401);
 });
