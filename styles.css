@@ -66,3 +66,57 @@
   .dialog-action{padding-top:10px;padding-bottom:env(safe-area-inset-bottom)}
   .dialog-action .button{min-height:54px}
 }
+
+/* Stable raster-derived logo from the approved master artwork */
+.brand{min-width:0}
+.brand-logo{width:235px;height:auto;max-height:54px;object-fit:contain;object-position:left center}
+.footer-logo{width:230px;max-height:56px}
+@media(max-width:700px){
+  .site-header{gap:8px;padding-left:15px;padding-right:15px}
+  .brand{flex:1 1 auto;min-width:0;overflow:hidden}
+  .brand-logo{width:min(100%,190px);max-height:46px;object-fit:contain;object-position:left center}
+  .header-actions{flex:0 0 auto;gap:3px}
+  .header-actions .icon-btn{width:34px}
+  .footer-logo{width:220px;max-height:54px}
+}
+/* Book details scroll independently; purchase action remains outside the scroller */
+.book-dialog{
+  display:flex;
+  flex-direction:column;
+  width:min(620px,calc(100% - 24px));
+  max-height:min(88dvh,760px);
+  overflow:hidden;
+  overscroll-behavior:contain;
+}
+#book-dialog-content{
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+#book-dialog-action{
+  flex:0 0 auto;
+  position:relative;
+  z-index:5;
+  padding-top:12px;
+  background:var(--paper);
+  border-top:1px solid var(--line);
+}
+#book-dialog-action .button{display:flex;width:100%;min-height:54px}
+@media(max-width:700px){
+  .book-dialog{
+    width:calc(100% - 24px);
+    max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    padding:34px 16px 14px;
+  }
+  #book-dialog-content{padding-bottom:8px}
+  #book-dialog-action{padding-top:10px;padding-bottom:env(safe-area-inset-bottom)}
+  .dialog-book{grid-template-columns:92px minmax(0,1fr);align-items:start;gap:13px}
+  .dialog-cover .cover{width:88px;height:126px;padding:11px 9px}
+  .dialog-cover .cover b{font-size:15px}
+  .dialog-details{min-width:0}
+  .dialog-details h3{font-size:19px;line-height:1.2;margin:9px 0}
+  .dialog-details p{font-size:11px;line-height:1.6;margin:10px 0}
+  .dialog-details .price{margin:12px 0;font-size:16px}
+}
