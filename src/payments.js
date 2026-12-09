@@ -23,10 +23,10 @@ export async function reconcilePaymentOrder(orderId, env) {
   const gatewayPaid = matching.length > 0;
   const referenceMatches = !order.payment_reference || matching.some(record => record.reference === order.payment_reference);
   let reconciliation = "no_successful_transaction";
-  if (gatewayPaid && order.status === "paid" && referenceMatches) reconciliation = "matched";
+  if (gatewayPaid && order.status === "paid" && !referenceMatches) reconciliation = "reference_mismatch";
+  else if (gatewayPaid && order.status === "paid") reconciliation = "matched";
   else if (gatewayPaid && order.status !== "paid") reconciliation = "gateway_paid_database_unsettled";
   else if (!gatewayPaid && order.status === "paid") reconciliation = "database_paid_gateway_unconfirmed";
-  else if (gatewayPaid && order.status === "paid" && !referenceMatches) reconciliation = "reference_mismatch";
   return reply({
     order_id: order.id, database_status: order.status, expected_amount_minor: Number(order.subtotal_minor),
     gateway_transaction_count: records.length, successful_matching_transactions: matching.length,
