@@ -37,3 +37,16 @@ test("NGO ATAU POLIS is listed as an editorial-review title, not a purchasable i
   assert.equal(book.availability, "editorial_review");
   assert.equal(book.price, null);
 });
+
+test("first real title uses manuscript metadata and a real cover asset", () => {
+  const book = books.find(item => item.id === "ILM009");
+  assert.ok(book);
+  assert.equal(book.title, "NGO ATAU POLIS? Siapa Memberikan Mereka Kuasa?");
+  assert.equal(book.subtitle, "Sorotan, Isu, Had Kuasa dan Kesan Terhadap Masyarakat, Undang-Undang dan Institusi Negara");
+  assert.equal(book.series, "Siri Bongkar Realiti Malaysia");
+  assert.equal(book.author, "Sukhairi bin Napiah");
+  assert.equal(book.founder, "Khairi Napiah");
+  assert.equal(book.cover_image, "assets/covers/ngo-atau-polis-cover.svg");
+  assert.equal(book.availability, "editorial_review");
+  assert.equal(book.price, null);
+});
