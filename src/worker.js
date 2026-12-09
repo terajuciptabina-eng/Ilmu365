@@ -1,5 +1,5 @@
 import { verifyAccessIdentity } from "./auth.js";
-import { canPublish, slugify, validateBookInput } from "./validation.js";
+import { canTransitionStatus, slugify, validateBookInput } from "./validation.js";
 
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" };
 const MAX_BODY_BYTES = 64 * 1024;
@@ -74,7 +74,7 @@ async function adminBooks(request, url, env, actor) {
     if (!validated.ok) return json({ error: validated.error }, 400);
     const book = validated.value;
     const status = book.status || "draft";
-    if (status === "published" && !canPublish({ ...book, status })) return json({ error: "Penerbitan memerlukan pengesahan hak cipta dan kelulusan editorial." }, 422);
+    if (status !== "draft") return json({ error: "Buku baharu mesti bermula sebagai draf. Gunakan aliran semakan untuk penerbitan." }, 422);
     const category = await env.DB.prepare("SELECT slug FROM categories WHERE slug = ? AND is_active = 1").bind(book.category_slug).first();
     if (!category) return json({ error: "Kategori tidak ditemui." }, 422);
     const id = crypto.randomUUID();
@@ -100,7 +100,9 @@ async function adminBookById(request, id, env, actor) {
     const existing = await env.DB.prepare("SELECT * FROM books WHERE id = ?").bind(id).first();
     if (!existing) return json({ error: "Buku tidak ditemui." }, 404);
     const book = { ...existing, ...validated.value };
-    if (!canPublish(book)) return json({ error: "Penerbitan memerlukan pengesahan hak cipta dan kelulusan editorial." }, 422);
+    if (!canTransitionStatus(existing.status, book.status, book)) {
+      return json({ error: "Peralihan status tidak dibenarkan. Aliran: draf → semakan → diluluskan → diterbitkan → arkib. Kelulusan hak cipta dan editorial diperlukan sebelum penerbitan." }, 422);
+    }
     if (validated.value.category_slug) {
       const category = await env.DB.prepare("SELECT slug FROM categories WHERE slug = ? AND is_active = 1").bind(validated.value.category_slug).first();
       if (!category) return json({ error: "Kategori tidak ditemui." }, 422);
