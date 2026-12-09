@@ -58,7 +58,8 @@
 - [x] PDF signature and 25 MB upload validation
 - [ ] R2 bucket creation/binding and live upload verification
 - [ ] Manuscript version history and replacement workflow
-- [x] Protected editorial source register API, Publishing Console UI and manual verification workflow\n- [ ] Complete human source verification and citation review for each manuscript
+- [x] Protected editorial source register API, Publishing Console UI and manual verification workflow
+- [ ] Complete human source verification and citation review for each manuscript
 - [ ] Scheduled publication and advanced audit log views
 - [ ] Publisher/author onboarding and rights agreements
 
