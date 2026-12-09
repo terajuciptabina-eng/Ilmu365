@@ -134,10 +134,11 @@ test("admin console uses collection selectors for delegated action button lists"
 
 test("admin login hides bootstrap-only fields when bootstrap is closed", () => {
   const source = readFileSync(new URL("../src/admin.js", import.meta.url), "utf8");
-  assert.match(source, /\\.field\\[hidden\\]\\s*\\{\\s*display:none!important\\s*\\}/);
-  assert.match(source, /\\$\\("#bootstrap-key-field"\\)\\.hidden=!bootstrap/);
-  assert.match(source, /\\$\\("#auth-name-field"\\)\\.hidden=!bootstrap/);
+  assert.ok(source.includes(".field[hidden]{display:none!important}"));
+  assert.ok(source.includes('$("#bootstrap-key-field").hidden=!bootstrap'));
+  assert.ok(source.includes('$("#auth-name-field").hidden=!bootstrap'));
 });
+
 
 test("admin console includes owner bootstrap, login and logout controls", () => {
   assert.match(adminHtml, /Daftar pemilik pertama/);
