@@ -1,4 +1,3 @@
-PRAGMA foreign_keys = ON;
 CREATE TABLE IF NOT EXISTS categories (
   slug TEXT PRIMARY KEY,
   name TEXT NOT NULL UNIQUE,
