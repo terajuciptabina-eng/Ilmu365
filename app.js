@@ -1,18 +1,170 @@
-const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
-const money=n=>new Intl.NumberFormat('ms-MY',{style:'currency',currency:'MYR'}).format(n);
-const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const state={books:[],categories:[],filter:'all',category:null,cart:[]};
-try{state.cart=JSON.parse(localStorage.getItem('ilmu365-cart')||'[]')}catch{state.cart=[]}
-const icons=['✦','☾','۞','❖','§','◈','⌘','❧','✧','⚖','⚑','↗','◎','⌂','◉','◌','✚','◇','✎','⌬','✺','♙','❝','☼','∞','♧','✈','♨','⚒','♡'];
-function cover(b){return '<div class="cover cover-'+Number(b.cover||1)+'"><small>ILMU 365 · E-BOOK</small><b>'+safe(b.title)+'</b><em>ILMU BAHARU SETIAP HARI</em></div>'}
-function renderBooks(){let list=[...state.books];if(['popular','new'].includes(state.filter))list=list.filter(b=>b.tag===state.filter);if(state.filter==='free')list=list.filter(b=>Number(b.price)===0);if(state.category)list=list.filter(b=>b.category===state.category);const q=($('#global-search')?.value||'').trim().toLowerCase();if(q)list=list.filter(b=>[b.title,b.author,b.category].join(' ').toLowerCase().includes(q));const sort=$('#sort-books').value;if(sort==='price-low')list.sort((a,b)=>a.price-b.price);if(sort==='price-high')list.sort((a,b)=>b.price-a.price);if(sort==='title')list.sort((a,b)=>a.title.localeCompare(b.title));$('#book-grid').innerHTML=list.map(b=>'<article class="book-card" data-id="'+safe(b.id)+'" tabindex="0"><div class="cover-wrap">'+cover(b)+(b.badge?'<span class="book-badge">'+safe(b.badge)+'</span>':'')+'<button class="quick-add" data-add="'+safe(b.id)+'" aria-label="Tambah ke troli">+</button></div><div class="book-meta"><div class="book-category">'+safe(b.category)+'</div><h3 class="book-title">'+safe(b.title)+'</h3><div class="book-author">'+safe(b.author)+'</div><div class="book-price-row"><span class="book-price '+(b.price===0?'free':'')+'">'+(b.price===0?'PERCUMA':money(b.price))+'</span><span class="book-rating">★ '+safe(b.rating)+'</span></div></div></article>').join('');$('#empty-state').hidden=list.length>0;$$('.book-card').forEach(card=>{card.addEventListener('click',e=>{if(!e.target.closest('[data-add]'))openBook(card.dataset.id)});card.addEventListener('keydown',e=>{if(e.key==='Enter')openBook(card.dataset.id)})});$$('[data-add]').forEach(btn=>btn.addEventListener('click',e=>{e.stopPropagation();addToCart(btn.dataset.add)}))}
-function categoryMarkup(c,i){return '<button class="category-item" data-category="'+safe(c)+'"><span class="category-icon">'+icons[i%icons.length]+'</span><b>'+safe(c)+'</b><small>Teroka bacaan →</small></button>'}
-function bindCategories(){$$('[data-category]').forEach(btn=>btn.addEventListener('click',()=>{state.category=btn.dataset.category;state.filter='all';$$('.tab').forEach(t=>t.classList.toggle('active',t.dataset.filter==='all'));$('#catalog').scrollIntoView({behavior:'smooth'});renderBooks()}))}
-function renderCategories(){const grid=$('#category-grid');grid.innerHTML=state.categories.slice(0,10).map(categoryMarkup).join('');$('#show-categories').addEventListener('click',()=>{const expanded=grid.dataset.expanded==='1';grid.dataset.expanded=expanded?'0':'1';grid.innerHTML=(expanded?state.categories.slice(0,10):state.categories).map(categoryMarkup).join('');$('#show-categories').textContent=expanded?'Lihat semua kategori ↓':'Tutup senarai ↑';bindCategories()});bindCategories()}
-function openBook(id){const b=state.books.find(x=>x.id===id);if(!b)return;$('#book-dialog-content').innerHTML='<div class="dialog-book"><div class="dialog-cover">'+cover(b)+'</div><div class="dialog-details"><div class="eyebrow">'+safe(b.category)+'</div><h3>'+safe(b.title)+'</h3><small>Oleh '+safe(b.author)+'</small><p>'+safe(b.description)+'</p><div class="price">'+(b.price===0?'PERCUMA':money(b.price))+'</div></div></div>';$('#book-dialog-action').innerHTML='<button class="button button-dark" data-dialog-add="'+safe(b.id)+'">Tambah ke troli →</button>';$('#book-dialog').showModal();$('#book-dialog-content').scrollTop=0;$('[data-dialog-add]').onclick=()=>{addToCart(b.id);$('#book-dialog').close()}}
-function addToCart(id){const b=state.books.find(x=>x.id===id);if(!b)return;const item=state.cart.find(x=>x.id===id);if(item)item.qty++;else state.cart.push({id,qty:1});persistCart();openCart()}
-function persistCart(){localStorage.setItem('ilmu365-cart',JSON.stringify(state.cart));renderCart()}
-function renderCart(){const count=state.cart.reduce((n,x)=>n+x.qty,0);$('.cart-count').textContent=count;$('#drawer-count').textContent='('+count+')';$('#cart-items').innerHTML=state.cart.length?state.cart.map(item=>{const b=state.books.find(x=>x.id===item.id);return b?'<div class="cart-row"><div class="cart-mini-cover">365</div><div class="cart-row-info"><b>'+safe(b.title)+'</b><small>'+item.qty+' × '+(b.price===0?'Percuma':money(b.price))+'</small><strong>'+money(b.price*item.qty)+'</strong></div><button class="remove-item" data-remove="'+safe(b.id)+'">Buang</button></div>':''}).join(''):'<div class="cart-empty">Troli anda masih kosong.<br>Terokai koleksi dan temui bacaan seterusnya.</div>';const total=state.cart.reduce((sum,item)=>sum+(state.books.find(b=>b.id===item.id)?.price||0)*item.qty,0);$('#cart-total').textContent=money(total);$$('[data-remove]').forEach(btn=>btn.onclick=()=>{state.cart=state.cart.filter(x=>x.id!==btn.dataset.remove);persistCart()})}
-function openCart(){$('#overlay').classList.add('open');$('#cart-drawer').classList.add('open');$('#cart-drawer').setAttribute('aria-hidden','false')}function closeCart(){$('#overlay').classList.remove('open');$('#cart-drawer').classList.remove('open');$('#cart-drawer').setAttribute('aria-hidden','true')}
-function setup(){$$('.tab').forEach(t=>t.onclick=()=>{state.filter=t.dataset.filter;state.category=null;$$('.tab').forEach(x=>x.classList.toggle('active',x===t));renderBooks()});$('#sort-books').onchange=renderBooks;$('.cart-open').onclick=openCart;$('.drawer-close').onclick=closeCart;$('#overlay').onclick=closeCart;$('.search-open').onclick=()=>$('#search-dialog').showModal();$$('.dialog-close').forEach(b=>b.onclick=()=>b.closest('dialog').close());$('#global-search').oninput=()=>{state.category=null;renderBooks();$('#catalog').scrollIntoView({behavior:'smooth'})};$('#checkout-btn').onclick=()=>alert('Pembayaran belum diaktifkan. Ini prototaip antaramuka; sambungan payment gateway memerlukan backend.');$('#newsletter-form').onsubmit=e=>{e.preventDefault();$('#newsletter-message').textContent='Terima kasih! Borang demo ini belum disambungkan kepada sistem e-mel.';$('#newsletter-email').value=''};$('.mobile-menu').onclick=()=>$('.desktop-nav').classList.toggle('open');$$('.desktop-nav a').forEach(a=>a.onclick=()=>$('.desktop-nav').classList.remove('open'));$('#year').textContent=new Date().getFullYear();renderCart()}
-Promise.all([fetch('data/books.json').then(r=>{if(!r.ok)throw Error('books.json');return r.json()}),fetch('data/categories.json').then(r=>{if(!r.ok)throw Error('categories.json');return r.json()})]).then(([books,categories])=>{state.books=books;state.categories=categories;renderBooks();renderCategories();setup()}).catch(err=>{console.error(err);$('#book-grid').innerHTML='<p>Katalog tidak dapat dimuatkan. Sila muat semula halaman.</p>'});
+const $=(selector,root=document)=>root.querySelector(selector);
+const $$=(selector,root=document)=>[...root.querySelectorAll(selector)];
+const money=value=>new Intl.NumberFormat('ms-MY',{style:'currency',currency:'MYR'}).format(Number(value)||0);
+const safe=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const state={books:[],categories:[],filter:'all',category:null,query:'',cart:[],expandedCategories:false};
+const categoryIcons=['✦','☾','۞','❖','§','◈','⌘','❧','✧','⚖','⚑','↗','◎','⌂','◉','◌','✚','◇','✎','⌬','✺','♙','❝','☼','∞','♧','✈','♨','⚒','♡'];
+const storageKey='ilmu365-cart';
+try{const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');state.cart=Array.isArray(saved)?saved.filter(item=>item&&typeof item.id==='string'&&Number.isInteger(item.qty)&&item.qty>0):[]}catch{state.cart=[]}
+
+function cover(book){return '<div class="cover cover-'+Math.min(8,Math.max(1,Number(book.cover)||1))+'"><small>ILMU 365 · E-BOOK</small><b>'+safe(book.title)+'</b><em>ILMU BAHARU SETIAP HARI</em></div>'}
+function getVisibleBooks(){
+  let books=[...state.books];
+  if(state.filter==='popular')books=books.filter(book=>book.tag==='popular');
+  if(state.filter==='new')books=books.filter(book=>book.tag==='new');
+  if(state.filter==='free')books=books.filter(book=>Number(book.price)===0);
+  if(state.category)books=books.filter(book=>book.category===state.category);
+  const query=state.query.trim().toLocaleLowerCase('ms');
+  if(query)books=books.filter(book=>[book.title,book.author,book.category,book.description].join(' ').toLocaleLowerCase('ms').includes(query));
+  const sort=$('#sort-books').value;
+  if(sort==='price-low')books.sort((a,b)=>Number(a.price)-Number(b.price));
+  if(sort==='price-high')books.sort((a,b)=>Number(b.price)-Number(a.price));
+  if(sort==='title')books.sort((a,b)=>a.title.localeCompare(b.title,'ms'));
+  return books;
+}
+function renderBooks(){
+  const books=getVisibleBooks();
+  $('#book-grid').innerHTML=books.map(book=>'<article class="book-card" data-id="'+safe(book.id)+'" tabindex="0" role="button" aria-label="Lihat '+safe(book.title)+'"><div class="cover-wrap">'+cover(book)+(book.badge?'<span class="book-badge">'+safe(book.badge)+'</span>':'')+'<button class="quick-add" type="button" data-add="'+safe(book.id)+'" aria-label="Tambah '+safe(book.title)+' ke troli">+</button></div><div class="book-meta"><div class="book-category">'+safe(book.category)+'</div><h3 class="book-title">'+safe(book.title)+'</h3><div class="book-author">'+safe(book.author)+'</div><div class="book-price-row"><span class="book-price '+(Number(book.price)===0?'free':'')+'">'+(Number(book.price)===0?'PERCUMA':money(book.price))+'</span><span class="book-rating">E-BOOK</span></div></div></article>').join('');
+  $('#empty-state').hidden=books.length>0;
+  $('#book-grid').hidden=books.length===0;
+  $('#result-count').textContent=books.length+' '+(books.length===1?'tajuk':'tajuk');
+  $('#catalog-context').querySelector('span:nth-child(2)').textContent=state.category?'Kategori: '+state.category:state.query?'Hasil carian untuk “'+state.query+'”':'Terokai koleksi pilihan kami';
+  $('#clear-filter').hidden=!(state.category||state.query||state.filter!=='all');
+  $$('.book-card').forEach(card=>{
+    card.addEventListener('click',event=>{if(!event.target.closest('[data-add]'))openBook(card.dataset.id)});
+    card.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openBook(card.dataset.id)}});
+  });
+  $$('[data-add]').forEach(button=>button.addEventListener('click',event=>{event.stopPropagation();addToCart(button.dataset.add)}));
+}
+function setFilter(filter){
+  state.filter=filter;state.category=null;
+  $$('.tab').forEach(tab=>{const active=tab.dataset.filter===filter;tab.classList.toggle('active',active);tab.setAttribute('aria-pressed',String(active))});
+  renderBooks();
+}
+function resetCatalog(){
+  state.filter='all';state.category=null;state.query='';
+  $('#global-search').value='';
+  setFilter('all');renderBooks();
+}
+function categoryMarkup(category,index){
+  return '<button class="category-item" type="button" data-category="'+safe(category)+'"><span class="category-icon">'+categoryIcons[index%categoryIcons.length]+'</span><b>'+safe(category)+'</b><small>Teroka bacaan <span aria-hidden="true">→</span></small></button>';
+}
+function bindCategoryButtons(){
+  $$('[data-category]').forEach(button=>button.addEventListener('click',()=>{
+    state.category=button.dataset.category;state.filter='all';state.query='';
+    $('#global-search').value='';
+    $$('.tab').forEach(tab=>{const active=tab.dataset.filter==='all';tab.classList.toggle('active',active);tab.setAttribute('aria-pressed',String(active))});
+    renderBooks();$('#catalog').scrollIntoView({behavior:'smooth'});
+  }));
+}
+function renderCategories(){
+  const grid=$('#category-grid');
+  const visible=state.expandedCategories?state.categories:state.categories.slice(0,10);
+  grid.innerHTML=visible.map(categoryMarkup).join('');
+  const toggle=$('#show-categories');
+  toggle.hidden=state.categories.length<=10;
+  toggle.setAttribute('aria-expanded',String(state.expandedCategories));
+  toggle.innerHTML=state.expandedCategories?'Tutup senarai <span>↑</span>':'Lihat semua kategori <span>↓</span>';
+  bindCategoryButtons();
+}
+function openBook(id){
+  const book=state.books.find(item=>item.id===id);if(!book)return;
+  $('#book-dialog-content').innerHTML='<div class="dialog-book"><div class="dialog-cover">'+cover(book)+'</div><div class="dialog-details"><div class="eyebrow">'+safe(book.category)+'</div><h3 id="dialog-book-title">'+safe(book.title)+'</h3><small>Oleh '+safe(book.author)+'</small><p>'+safe(book.description)+'</p><div class="price">'+(Number(book.price)===0?'PERCUMA':money(book.price))+'</div></div></div>';
+  $('#book-dialog-action').innerHTML='<button class="button button-dark" type="button" data-dialog-add="'+safe(book.id)+'">Tambah ke troli <span>→</span></button>';
+  $('#book-dialog').showModal();$('#book-dialog-content').scrollTop=0;
+  $('[data-dialog-add]').onclick=()=>{addToCart(book.id);$('#book-dialog').close()};
+}
+function persistCart(){try{localStorage.setItem(storageKey,JSON.stringify(state.cart))}catch{showToast('Troli tidak dapat disimpan pada peranti ini.')}renderCart()}
+function addToCart(id){
+  const book=state.books.find(item=>item.id===id);if(!book)return;
+  const existing=state.cart.find(item=>item.id===id);
+  if(existing)existing.qty+=1;else state.cart.push({id,qty:1});
+  persistCart();showToast('“'+book.title+'” ditambah ke troli.');openCart();
+}
+function changeQuantity(id,delta){
+  const item=state.cart.find(entry=>entry.id===id);if(!item)return;
+  item.qty+=delta;if(item.qty<=0)state.cart=state.cart.filter(entry=>entry.id!==id);
+  persistCart();
+}
+function removeFromCart(id){state.cart=state.cart.filter(item=>item.id!==id);persistCart()}
+function renderCart(){
+  state.cart=state.cart.filter(item=>state.books.some(book=>book.id===item.id));
+  const count=state.cart.reduce((sum,item)=>sum+item.qty,0);
+  $('.cart-count').textContent=count;$('#drawer-count').textContent='('+count+')';
+  $('#cart-items').innerHTML=state.cart.length?state.cart.map(item=>{
+    const book=state.books.find(entry=>entry.id===item.id);
+    return '<div class="cart-row"><div class="cart-mini-cover">365</div><div class="cart-row-info"><b>'+safe(book.title)+'</b><small>'+money(book.price)+' setiap satu</small><strong>'+money(Number(book.price)*item.qty)+'</strong></div><div class="cart-row-controls"><button class="qty-btn" type="button" data-qty="'+safe(book.id)+'" data-delta="-1" aria-label="Kurangkan kuantiti">−</button><span class="qty-value">'+item.qty+'</span><button class="qty-btn" type="button" data-qty="'+safe(book.id)+'" data-delta="1" aria-label="Tambah kuantiti">+</button><button class="remove-item" type="button" data-remove="'+safe(book.id)+'">Buang</button></div></div>';
+  }).join(''):'<div class="cart-empty">Troli anda masih kosong.<br>Terokai koleksi dan temukan bacaan seterusnya.</div>';
+  const total=state.cart.reduce((sum,item)=>sum+(Number(state.books.find(book=>book.id===item.id)?.price)||0)*item.qty,0);
+  $('#cart-total').textContent=money(total);
+  $$('[data-qty]').forEach(button=>button.onclick=()=>changeQuantity(button.dataset.qty,Number(button.dataset.delta)));
+  $$('[data-remove]').forEach(button=>button.onclick=()=>removeFromCart(button.dataset.remove));
+}
+function openCart(){
+  $('#overlay').classList.add('open');$('#cart-drawer').classList.add('open');
+  $('#cart-drawer').setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
+  $('.drawer-close').focus();
+}
+function closeCart(){
+  $('#overlay').classList.remove('open');$('#cart-drawer').classList.remove('open');
+  $('#cart-drawer').setAttribute('aria-hidden','true');document.body.style.overflow='';
+}
+let toastTimer;
+function showToast(message){
+  const toast=$('#toast');toast.textContent=message;toast.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2600);
+}
+function openSearch(){
+  $('#search-dialog').showModal();
+  setTimeout(()=>$('#global-search').focus(),40);
+}
+function setup(){
+  $$('.tab').forEach(tab=>tab.addEventListener('click',()=>setFilter(tab.dataset.filter)));
+  $('#sort-books').addEventListener('change',renderBooks);
+  $('#clear-filter').addEventListener('click',resetCatalog);
+  $('#reset-catalog').addEventListener('click',resetCatalog);
+  $('.cart-open').addEventListener('click',openCart);
+  $('.drawer-close').addEventListener('click',closeCart);
+  $('#overlay').addEventListener('click',closeCart);
+  $('.search-open').addEventListener('click',openSearch);
+  $('.account-open').addEventListener('click',()=>$('#account-dialog').showModal());
+  $$('[data-close-dialog]').forEach(button=>button.addEventListener('click',()=>button.closest('dialog').close()));
+  $$('.dialog-close').forEach(button=>button.addEventListener('click',()=>button.closest('dialog').close()));
+  $('#global-search').addEventListener('input',event=>{
+    state.query=event.target.value;state.category=null;state.filter='all';
+    $$('.tab').forEach(tab=>{const active=tab.dataset.filter==='all';tab.classList.toggle('active',active);tab.setAttribute('aria-pressed',String(active))});
+    renderBooks();
+  });
+  $('#global-search').addEventListener('keydown',event=>{
+    if(event.key==='Enter'){event.preventDefault();$('#search-dialog').close();$('#catalog').scrollIntoView({behavior:'smooth'});}
+  });
+  $('#checkout-btn').addEventListener('click',()=>showToast('Pembayaran belum tersedia. Integrasi pembayaran akan dibangunkan pada fasa seterusnya.'));
+  $('#show-categories').addEventListener('click',()=>{state.expandedCategories=!state.expandedCategories;renderCategories()});
+  const menu=$('.mobile-menu'),nav=$('.desktop-nav');
+  menu.addEventListener('click',()=>{
+    const expanded=menu.getAttribute('aria-expanded')==='true';
+    menu.setAttribute('aria-expanded',String(!expanded));nav.classList.toggle('open',!expanded);
+  });
+  $$('.desktop-nav a').forEach(link=>link.addEventListener('click',()=>{
+    nav.classList.remove('open');menu.setAttribute('aria-expanded','false');
+    $$('.desktop-nav a').forEach(item=>item.classList.toggle('active',item===link));
+  }));
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('#cart-drawer').classList.contains('open'))closeCart()});
+  $('#year').textContent=new Date().getFullYear();
+}
+async function init(){
+  try{
+    const [booksResponse,categoriesResponse]=await Promise.all([fetch('data/books.json'),fetch('data/categories.json')]);
+    if(!booksResponse.ok||!categoriesResponse.ok)throw new Error('Data katalog tidak dapat dimuatkan.');
+    const [books,categories]=await Promise.all([booksResponse.json(),categoriesResponse.json()]);
+    if(!Array.isArray(books)||!Array.isArray(categories))throw new Error('Struktur data katalog tidak sah.');
+    state.books=books;state.categories=categories;
+    setup();renderBooks();renderCategories();renderCart();
+  }catch(error){
+    console.error(error);
+    $('#book-grid').hidden=true;
+    $('#empty-state').hidden=false;
+    $('#empty-state').innerHTML='<span class="empty-symbol">!</span><h3>Koleksi belum dapat dimuatkan</h3><p>Sila muat semula halaman sebentar lagi.</p><button class="button button-outline" type="button" onclick="location.reload()">Muat semula</button>';
+  }
+}
+init();
