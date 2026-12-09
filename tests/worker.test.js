@@ -89,7 +89,8 @@ test("unknown routes return a structured 404", async () => {
 });
 
 test("publishing console inline JavaScript parses successfully", () => {
-  const match = adminHtml.match(/<script>([\\s\\S]*?)<\\/script>/);
-  assert.ok(match, "admin console script is present");
-  assert.doesNotThrow(() => new vm.Script(match[1]));
+  const start = adminHtml.indexOf("<script>");
+  const end = adminHtml.indexOf("</script>", start);
+  assert.ok(start >= 0 && end > start, "admin console script is present");
+  assert.doesNotThrow(() => new vm.Script(adminHtml.slice(start + 8, end)));
 });
