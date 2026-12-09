@@ -93,6 +93,21 @@ async function uploadPrivateEbook(request, id, env, actor) {
   }
   return json({ id, uploaded: true, storage: "private", bytes: bytes.byteLength }, 201);
 }
+async function adminAudit(url, env) {
+  const limit = Math.min(100, Math.max(1, Number.parseInt(url.searchParams.get("limit") || "50", 10) || 50));
+  const offset = Math.max(0, Number.parseInt(url.searchParams.get("offset") || "0", 10) || 0);
+  const action = (url.searchParams.get("action") || "").trim().slice(0, 120);
+  const resourceType = (url.searchParams.get("resource_type") || "").trim().slice(0, 40);
+  const conditions = [];
+  const bindings = [];
+  if (action) { conditions.push("action LIKE ?"); bindings.push("%" + action + "%"); }
+  if (resourceType) { conditions.push("resource_type = ?"); bindings.push(resourceType); }
+  const where = conditions.length ? " WHERE " + conditions.join(" AND ") : "";
+  const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM admin_audit" + where).bind(...bindings).first();
+  const result = await env.DB.prepare("SELECT id, actor_email, action, resource_type, resource_id, details_json, created_at FROM admin_audit" + where + " ORDER BY created_at DESC LIMIT ? OFFSET ?").bind(...bindings, limit, offset).all();
+  return json({ entries: result.results, pagination: { total: count.total, limit, offset } });
+}
+
 async function adminBooks(request, url, env, actor) {
   if (request.method === "GET") {
     const status = url.searchParams.get("status");
@@ -231,6 +246,10 @@ export default {
       if (path.startsWith("/api/admin/")) {
         const identity = await verifyAccessIdentity(request, env);
         if (!identity.ok) return json({ error: identity.error }, identity.status, headers);
+        if (path === "/api/admin/audit" && request.method === "GET") {
+          const result = await adminAudit(url, env);
+          return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+        }
         const sourceMatch = path.match(/^\/api\/admin\/books\/([a-f0-9-]{36})\/sources(?:\/([a-f0-9-]{36}))?$/i);
         if (sourceMatch) {
           const result = await adminBookSources(request, sourceMatch[1], sourceMatch[2] || null, env, identity.email);
