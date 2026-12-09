@@ -20,15 +20,15 @@ export function inspectPdfQuality(bytes) {
     warnings: []
   };
   const source = PDF_TEXT.decode(bytes);
-  const header = /^%PDF-\\d\\.\\d/.test(source.slice(0, 16));
-  const hasEof = /%%EOF\\s*$/.test(source);
-  const hasStartXref = /startxref\\s+\\d+\\s+%%EOF\\s*$/.test(source);
-  const pageCount = (source.match(/\\/Type\\s*\\/Page\\b/g) || []).length;
-  const titleMatch = source.match(/\\/Title\\s*\\(([^)]{1,500})\\)/);
-  const authorMatch = source.match(/\\/Author\\s*\\(([^)]{1,300})\\)/);
+  const header = /^%PDF-\d\.\d/.test(source.slice(0, 16));
+  const hasEof = /%%EOF\s*$/.test(source);
+  const hasStartXref = /startxref\s+\d+\s+%%EOF\s*$/.test(source);
+  const pageCount = (source.match(/\/Type\s*\/Page\b/g) || []).length;
+  const titleMatch = source.match(/\/Title\s*\(([^)]{1,500})\)/);
+  const authorMatch = source.match(/\/Author\s*\(([^)]{1,300})\)/);
   const metadata = {
-    title: titleMatch ? titleMatch[1].replace(/\\\\([()\\\\])/g, "$1").trim() : null,
-    author: authorMatch ? authorMatch[1].replace(/\\\\([()\\\\])/g, "$1").trim() : null
+    title: titleMatch ? titleMatch[1].replace(/\\([()\\])/g, "$1").trim() : null,
+    author: authorMatch ? authorMatch[1].replace(/\\([()\\])/g, "$1").trim() : null
   };
   const checks = [
     { key: "header", status: header ? "passed" : "failed", message: header ? "Pengepala PDF dikenal pasti." : "Pengepala PDF tidak lengkap." },
