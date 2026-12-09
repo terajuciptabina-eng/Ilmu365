@@ -1,64 +1,61 @@
 # Project status — ILMU 365
 
+Last verified: 10 December 2026
+
 ## Milestone 01: Public storefront
 
-- [x] Standalone project structure and brand direction
 - [x] Responsive editorial storefront for mobile and desktop
-- [x] Proposal-aligned 30-category data and demonstration catalogue
+- [x] Proposal-aligned 30-category catalogue
 - [x] Search, category filters, curated/latest/free filters and sorting
 - [x] Book detail view and local cart persistence
-- [x] GitHub Pages deployment workflow
-- [x] Custom domain `ilmu365.hellogomogie.com` configured
-- [x] GitHub Pages DNS check successful and Enforce HTTPS enabled
-- [x] Latest custom-domain deployment completed successfully
-- [x] First real manuscript added to storefront catalogue as editorial review (ILM009)
-- [x] Designed cover asset added and rendered in catalogue/detail view
-- [x] Metadata corrected against supplied 34-page PDF (title, author, founder, series and subtitle)
-- [x] Unapproved title blocked from free filter, price display and cart actions
-- [x] Editorial/source audit recorded
-- [x] Reconciled contents page to the 12 chapter headings present in the manuscript body
-- [x] Retail price confirmed as RM9.90 and reflected in the public catalogue record
-- [x] Editorial-review state still blocks add-to-cart and checkout
-- [x] Generated and visually checked revised 34-page PDF proof; only page 4 contents table changed
-- [ ] Complete citations and current legal-reference review before publication
+- [x] GitHub Pages deployment on `ilmu365.hellogomogie.com`
+- [x] First real manuscript ILM009 added in editorial review
+- [x] Storefront customer account and My Library UI deployed
+- [ ] Complete citations and current legal-reference review before ILM009 publication
 
-## Milestone 02: Publishing backend foundation
+## Milestone 02: Publishing backend
 
-- [x] Cloudflare Worker API source
-- [x] D1 schema and 30-category seed migration
+- [x] Cloudflare Worker API and D1 production database
+- [x] 30-category seed migration
 - [x] Public read-only catalogue and category endpoints
-- [x] Cloudflare Access JWT verification and admin email allow-list
-- [x] Protected publishing console source
-- [x] Book metadata create/update and editorial status workflow
-- [x] Rights confirmation and editorial approval gates
-- [x] Administrative audit records
-- [x] Automated tests for validation, Worker routes, CORS and catalogue integrity
-- [x] GitHub Actions quality gate before production Pages deployment
-- [ ] Create dedicated production D1 database and set its real database ID
-- [ ] Configure Cloudflare Access application and administrator allow-list
-- [ ] Deploy Worker and verify live health/catalogue/admin protection
-- [ ] Connect the deployed API to the public storefront
-
-**Important:** backend source is merged, but the Worker is not production-deployed. The storefront catalogue contains ILM009 as a real manuscript entry in editorial review; other entries remain demonstration data. The Worker is not production-deployed and the storefront currently uses the static JSON catalogue.
+- [x] Protected Admin Console and ILMU365-owned admin authentication
+- [x] Book metadata, editorial workflow, rights confirmation and audit records
+- [x] Private R2 bucket provisioning and private PDF storage binding
+- [x] Worker deployment on the same hostname under `/api/*` and `/admin*`
+- [x] Production health check reports D1 connected
+- [x] Production smoke test confirms 30 categories, public catalogue and Admin Console HTTP 200
 
 ## Milestone 03: Customer commerce and digital library
 
-- [ ] Customer registration, authentication and account recovery
-- [ ] Server-validated cart, checkout and order records
-- [ ] Malaysia payment gateway and signed webhook processing
-- [ ] Refunds, reconciliation and transactional notifications
-- [ ] Purchase entitlements and secure private e-book delivery
-- [ ] Customer library, reader, bookmarks and reading progress
+- [x] Customer registration, login and logout
+- [x] Salted PBKDF2 password hashing and minimum 9-character password rule
+- [x] Signed seven-day customer sessions with server-side revocation
+- [x] Login-attempt throttling
+- [x] Checkout requires a signed-in customer
+- [x] New ToyyibPay orders are bound to customer ID
+- [x] Server-side payment verification before paid status and entitlement insertion
+- [x] Purchase entitlements linked to customer ID
+- [x] My Library lists only books owned by the signed-in customer
+- [x] PDF delivery requires an active customer session and paid order entitlement
+- [x] PDF served from private R2 with private/no-store response headers
+- [ ] Email ownership verification and password recovery
+- [ ] Transactional email receipts and account notifications
+- [ ] Refunds and payment reconciliation operations
+- [ ] In-browser reader, bookmarks and reading progress
 - [ ] Verified-purchase reviews and moderation
+- [ ] End-to-end live payment and customer PDF delivery test with a controlled real purchase
+
+**Production boundary:** Customer account, checkout, entitlement and private PDF routes are deployed. GitHub Actions confirmed Worker deployment, D1 migration, Worker route smoke checks and GitHub Pages deployment. Automated tests passed. A real paid transaction and customer PDF download have not yet been executed; do not claim that the live purchase journey has been proven until that controlled test succeeds.
+
+**Identity boundary:** Registration currently does not verify email ownership. Password recovery is not enabled because no transactional email provider/configuration is present. Existing historic email-only entitlements are preserved but are not automatically assigned to new customer accounts.
 
 ## Milestone 04: Publishing operations expansion
 
-- [ ] Full role-based permissions and staff roles
-- [x] Protected single-version PDF manuscript upload source and admin UI (private R2 binding required)
+- [x] Protected PDF manuscript upload source and admin UI
 - [x] PDF signature and 25 MB upload validation
-- [ ] R2 bucket creation/binding and live upload verification
-- [ ] Manuscript version history and replacement workflow
-- [x] Protected editorial source register API, Publishing Console UI and manual verification workflow
+- [x] Private R2 provisioning
+- [x] Manuscript version history and restore workflow
+- [x] Editorial source register API and manual verification workflow
 - [ ] Complete human source verification and citation review for each manuscript
 - [ ] Scheduled publication and advanced audit log views
 - [ ] Publisher/author onboarding and rights agreements
@@ -70,4 +67,11 @@
 - [ ] Publisher revenue sharing and royalty statements
 - [ ] Audiobook support and multilingual editions
 
-No production customer payments, paid downloads or customer login are claimed as complete.
+## Latest production release
+
+- PR #57 merged to `main`
+- Merge commit: `03b7d5138984e68fc34bcf7795d9304d8d4a6e80`
+- Pull-request CI and storefront validation: passed
+- Production D1 migration: passed
+- Cloudflare Worker deployment and same-host route verification: passed
+- GitHub Pages deployment: passed after retrying a transient GitHub Pages artifact lookup failure
