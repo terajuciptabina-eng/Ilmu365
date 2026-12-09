@@ -120,3 +120,33 @@
   .dialog-details p{font-size:11px;line-height:1.6;margin:10px 0}
   .dialog-details .price{margin:12px 0;font-size:16px}
 }
+
+/* Keep the native modal fixed to the viewport, not the document scroll position */
+.book-dialog[open]{
+  position:fixed;
+  inset:50% auto auto 50%;
+  transform:translate(-50%,-50%);
+  margin:0;
+}
+.book-dialog[open] #book-dialog-content{
+  min-height:0;
+  max-height:calc(88dvh - 100px);
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+}
+.book-dialog[open] #book-dialog-action{
+  position:sticky;
+  bottom:0;
+  flex:0 0 auto;
+}
+@media(max-width:700px){
+  .book-dialog[open]{
+    inset:50% auto auto 50%;
+    width:calc(100% - 24px);
+    max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    transform:translate(-50%,-50%);
+  }
+  .book-dialog[open] #book-dialog-content{
+    max-height:calc(100dvh - 210px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+}
