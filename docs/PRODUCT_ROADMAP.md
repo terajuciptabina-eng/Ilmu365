@@ -151,3 +151,12 @@ Do not commit provider secrets or private book files to this public repository.
 - Catalogue page_count is 35; availability remains editorial_review and the title remains non-purchasable.
 - JAKIM references are explicitly described as support for Malay meanings/translations only; Arabic artwork still requires verification against an authorised mushaf by a qualified reviewer.
 - Legal review, independent human copy-edit, rights/licence evidence, final art permissions, private R2 upload and paid-delivery acceptance tests remain open.
+
+
+### ILM009 proof update — v2.2
+
+- The 35-page A4 proof has been updated to v2.2.
+- All 18 bibliography access dates are now 10 December 2026.
+- Corrected JAKIM source attribution is maintained: the official sources support the cited Malay meanings/translations; Arabic artwork still requires independent review against an authorised mushaf.
+- Catalogue page_count remains 35 and availability remains editorial_review.
+- Publication gates remain open.
