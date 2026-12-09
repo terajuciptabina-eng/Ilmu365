@@ -7,7 +7,7 @@
 **Edition / format:** Edisi Pertama / E-Book  
 **Source manuscript:** editable RTF document uploaded with `.doc` extension; converted to DOCX for editorial work  
 **Source length:** 34 PDF pages before editorial changes  
-**Working proof:** 36-page editorial draft v1.3 (TOC, selected legal/religious-text corrections and bibliography added)  
+**Working proof:** 36-page editorial proof v1.9, with 18 bibliography entries and a 12-chapter contents page (TOC, selected legal/religious-text corrections and bibliography added)  
 **Editorial state:** HOLD — not approved for sale  
 **Prepared:** 9 December 2026  
 **Contents-page proof:** `NGO_atau_polis_ILM009_TOC_dikemaskini.pdf` (34 pages; revised PDF page 4)
@@ -15,11 +15,11 @@
 ## Manuscript metadata verified from the supplied PDF
 
 - The title page (PDF page 5) gives the title, subtitle, author and series.
-- Copyright / publication page (PDF page 2) says © 2026 ILMU 365, Edisi Pertama, and format Buku Digital (E-Book).
+- Copyright / publication page (PDF page 2) now attributes copyright to Sukhairi bin Napiah and identifies ILMU 365 as publisher with author permission; the written licence scope and supporting evidence still need to be retained.
 - The publisher's foreword (PDF pages 3–4) is signed by **Khairi Napiah**, identified as Pengasas ILMU 365. This is distinct from the named author, **Sukhairi bin Napiah**. Do not collapse these fields into one person.
 - The editable source manuscript contains 12 substantive chapters, but its original contents table listed 18 entries and did not match the chapter body. The contents table has now been rebuilt to match the 12 actual chapter headings in the uploaded source.
-- The working editorial proof has been generated as a 36-page PDF, including a new references section. This is a working draft, not the approved publication file.
-- The cover artwork was retained in the editable DOCX. The final proof still requires complete page-by-page design and copy-edit review.
+- The current working editorial proof v1.9 is a 36-page A4 PDF, including an 18-entry references section. This is a working draft, not the approved publication file.
+- The cover artwork was retained in the editable DOCX. The proof has had an AI-assisted editorial language/structure pass, but independent human proofreading, legal/religious review and final pre-publication page QC remain outstanding.
 - A full chapter-by-chapter audit, including the two visually inspected Quran excerpts, legal precision flags, source list and release checklist, is recorded in [ILM009 manuscript audit](ILM009-manuscript-audit.md).
 
 ## Source checks completed
@@ -37,14 +37,14 @@
 - Replace incomplete citation placeholders in the manuscript such as “Sinar Harian+1”, “Federal Legislation Malaysia”, “eprints.kehakiman.gov.my+1”, and standalone publisher names with complete bibliographic entries and direct URLs.
 - For the 2017 PPIM matter, add the exact court / news archive reference and verify the eventual case outcome before any edition implies guilt. The manuscript itself says the final outcome could not be verified; preserve that caution unless new primary records are found.
 - Recheck the current consolidated text, amendments and commencement status of every statute immediately before publication. The manuscript's Act list is a reading list, not proof that each provision is current. In particular, verify Penal Code, Act 574; Criminal Procedure Code, Act 593; Defamation Act 1957, Act 286; Consumer Protection Act 1999, Act 599; Communications and Multimedia Act 1998, Act 588; and Societies Act 1966, Act 832. The official Laws of Malaysia portal notes that its online reprints are updated to the date stated on each Act and that Gazette publications remain legally authoritative.
-- The section 27 summary above is a preliminary source check, not a substitute for a qualified Malaysian legal review of the exact facts, exceptions and current text.
+- The section 27 summary above is a preliminary source check against the AGC-hosted 18 October 2021 reprint, not a substitute for a qualified Malaysian legal review of later amendments, commencement, exact facts and exceptions.
 - Keep all live-case language neutral: “disiasat”, “direman”, “didakwa” and “disabitkan” are not interchangeable. Do not describe a person as guilty based solely on a remand or police investigation.
 - Attribute claims about incidents, allegations and public statements to the named source and date. Do not generalise a particular allegation to all NGOs or all members of a community.
 - In the working editorial draft, Surah al-Ma'idah 5:8 and Surah al-Hujurat 49:6 have been set as complete Arabic verses with full Malay meanings; the Arabic has been placed as high-resolution artwork to preserve shaping and legibility. The translations were checked against JAKIM materials. A qualified Quranic text/translation reviewer must still proofread both before publication.
-- A 14-entry references section with article titles, dates and direct URLs has been added to the working draft. Match each in-text citation to the bibliography and add access dates during final proof.
+- An 18-entry references section with article titles, dates, direct URLs and access dates (9 December 2026) is included in proof v1.9. Final citation matching and independent bibliographic proof remain required.
 - Chapter 10 now states the TTPM RM50,000 ceiling, three-year accrual period and consumer eligibility distinction; the claim must still be within the Tribunal's subject-matter jurisdiction. Official guidance: https://ttpm.kpdn.gov.my/Bidang_Kuasa_Tribunal.html?lang=bm.
-- Chapter 3 now explains section 27(1) and the specific property-related scope of section 27(5). The Act 593 source used is a 2018 reprint, so current amendments and commencement must be checked by a Malaysian legal reviewer.
-- A structural/typographic proof pass v1.3 has separated the Chapter 11 title from its subtitle, separated the “Jika wajah anda disebarkan” subheading from the preceding emergency advice, separated the Chapter 12 title from its subtitle, separated the author signature from the closing sentence, and corrected the split spelling “undang- undang” to “undang-undang”. This is not a full professional copy-edit.
+- Chapter 3 now explains section 27(1) and the specific property-related scope of section 27(5). The Act 593 source used in proof v1.9 is the AGC-hosted reprint dated 18 October 2021; later amendments and commencement must still be checked by a Malaysian legal reviewer.
+- Editorial proof passes through v1.9 have separated the Chapter 11 title from its subtitle, separated the “Jika wajah anda disebarkan” subheading from the preceding emergency advice, separated the Chapter 12 title from its subtitle, separated the author signature from the closing sentence, and corrected the split spelling “undang- undang” to “undang-undang”. This is not a full professional copy-edit.
 - Complete a full copy-edit and final proofread of the entire manuscript, not only the contents page.
 
 ## Commercial / distribution gate
@@ -74,4 +74,35 @@
 
 ## Current release decision
 
-**HOLD — ILM009 is not approved for sale.** An editable working draft v1.3 has been created from the newly supplied source file, the contents table has been aligned to the 12 actual chapters, selected legal wording and Quran text have been improved, and a further structural/typographic proof pass has been completed, and a references section has been added. Outstanding legal/religious professional review, factual verification, citation matching, full copy-edit, final design QC and secure-delivery gates must pass before publication.
+**HOLD — ILM009 is not approved for sale.** An editable working draft v1.9 has been created from the newly supplied source file, the contents table has been aligned to the 12 actual chapters, selected legal wording and Quran text have been improved, and a further structural/typographic proof pass has been completed, and a references section has been added. Outstanding legal/religious professional review, factual verification, citation matching, full copy-edit, final design QC and secure-delivery gates must pass before publication.
+
+
+## Current proof update — 9 December 2026 (v1.9)
+
+This section supersedes earlier proof-version notes above.
+
+- Current files: `ILM009_NGO_atau_Polis_Draf_Editorial_v1_9.docx` and `ILM009_NGO_atau_Polis_Draf_Editorial_v1_9.pdf` (36 A4 pages).
+- The contents table matches the 12 chapter headings in the manuscript body.
+- Chapter 6 and Chapter 8 title/subtitle collisions have been separated. Chapter 11/12 structural fixes from the previous proof remain.
+- Literal Markdown asterisks were removed from the imprint/tagline page.
+- The 2017 PPIM case attribution was aligned to the cited MalaysiaGazette report; the final case outcome remains unverified and no guilt is implied.
+- The 7 December 2026 Bukit Bintang activist remand is expressly described as an investigation step, not a conviction. The unverified statement about the activist's intended defence was removed.
+- Criminal Procedure Code section 27(1) and 27(5) text is now referenced to the AGC-hosted 18 October 2021 reprint. The text itself warns that later amendments and commencement must be checked.
+- The Societies Act is cited as Act 832 (Revised 2021), not Act 335.
+- The TTPM ceiling, three-year accrual period, consumer definition and jurisdiction exclusions are described with official TTPM references.
+- Quranic Arabic and Malay text for al-Ma'idah 5:8 and al-Hujurat 49:6 are presented in full in the working proof and checked against JAKIM source material. A qualified Quranic reviewer must still approve the exact text and translation.
+- Copyright attribution no longer claims ILMU 365 owns the copyright absent evidence of assignment. The written licence scope (digital publication, territory, term, distribution and artwork rights) must still be confirmed.
+- Bibliography expanded to 18 entries with access dates of 9 December 2026.
+- An AI-assisted editorial language/structure pass has been performed across the 12-chapter proof. This is not a substitute for an independent human Malay copy-editor/proofreader.
+
+## Current outstanding release gates
+
+1. Written rights/licence evidence and artwork permissions retained in the publisher's records.
+2. Qualified Malaysian legal practitioner review of every legal statement, statute version, amendment and commencement date.
+3. Qualified Quranic text/translation review and sign-off.
+4. Independent human copy-edit/proofread and final citation matching.
+5. Final pre-publication visual QC and approved master file.
+6. Private R2 upload, payment webhook, entitlement and expiring-download end-to-end tests.
+7. Recorded editorial and publication approval.
+
+**Release decision remains HOLD. ILM009 must remain non-purchasable.**
