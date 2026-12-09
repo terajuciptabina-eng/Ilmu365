@@ -59,7 +59,7 @@ async function publicBooks(url, env) {
   }
   const where = conditions.join(" AND ");
   const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM books b WHERE " + where).bind(...bindings).first();
-  const sql = "SELECT b.id, b.slug, b.title, b.author, b.category_slug, c.name AS category, b.description, b.price_minor, b.price_set, b.is_featured, b.currency, b.cover_path, b.sample_path, b.published_at, CASE WHEN b.price_set = 1 AND b.price_minor > 0 AND b.private_ebook_key IS NOT NULL AND b.private_ebook_key != '' THEN 'available' ELSE 'unavailable' END AS availability FROM books b JOIN categories c ON c.slug = b.category_slug WHERE " + where + " ORDER BY b.published_at DESC LIMIT ? OFFSET ?";
+  const sql = "SELECT b.id, b.slug, b.title, b.author, b.category_slug, c.name AS category, b.description, b.price_minor, b.price_set, b.is_featured, b.currency, b.cover_path, b.sample_path, b.published_at, CASE WHEN b.price_set = 1 AND b.price_minor > 0 AND b.private_ebook_key IS NOT NULL AND b.private_ebook_key != '' AND EXISTS (SELECT 1 FROM ebook_versions ev WHERE ev.book_id = b.id AND ev.is_active = 1 AND ev.qc_status = 'passed') THEN 'available' ELSE 'unavailable' END AS availability FROM books b JOIN categories c ON c.slug = b.category_slug WHERE " + where + " ORDER BY b.published_at DESC LIMIT ? OFFSET ?";
   const { results } = await env.DB.prepare(sql).bind(...bindings, limit, offset).all();
   return json({ books: results, pagination: { total: count.total, limit, offset } }, 200, { "cache-control": "public, max-age=60, s-maxage=300" });
 }
