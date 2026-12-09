@@ -33,6 +33,7 @@ jobs:
       - name: Run automated tests
         run: npm test
   deploy:
+    if: github.event_name != 'pull_request'
     needs: quality
     environment:
       name: github-pages
