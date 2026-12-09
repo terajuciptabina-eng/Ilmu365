@@ -82,6 +82,6 @@ test("ILM009 shows confirmed RM9.90 while remaining unavailable for purchase in 
   assert.equal(book.price, 9.90);
   assert.equal(book.availability, "editorial_review");
   assert.ok(app.includes("const priceLabel=Number(book.price)===0&&!review?'PERCUMA':money(book.price)"));
-  assert.match(app, /review\\?\\s*''\\s*:\\s*'<button class=/);
+  assert.ok(app.includes("review?'':'<button"));
   assert.ok(app.includes("book.availability==='editorial_review'?'<p class="));
 });
