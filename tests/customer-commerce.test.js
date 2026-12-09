@@ -48,7 +48,9 @@ test("checkout requires an authenticated account and binds each order to custome
 test("customer account schema links orders and entitlements to the account", () => {
   assert.match(migration, /CREATE TABLE IF NOT EXISTS customers/);
   assert.match(migration, /ALTER TABLE commerce_orders ADD COLUMN customer_id/);
-  assert.match(migration, /ALTER TABLE commerce_entitlements ADD COLUMN customer_id/);
+  assert.match(migration, /CREATE TABLE commerce_entitlements/);
+  assert.match(migration, /customer_id TEXT REFERENCES customers\\(id\\)/);
+  assert.match(migration, /UNIQUE\\(customer_id,book_id\\)/);
 });
 
 test("storefront exposes registration, login, logout and My Library", () => {
