@@ -23,3 +23,13 @@ test("manuscript QC migration adds persisted report fields", () => {
   assert.match(sql, /qc_report_json/);
   assert.match(sql, /page_count/);
 });
+
+test("admin and commerce migration creates dedicated roles, orders and entitlement tables", () => {
+  const sql = readFileSync(new URL("../migrations/0009_admin_auth_commerce.sql", import.meta.url), "utf8");
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS admin_users/);
+  assert.match(sql, /super_admin/);
+  assert.match(sql, /session_version/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS commerce_orders/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS commerce_entitlements/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS admin_login_attempts/);
+});
