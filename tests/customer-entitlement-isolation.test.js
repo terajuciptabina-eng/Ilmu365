@@ -11,7 +11,7 @@ function base64url(value) {
   const bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return btoa(binary).replace(/=/g, "").replaceAll("+", "-").replaceAll("/", "_");
 }
 
 async function customerToken(id) {
@@ -86,8 +86,8 @@ test("only the purchasing customer can read the private PDF", async () => {
   const env = makeEnv();
   const ownerResponse = await request("/api/customer/books/" + BOOK_ID + "/pdf", OWNER_ID, env);
   assert.equal(ownerResponse.status, 200);
-  assert.match(ownerResponse.headers.get("content-type"), /application\\/pdf/);
-  assert.match(ownerResponse.headers.get("cache-control"), /private, no-store/);
+  assert.ok(ownerResponse.headers.get("content-type").includes("application/pdf"));
+  assert.ok(ownerResponse.headers.get("cache-control").includes("private, no-store"));
   assert.equal(await ownerResponse.text(), new TextDecoder().decode(env.objectBytes));
 
   const otherResponse = await request("/api/customer/books/" + BOOK_ID + "/pdf", OTHER_ID, env);
@@ -123,9 +123,9 @@ test("My Library query scopes both entitlement and paid order to the signed-in c
   const query = env.queries.find(item => item.sql.includes("FROM commerce_entitlements e"));
   assert.ok(query);
   assert.deepEqual(query.args, [OWNER_ID, OWNER_ID]);
-  assert.match(query.sql, /o\\.status = 'paid'/);
-  assert.match(query.sql, /e\\.customer_id = \\?/);
-  assert.match(query.sql, /o\\.customer_id = \\?/);
+  assert.ok(query.sql.includes("o.status = 'paid'"));
+  assert.ok(query.sql.includes("e.customer_id = ?"));
+  assert.ok(query.sql.includes("o.customer_id = ?"));
 });
 
 test("PDF endpoint rejects missing or invalid customer sessions before entitlement lookup", async () => {
