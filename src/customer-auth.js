@@ -79,8 +79,7 @@ async function sendEmail(env, to, subject, html) {
     body: JSON.stringify({ from: env.CUSTOMER_EMAIL_FROM, to: [to], subject, html })
   });
   if (!response.ok) {
-    const detail = await response.text().catch(() => "");
-    console.error("ILMU365 email delivery failed", response.status, detail.slice(0, 300));
+    console.error("ILMU365 email delivery failed", response.status);
     throw new Error("E-mel tidak dapat dihantar buat masa ini.");
   }
 }
