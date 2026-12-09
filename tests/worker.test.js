@@ -191,6 +191,18 @@ test("editorial source register is protected by ILMU365 admin authentication", a
 });
 
 // Regression: the audit route must verify Access before reading any audit rows.
+test("administrator commerce orders endpoint is protected by ILMU365 admin authentication", async () => {
+  const response = await worker.fetch(new Request(api("/api/admin/orders")), env);
+  assert.equal(response.status, 401);
+});
+
+test("publishing console exposes the order and payment monitoring entry point", () => {
+  assert.match(adminHtml, /id="orders-nav"/);
+  assert.match(adminHtml, /id="orders-dialog"/);
+  assert.match(adminHtml, /\/api\/admin\/orders/);
+  assert.match(adminHtml, /Paparan ini tidak mengubah transaksi/);
+});
+
 test("administrator audit endpoint is protected by ILMU365 admin authentication", async () => {
   const response = await worker.fetch(new Request(api("/api/admin/audit?limit=20")), env);
   assert.equal(response.status, 401);
