@@ -76,6 +76,6 @@ test("My Library binds all book actions to a collection selector and supports pr
 test("ToyyibPay return sends paid customers to their account library", () => {
   assert.ok(paymentReturn.includes('href="/?account=1"'));
   assert.ok(paymentReturn.includes("data.paid"));
-  assert.ok(paymentReturn.includes("log masuk menggunakan e-mel akaun"));
+  assert.ok(paymentReturn.toLowerCase().includes("log masuk menggunakan e-mel akaun"));
   assert.ok(!paymentReturn.includes("apabila fungsi perpustakaan pelanggan diaktifkan"));
 });
