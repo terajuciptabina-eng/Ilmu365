@@ -21,8 +21,12 @@ export function validateBookInput(input, { partial = false } = {}) {
     output.description = input.description.trim();
   }
   if (Object.hasOwn(input, "price_minor")) {
-    if (!Number.isSafeInteger(input.price_minor) || input.price_minor < 0 || input.price_minor > 100000000) return { ok: false, error: "Harga mesti nombor integer sen MYR yang sah." };
-    output.price_minor = input.price_minor;
+    if (input.price_minor === null) { output.price_minor = 0; output.price_set = 0; }
+    else {
+      if (!Number.isSafeInteger(input.price_minor) || input.price_minor < 0 || input.price_minor > 100000000) return { ok: false, error: "Harga mesti nombor integer sen MYR yang sah atau kosong untuk belum ditetapkan." };
+      output.price_minor = input.price_minor;
+      output.price_set = 1;
+    }
   }
   if (Object.hasOwn(input, "is_featured")) {
     if (typeof input.is_featured !== "boolean") return { ok: false, error: "is_featured mesti boolean." };
@@ -55,7 +59,8 @@ export function canTransitionStatus(currentStatus, nextStatus, book) {
   const transitions = { draft: ["review"], review: ["approved"], approved: ["published"], published: ["archived"], archived: [] };
   if (!transitions[currentStatus]?.includes(nextStatus)) return false;
   if (nextStatus === "approved" || nextStatus === "published") {
-    return Number(book.rights_confirmed) === 1 && Number(book.editorial_approved) === 1;
+    if (Number(book.rights_confirmed) !== 1 || Number(book.editorial_approved) !== 1) return false;
   }
+  if (nextStatus === "published") return Number(book.price_set) === 1;
   return true;
 }
