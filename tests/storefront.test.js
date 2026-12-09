@@ -81,7 +81,7 @@ test("ILM009 shows confirmed RM9.90 while remaining unavailable for purchase in 
   const book = books.find((item) => item.id === "ILM009");
   assert.equal(book.price, 9.90);
   assert.equal(book.availability, "editorial_review");
-  assert.match(app, /const priceLabel=Number\(book\.price\)===0&&!review\?'PERCUMA':money\(book\.price\)/);
-  assert.match(app, /book\.availability==='editorial_review'\?'':?'<button/);
-  assert.match(app, /book\.availability==='editorial_review'\?'<p class="editorial-notice"/);
+  assert.ok(app.includes("const priceLabel=Number(book.price)===0&&!review?'PERCUMA':money(book.price)"));
+  assert.ok(app.includes("book.availability==='editorial_review'?'':'<button class="));
+  assert.ok(app.includes("book.availability==='editorial_review'?'<p class="));
 });
