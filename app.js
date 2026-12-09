@@ -180,7 +180,7 @@ async function loadCatalogue(){
     const demoBooks=await demoResponse.json();
     const liveTitles=new Set(liveBooks.map(book=>String(book.title).toLocaleLowerCase('ms')));
     return {
-      books:[...liveBooks,...demoBooks.filter(book=>!liveTitles.has(String(book.title).toLocaleLowerCase('ms')))],
+      books:liveBooks,
       categories:categoryPayload.categories.map(category=>category.name)
     };
   }
