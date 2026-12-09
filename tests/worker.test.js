@@ -71,7 +71,7 @@ test("custom-domain CORS preflight is accepted", async () => {
     }
   }), env);
   assert.equal(response.status, 204);
-  assert.equal(response.headers.get("access-control-allow-origin"), "https://ilmu365.hellogomie.com");
+  assert.equal(response.headers.get("access-control-allow-origin"), "https://ilmu365.hellogomogie.com");
   assert.match(response.headers.get("access-control-allow-methods"), /GET/);
 });
 
