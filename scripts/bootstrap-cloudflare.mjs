@@ -32,7 +32,7 @@ async function cf(path, options = {}) {
   return payload.result;
 }
 
-const databases = await cf("/d1/database?per_page=100");
+const databases = await cf("/d1/database?per_page=1000");
 let database = databases.find((item) => item.name === "ilmu365-db");
 if (!database) {
   database = await cf("/d1/database", { method: "POST", body: JSON.stringify({ name: "ilmu365-db" }) });
@@ -41,9 +41,10 @@ if (!database) {
   console.log("Reusing the existing D1 database named ilmu365-db in the selected account.");
 }
 
-const buckets = await cf("/r2/buckets?per_page=100");
+const bucketResponse = await cf("/r2/buckets?per_page=1000");
+const buckets = bucketResponse.buckets || [];
 if (!buckets.some((item) => item.name === "ilmu365-private-books")) {
-  await cf("/r2/buckets", { method: "POST", body: JSON.stringify({ name: "ilmu365-private-books" }) });
+  await cf("/r2/buckets", { method: "POST", body: JSON.stringify({ name: "ilmu365-private-books", locationHint: "apac" }) });
   console.log("Created private R2 bucket ilmu365-private-books (no public domain is configured).");
 } else {
   console.log("Reusing the existing R2 bucket ilmu365-private-books.");
