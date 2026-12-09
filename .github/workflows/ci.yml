@@ -1,0 +1,30 @@
+name: ILMU365 CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ilmu365-ci
+  cancel-in-progress: true
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install
+      - name: Syntax checks
+        run: |
+          node --check app.js
+          node --check src/worker.js
+          node --check src/auth.js
+          node --check src/payments.js
+          node --check scripts/bootstrap-cloudflare.mjs
+      - name: Automated tests
+        run: npm test
