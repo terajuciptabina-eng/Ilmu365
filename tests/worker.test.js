@@ -110,3 +110,8 @@ test("private manuscript upload validates PDF signature and size", () => {
   assert.equal(validatePdfUpload(new TextEncoder().encode("not a pdf")).ok, false);
   assert.equal(validatePdfUpload(new Uint8Array(25 * 1024 * 1024 + 1)).status, 413);
 });
+
+test("editorial source register is protected by Cloudflare Access", async () => {
+  const response = await worker.fetch(new Request(api("/api/admin/books/00000000-0000-4000-8000-000000000009/sources")), env);
+  assert.equal(response.status, 401);
+});
