@@ -127,7 +127,7 @@ test("admin console uses collection selectors for delegated action button lists"
   const source = readFileSync(new URL("../src/admin.js", import.meta.url), "utf8");
   for (const selector of ["[data-readiness-edit]", "[data-edit]", "[data-sources]", "[data-transition]", "[data-verify]", "[data-restore-version]", "[data-view-qc]"]) {
     assert.ok(source.includes('$("' + selector + '").forEach'), selector + " must use querySelectorAll collection helper");
-    assert.ok(!source.includes('$("' + selector + '").forEach'), selector + " must not call forEach on querySelector result");
+    assert.doesNotMatch(source, new RegExp('(^|[^$])\\\\$\\\\("' + selector.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\    assert.ok(!source.includes('$("' + selector + '").forEach'), selector + " must not call forEach on querySelector result");") + '"\\\\)\\\\.forEach'), selector + " must not call forEach on querySelector result");
   }
 });
 
