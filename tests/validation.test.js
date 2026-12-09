@@ -20,7 +20,7 @@ test("only internal asset paths are accepted", () => {
   assert.equal(validateBookInput({ title: "A", author: "B", category_slug: "x", cover_path: "https://example.com/a.webp" }).ok, false);
 });
 test("editorial workflow requires review and approval before publishing", () => {
-  const approved = { rights_confirmed: 1, editorial_approved: 1 };
+  const approved = { rights_confirmed: 1, editorial_approved: 1, price_set: 1 };
   assert.equal(canTransitionStatus("draft", "review", approved), true);
   assert.equal(canTransitionStatus("draft", "published", approved), false);
   assert.equal(canTransitionStatus("review", "approved", approved), true);
