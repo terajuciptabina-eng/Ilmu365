@@ -3,7 +3,7 @@ const dec = new TextDecoder();
 const b64 = bytes => {
   let value = "";
   for (const byte of bytes) value += String.fromCharCode(byte);
-  return btoa(value).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return btoa(value).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 };
 const un64 = value => Uint8Array.from(
   atob(value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4)),
@@ -40,7 +40,7 @@ async function issueToken(customer, env) {
   return input + "." + b64(new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(input))));
 }
 export async function authenticateCustomer(request, env) {
-  const match = (request.headers.get("authorization") || "").match(/^Bearer\\s+(.+)$/i);
+  const match = (request.headers.get("authorization") || "").match(/^Bearer\s+(.+)$/i);
   if (!match || !env.JWT_SECRET) return null;
   try {
     const [headerPart, payloadPart, signature] = match[1].split(".");
@@ -134,7 +134,7 @@ export async function customerAuthRoute(request, url, env) {
     const email = String(body.email || "").trim().toLowerCase();
     const name = String(body.name || "").trim();
     const password = String(body.password || "");
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || name.length < 2 || name.length > 120 || password.length < 9 || password.length > 128)
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || name.length < 2 || name.length > 120 || password.length < 9 || password.length > 128)
       return reply({ error: "Nama, e-mel sah dan kata laluan minimum 9 aksara diperlukan." }, 400);
     const verification = emailVerificationEnabled(env);
     if (verification && !emailConfigured(env)) return reply({ error: "Pengesahan e-mel belum dikonfigurasi. Sila cuba kemudian." }, 503);
@@ -191,7 +191,7 @@ export async function customerAuthRoute(request, url, env) {
     if (!emailVerificationEnabled(env) || !emailConfigured(env)) return reply({ error: "Fungsi pengesahan e-mel belum tersedia." }, 503);
     const body = await bodyJson(request);
     const email = String(body?.email || "").trim().toLowerCase();
-    if (/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       const user = await env.DB.prepare("SELECT id,email,display_name,is_active,session_version,email_verified_at FROM customers WHERE email=?").bind(email).first();
       if (user?.is_active && !user.email_verified_at) {
         try { await issueEmailAction(user, "verify_email", request.url, env); } catch {}
@@ -203,7 +203,7 @@ export async function customerAuthRoute(request, url, env) {
     if (!emailConfigured(env)) return reply({ error: "Pemulihan kata laluan belum tersedia kerana penyedia e-mel belum dikonfigurasi." }, 503);
     const body = await bodyJson(request);
     const email = String(body?.email || "").trim().toLowerCase();
-    if (/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       const user = await env.DB.prepare("SELECT id,email,display_name,is_active FROM customers WHERE email=?").bind(email).first();
       if (user?.is_active) {
         try { await issueEmailAction(user, "password_reset", request.url, env); } catch {}
