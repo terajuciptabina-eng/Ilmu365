@@ -46,7 +46,7 @@ h1{font:600 34px/1.15 var(--serif);margin:8px 0 7px;letter-spacing:-.4px}.sub{co
 <body>
 <header class="topbar"><a class="brand" href="/admin"><span class="brand-mark">365</span><span class="brand-name">ILMU 365<small>PUBLISHING CONSOLE</small></span></a><div class="top-right"><span class="secure"><i></i> Akses pentadbir disahkan</span><span id="admin-email">Admin</span></div></header>
 <div class="shell">
-<aside class="sidebar"><div class="side-label">PENGURUSAN</div><button class="side-link active"><span class="side-icon">▤</span>Katalog buku</button><button class="side-link" id="review-nav"><span class="side-icon">◷</span>Semakan editorial</button><div class="side-label" style="margin-top:29px">SISTEM</div><button class="side-link" id="audit-nav"><span class="side-icon">⌁</span>Log aktiviti</button><div class="side-note"><b>Aliran penerbitan</b>Draf → Semakan → Diluluskan → Diterbitkan. Setiap buku memerlukan pengesahan hak cipta dan kelulusan editorial.</div></aside>
+<aside class="sidebar"><div class="side-label">PENGURUSAN</div><button class="side-link active"><span class="side-icon">▤</span>Katalog buku</button><button class="side-link" id="review-nav"><span class="side-icon">◷</span>Semakan editorial</button><div class="side-label" style="margin-top:29px">SISTEM</div><button class="side-link" type="button" disabled title="Akan dibuka dalam fasa audit" style="opacity:.55;cursor:not-allowed"><span class="side-icon">⌁</span>Log aktiviti · Akan datang</button><div class="side-note"><b>Aliran penerbitan</b>Draf → Semakan → Diluluskan → Diterbitkan. Setiap buku memerlukan pengesahan hak cipta dan kelulusan editorial.</div></aside>
 <main class="main">
 <div class="breadcrumb">ILMU 365 <span>/</span> PENGURUSAN KANDUNGAN</div>
 <div class="heading"><div><div class="eyebrow">PUSAT PENERBITAN</div><h1>Pengurusan katalog</h1><p class="sub">Urus manuskrip, semakan editorial dan penerbitan buku dalam satu ruang.</p></div><button class="btn btn-primary" id="new-book">＋ Buku baharu</button></div>
@@ -125,11 +125,11 @@ await load();fillCategories();
 $("#new-book").addEventListener("click",()=>openEditor(null));
 $("#close-editor").addEventListener("click",closeEditor);$("#cancel-editor").addEventListener("click",closeEditor);
 $("#save-draft").addEventListener("click",()=>$("#book-form").requestSubmit());
-$("#book-form").addEventListener("submit",async event=>{event.preventDefault();try{await save("draft")}catch(error){toast(error.message)}});
+$("#book-form").addEventListener("submit",async event=>{event.preventDefault();try{await save(null)}catch(error){toast(error.message)}});
 $("#tabs").addEventListener("click",event=>{const tab=event.target.closest("[data-status]");if(!tab)return;state.filter=tab.dataset.status;render()});
 $("#search").addEventListener("input",event=>{state.query=event.target.value.trim().toLowerCase();render()});
 $("#review-nav").addEventListener("click",()=>{state.filter="review";render()});
-$("#audit-nav").addEventListener("click",()=>toast("Audit log API tersedia dalam pangkalan data; paparan audit terperinci akan menyusul."));
+
 $("#editor").addEventListener("click",event=>{if(event.target.id==="editor")closeEditor()});
 init();
 })();
