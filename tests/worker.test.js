@@ -115,6 +115,14 @@ test("owner bootstrap accepts passwords from 9 characters and rejects shorter pa
   assert.match(adminHtml, /id="auth-password"[^>]*minlength="9"/);
 });
 
+test("admin password hashing uses the Cloudflare Workers Web Crypto PBKDF2 limit", () => {
+  const authSource = readFileSync(new URL("../src/auth.js", import.meta.url), "utf8");
+  assert.match(authSource, /iterations:100000/);
+  assert.match(authSource, /pbkdf2-sha256\\$100000\\$/);
+  assert.match(authSource, /rounds!=="100000"/);
+  assert.doesNotMatch(authSource, /210000/);
+});
+
 test("admin console includes owner bootstrap, login and logout controls", () => {
   assert.match(adminHtml, /Daftar pemilik pertama/);
   assert.match(adminHtml, /ilmu365_admin_token/);
