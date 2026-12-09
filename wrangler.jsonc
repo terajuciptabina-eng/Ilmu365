@@ -20,7 +20,7 @@
   ],
   "vars": {
     "ALLOWED_ORIGINS": "https://ilmu365.hellogomogie.com,https://terajuciptabina-eng.github.io,http://localhost:4173,http://127.0.0.1:4173",
-    "TOYYIBPAY_MODE": "sandbox"
+    "TOYYIBPAY_MODE": "production"
   },
   "d1_databases": [
     {
