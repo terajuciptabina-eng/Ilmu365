@@ -160,3 +160,11 @@ Do not commit provider secrets or private book files to this public repository.
 - Corrected JAKIM source attribution is maintained: the official sources support the cited Malay meanings/translations; Arabic artwork still requires independent review against an authorised mushaf.
 - Catalogue page_count remains 35 and availability remains editorial_review.
 - Publication gates remain open.
+
+
+### ILM009 proof update — v2.3
+
+- The 35-page A4 working proof is v2.3.
+- Section 27 references now point to the AGC online updated Act 593 text as at 4 July 2023, which itself disclaims authentic-text status until formal reprint. Legal verification remains outstanding.
+- Catalogue page_count remains 35 and availability remains editorial_review.
+- No manuscript/PDF is committed to the public repository. Release gates remain open.
