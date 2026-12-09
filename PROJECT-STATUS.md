@@ -42,7 +42,7 @@ Last verified: 10 December 2026
 - [ ] Configure Resend API key and verified sender in Cloudflare; enable CUSTOMER_EMAIL_VERIFICATION only after configuration
 - [ ] Transactional email receipts and account notifications
 - [x] Super-admin read-only order and payment monitoring (search, status filters, pagination, line-item summaries and aggregate totals)
-- [ ] Refund processing and gateway-to-ledger reconciliation
+- [x] Read-only per-order ToyyibPay reconciliation checks for successful transaction, amount, payment reference and database status mismatches\n- [ ] Refund processing and automated gateway-to-ledger reconciliation ledger
 - [x] In-browser PDF reader and authenticated PDF download from My Library
 - [ ] Bookmarks and reading progress
 - [ ] Verified-purchase reviews and moderation
