@@ -31,7 +31,7 @@ ILMU 365 is a Malaysian digital publishing platform focused on discovering, publ
 - Checkout requires a signed-in customer and associates each new order with that customer ID.
 - ToyyibPay payment settlement is verified server-side before an order is marked paid and entitlements are issued.
 - My Library lists purchases belonging to the authenticated customer.
-- Super-admin order operations view provides paginated order search, customer/order identifiers, line-item summaries, ToyyibPay Bill Code/payment reference, payment status and aggregate totals. The view is read-only and does not initiate refunds or alter payment records.
+- Super-admin order operations view provides paginated order search, customer/order identifiers, line-item summaries, ToyyibPay Bill Code/payment reference, payment status and aggregate totals. The view is read-only and does not initiate refunds or alter payment records. Super admins can also query ToyyibPay transactions per order to identify database/gateway status, amount or reference mismatches without changing the order or entitlement.
 - An in-browser PDF reader and authenticated PDF download are available from My Library.
 - Paid PDF delivery is authorized server-side against the customer ID and a paid order entitlement. Files are served from private R2 with private/no-store cache headers; no public R2 URL is exposed.
 
