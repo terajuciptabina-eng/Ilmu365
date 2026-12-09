@@ -7,9 +7,9 @@
 **Edition / format:** Edisi Pertama / E-Book  
 **Source manuscript:** editable RTF document uploaded with `.doc` extension; converted to DOCX for editorial work  
 **Source length:** 34 PDF pages before editorial changes  
-**Working proof:** 36-page editorial proof v1.9, with 18 bibliography entries and a 12-chapter contents page (TOC, selected legal/religious-text corrections and bibliography added)  
+**Working proof:** 36-page editorial proof v2.0, with 18 bibliography entries and a 12-chapter contents page (TOC, selected legal/religious-text corrections, corrected JAKIM source attribution and bibliography)  
 **Editorial state:** HOLD — not approved for sale  
-**Prepared:** 9 December 2026  
+**Prepared:** 10 December 2026  
 **Contents-page proof:** `NGO_atau_polis_ILM009_TOC_dikemaskini.pdf` (34 pages; revised PDF page 4)
 
 ## Manuscript metadata verified from the supplied PDF
@@ -81,18 +81,18 @@
 
 This section supersedes earlier proof-version notes above.
 
-- Current files: `ILM009_NGO_atau_Polis_Draf_Editorial_v1_9.docx` and `ILM009_NGO_atau_Polis_Draf_Editorial_v1_9.pdf` (36 A4 pages).
+- Current files: `ILM009_NGO_atau_Polis_Draf_Editorial_v2_0.docx` and `ILM009_NGO_atau_Polis_Draf_Editorial_v2_0.pdf` (36 A4 pages).
 - The contents table matches the 12 chapter headings in the manuscript body.
 - Chapter 6 and Chapter 8 title/subtitle collisions have been separated. Chapter 11/12 structural fixes from the previous proof remain.
 - Literal Markdown asterisks were removed from the imprint/tagline page.
-- The 2017 PPIM case attribution was aligned to the cited MalaysiaGazette report; the final case outcome remains unverified and no guilt is implied.
+- The 2017 PPIM case attribution was aligned to the cited MalaysiaGazette report; the same chapter-level source entry was deduplicated. The final case outcome remains unverified and no guilt is implied.
 - The 7 December 2026 Bukit Bintang activist remand is expressly described as an investigation step, not a conviction. The unverified statement about the activist's intended defence was removed.
 - Criminal Procedure Code section 27(1) and 27(5) text is now referenced to the AGC-hosted 18 October 2021 reprint. The text itself warns that later amendments and commencement must be checked.
 - The Societies Act is cited as Act 832 (Revised 2021), not Act 335.
 - The TTPM ceiling, three-year accrual period, consumer definition and jurisdiction exclusions are described with official TTPM references.
-- Quranic Arabic and Malay text for al-Ma'idah 5:8 and al-Hujurat 49:6 are presented in full in the working proof and checked against JAKIM source material. A qualified Quranic reviewer must still approve the exact text and translation.
+- Quranic Arabic for al-Ma'idah 5:8 and al-Hujurat 49:6 is presented as artwork in the working proof. JAKIM references cited in the bibliography provide Malay meanings/translations, not independent validation of the Arabic artwork. A qualified Quranic reviewer must verify the Arabic against an authorised mushaf and approve the translation before publication.
 - Copyright attribution no longer claims ILMU 365 owns the copyright absent evidence of assignment. The written licence scope (digital publication, territory, term, distribution and artwork rights) must still be confirmed.
-- Bibliography expanded to 18 entries with access dates of 9 December 2026.
+- Bibliography expanded to 18 entries with access dates of 10 December 2026.
 - An AI-assisted editorial language/structure pass has been performed across the 12-chapter proof. This is not a substitute for an independent human Malay copy-editor/proofreader.
 
 ## Current outstanding release gates
@@ -106,3 +106,16 @@ This section supersedes earlier proof-version notes above.
 7. Recorded editorial and publication approval.
 
 **Release decision remains HOLD. ILM009 must remain non-purchasable.**
+
+
+## Proof update — 10 December 2026 (v2.0)
+
+- Current proof is v2.0 (36 A4 pages); catalogue metadata remains page_count 36 and availability editorial_review.
+- Corrected the incomplete JAKIM URL for “Hentikan Fitnah di Media Sosial” to https://www.islam.gov.my/ms/e-penerbitan/3406-hentikan-fitnah-di-media-sosial.
+- Updated bibliography access dates to 10 December 2026.
+- Corrected the source description: the cited JAKIM materials provide Malay meanings/translations for the cited verses. They do not independently authenticate the Arabic verse artwork. Arabic artwork must be checked separately against an authorised mushaf by a qualified reviewer.
+- Removed a duplicate chapter-level reference line for the 2017 PPIM matter.
+- Re-rendered the proof and confirmed 36 A4 pages.
+- No publication approval is implied. Legal review, Quranic review, independent human copy-edit, rights/licence evidence, final visual QC and secure paid-delivery tests remain outstanding.
+
+**Release decision remains HOLD.**
