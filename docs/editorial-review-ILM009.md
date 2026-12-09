@@ -123,7 +123,7 @@ This section supersedes earlier proof-version notes above.
 
 ## Proof update — 10 December 2026 (v2.1)
 
-- Current master files: `ILM009_NGO_atau_Polis_Draf_Editorial_v2_2.docx` and `ILM009_NGO_atau_Polis_Draf_Editorial_v2_2.pdf`.
+- Current master files: `ILM009_NGO_atau_Polis_Draf_Editorial_v2_3.docx` and `ILM009_NGO_atau_Polis_Draf_Editorial_v2_3.pdf`.
 - Final render checked at 35 A4 pages. A section break that stranded two short paragraphs on a nearly empty page was changed to continuous flow; no manuscript text was deleted.
 - Catalogue `page_count` updated to 35; availability remains `editorial_review`, and the book remains non-purchasable.
 - JAKIM source attribution and full official link corrections from v2.0 remain in force.
@@ -142,3 +142,12 @@ This section supersedes earlier proof-version notes above.
 - No legal, religious-text, copyright or publication approval is implied. All independent professional release gates remain open.
 
 **Release decision remains HOLD.**
+
+
+## Proof update — 10 December 2026 (v2.3)
+
+- The section 27 references in the manuscript now cite the AGC Online Version of Updated Text of Reprint of Act 593 as at 4 July 2023, rather than the older 18 October 2021 reprint.
+- The AGC document itself states that this online updated text is not an authentic text until reprinted under the Revision of Laws Act. The book now preserves that qualification; a Malaysian legal reviewer must still verify the authentic text, Gazette amendments and current commencement before publication.
+- The relevant section 27(1) and 27(5) wording was cross-checked against the AGC online text. This does not amount to legal sign-off.
+- Current proof is v2.3, 35 A4 pages. Catalogue remains page_count 35 and availability editorial_review.
+- Release decision remains HOLD pending legal and Quranic review, rights/licence evidence, independent human copy-edit, artwork permissions, final QC and secure delivery tests.
