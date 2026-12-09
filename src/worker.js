@@ -1,4 +1,5 @@
 import { verifyAccessIdentity } from "./auth.js";
+import { adminHtml } from "./admin.js";
 import { canTransitionStatus, slugify, validateBookInput } from "./validation.js";
 
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" };
@@ -13,6 +14,7 @@ function allowedOrigins(env) {
 function corsHeaders(request, env) {
   const origin = request.headers.get("Origin");
   if (!origin) return {};
+  if (origin === new URL(request.url).origin) return { "access-control-allow-origin": origin, "vary": "Origin" };
   if (!allowedOrigins(env).includes(origin)) return null;
   return {
     "access-control-allow-origin": origin,
@@ -138,6 +140,11 @@ export default {
     const path = url.pathname.replace(/\/$/, "") || "/";
     const headers = cors || {};
     try {
+      if (path === "/admin" && request.method === "GET") {
+        const identity = await verifyAccessIdentity(request, env);
+        if (!identity.ok) return json({ error: identity.error }, identity.status, headers);
+        return new Response(adminHtml, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...headers } });
+      }
       if (path === "/api/health" && request.method === "GET") {
         const db = await env.DB.prepare("SELECT 1 AS ok").first();
         return json({ status: "ok", database: db?.ok === 1 ? "connected" : "unavailable" }, 200, headers);
