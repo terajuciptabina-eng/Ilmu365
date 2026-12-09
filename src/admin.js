@@ -85,7 +85,8 @@ return '<tr><td><div class="book-cell"><b>'+escapeHtml(book.title)+'</b><small>'
 }).join("");
 $("#empty").hidden=books.length>0;
 $("#book-rows").parentElement.querySelector("thead").hidden=books.length===0;
-$$("[data-edit]").forEach(button=>button.addEventListener("click",()=>openEditor(button.dataset.edit)));
+$("[data-edit]").forEach(button=>button.addEventListener("click",()=>openEditor(button.dataset.edit)));
+$("[data-sources]").forEach(button=>button.addEventListener("click",()=>openSources(button.dataset.sources)));
 $$("[data-transition]").forEach(button=>button.addEventListener("click",()=>transition(button.dataset.id,button.dataset.next)));
 }
 
