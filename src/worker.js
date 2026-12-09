@@ -1,6 +1,7 @@
 import { verifyAccessIdentity } from "./auth.js";
 import { adminHtml } from "./admin.js";
 import { canTransitionStatus, slugify, validateBookInput } from "./validation.js";
+import { validatePdfUpload, MAX_EBOOK_BYTES } from "./private-files.js";
 
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" };
 const MAX_BODY_BYTES = 64 * 1024;
@@ -59,6 +60,37 @@ async function publicBooks(url, env) {
   const sql = "SELECT b.id, b.slug, b.title, b.author, b.category_slug, c.name AS category, b.description, b.price_minor, b.price_set, b.is_featured, b.currency, b.cover_path, b.sample_path, b.published_at FROM books b JOIN categories c ON c.slug = b.category_slug WHERE " + where + " ORDER BY b.published_at DESC LIMIT ? OFFSET ?";
   const { results } = await env.DB.prepare(sql).bind(...bindings, limit, offset).all();
   return json({ books: results, pagination: { total: count.total, limit, offset } }, 200, { "cache-control": "public, max-age=60, s-maxage=300" });
+}
+async function uploadPrivateEbook(request, id, env, actor) {
+  if (request.method !== "PUT") return json({ error: "Kaedah tidak dibenarkan." }, 405, { allow: "PUT" });
+  if (!env.EBOOKS_BUCKET) return json({ error: "Storan e-buku peribadi belum dikonfigurasi." }, 503);
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (declaredLength > MAX_EBOOK_BYTES) return json({ error: "Fail melebihi had 25 MB." }, 413);
+  const contentType = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  if (contentType !== "application/pdf") return json({ error: "Hanya fail PDF dibenarkan." }, 415);
+  const bytes = new Uint8Array(await request.arrayBuffer());
+  const validation = validatePdfUpload(bytes);
+  if (!validation.ok) return json({ error: validation.error }, validation.status);
+  const book = await env.DB.prepare("SELECT id, status, private_ebook_key FROM books WHERE id = ?").bind(id).first();
+  if (!book) return json({ error: "Buku tidak ditemui." }, 404);
+  if (book.status === "published" || book.status === "archived") return json({ error: "Fail buku terbit/arkib tidak boleh diganti melalui muat naik biasa. Gunakan aliran versi baharu." }, 409);
+  const key = "books/" + id + "/" + crypto.randomUUID() + ".pdf";
+  await env.EBOOKS_BUCKET.put(key, bytes, {
+    httpMetadata: { contentType: "application/pdf", cacheControl: "private, no-store" },
+    customMetadata: { bookId: id, uploadedBy: actor }
+  });
+  try {
+    await env.DB.prepare("UPDATE books SET private_ebook_key = ?, ebook_uploaded_at = ?, updated_at = ? WHERE id = ?")
+      .bind(key, new Date().toISOString(), new Date().toISOString(), id).run();
+  } catch (error) {
+    await env.EBOOKS_BUCKET.delete(key);
+    throw error;
+  }
+  await audit(env, actor, "book.private_ebook_uploaded", "book", id, { bytes: bytes.byteLength });
+  if (book.private_ebook_key && book.private_ebook_key !== key) {
+    try { await env.EBOOKS_BUCKET.delete(book.private_ebook_key); } catch (error) { console.error("ILMU365 old private file cleanup failed", error); }
+  }
+  return json({ id, uploaded: true, storage: "private", bytes: bytes.byteLength }, 201);
 }
 async function adminBooks(request, url, env, actor) {
   if (request.method === "GET") {
@@ -160,6 +192,11 @@ export default {
       if (path.startsWith("/api/admin/")) {
         const identity = await verifyAccessIdentity(request, env);
         if (!identity.ok) return json({ error: identity.error }, identity.status, headers);
+        const ebookMatch = path.match(/^\/api\/admin\/books\/([a-f0-9-]{36})\/ebook$/i);
+        if (ebookMatch) {
+          const result = await uploadPrivateEbook(request, ebookMatch[1], env, identity.email);
+          return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+        }
         if (path === "/api/admin/books") {
           const result = await adminBooks(request, url, env, identity.email);
           return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
