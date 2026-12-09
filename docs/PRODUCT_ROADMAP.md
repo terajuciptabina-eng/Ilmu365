@@ -83,7 +83,7 @@ This roadmap translates the business proposal into deliverable product stages. A
 - [x] Protected single-version PDF manuscript upload source with file validation (requires private R2 bucket binding).
 - [ ] Configure R2 bucket and verify live private upload.
 - [ ] Manuscript version history and controlled replacement workflow.
-- [ ] Editorial source, fact-checking and citation records.
+- [x] Protected editorial source register API with source types, publication dates, verification states and audit records.\n- [ ] Editorial console UI, source cross-check workflow and fact-checking reports.
 - [ ] Human approval gates for sensitive subject areas.
 - [ ] Cover and interior file validation.
 - [ ] Publishing schedule and audit log viewer.
