@@ -1,6 +1,6 @@
 import { authenticateAdmin, adminAuthRoute } from "./auth.js";
 import { authenticateCustomer, customerAuthRoute } from "./customer-auth.js";
-import { paymentRoute } from "./payments.js";
+import { paymentRoute, reconcilePaymentOrder } from "./payments.js";
 import { validateEditorialSource } from "./editorial-sources.js";
 import { adminHtml } from "./admin.js";
 import { canTransitionStatus, slugify, validateBookInput } from "./validation.js";
@@ -399,6 +399,16 @@ export default {
         if (path === "/api/admin/orders" && request.method === "GET") {
           const result = await adminCommerceOrders(url, env);
           return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+        }
+        const reconcileOrderMatch = path.match(/^\/api\/admin\/orders\/([a-f0-9]{24})\/reconcile$/i);
+        if (reconcileOrderMatch && request.method === "GET") {
+          try {
+            const result = await reconcilePaymentOrder(reconcileOrderMatch[1], env);
+            return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+          } catch (error) {
+            console.error("ILMU365 admin payment reconciliation failed", error);
+            return json({ error: "Semakan ToyyibPay tidak berjaya. Cuba semula." }, 502, headers);
+          }
         }
         if (path === "/api/admin/readiness" && request.method === "GET") {
           const result = await adminReadiness(env);
