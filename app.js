@@ -10,8 +10,8 @@ try{const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');state.cart=Ar
 function cover(book){return '<div class="cover cover-'+Math.min(8,Math.max(1,Number(book.cover)||1))+'"><small>ILMU 365 · E-BOOK</small><b>'+safe(book.title)+'</b><em>ILMU BAHARU SETIAP HARI</em></div>'}
 function getVisibleBooks(){
   let books=[...state.books];
-  if(state.filter==='popular')books=books.filter(book=>book.tag==='popular');
-  if(state.filter==='new')books=books.filter(book=>book.tag==='new');
+  if(state.filter==='popular')books=books.filter(book=>book.is_featured===true||book.is_featured===1||book.tag==='popular');
+  if(state.filter==='new')books=books.filter(book=>book.tag==='new'||book.published_at).sort((a,b)=>String(b.published_at||'').localeCompare(String(a.published_at||''))).slice(0,8);
   if(state.filter==='free')books=books.filter(book=>Number(book.price)===0);
   if(state.category)books=books.filter(book=>book.category===state.category);
   const query=state.query.trim().toLocaleLowerCase('ms');
@@ -152,13 +152,28 @@ function setup(){
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('#cart-drawer').classList.contains('open'))closeCart()});
   $('#year').textContent=new Date().getFullYear();
 }
+async function loadCatalogue(){
+  const apiBase=String(window.ILMU365_CONFIG?.apiBase||'').replace(/\/$/,'');
+  if(apiBase){
+    const [booksResponse,categoriesResponse]=await Promise.all([fetch(apiBase+'/api/books?limit=100'),fetch(apiBase+'/api/categories')]);
+    if(!booksResponse.ok||!categoriesResponse.ok)throw new Error('API katalog tidak dapat dicapai.');
+    const [bookPayload,categoryPayload]=await Promise.all([booksResponse.json(),categoriesResponse.json()]);
+    if(!Array.isArray(bookPayload.books)||!Array.isArray(categoryPayload.categories))throw new Error('Struktur respons API tidak sah.');
+    return {
+      books:bookPayload.books.map((book,index)=>({...book,price:Number(book.price_minor)/100,cover:(index%8)+1,is_featured:Number(book.is_featured)===1})),
+      categories:categoryPayload.categories.map(category=>category.name)
+    };
+  }
+  const [booksResponse,categoriesResponse]=await Promise.all([fetch('data/books.json'),fetch('data/categories.json')]);
+  if(!booksResponse.ok||!categoriesResponse.ok)throw new Error('Data katalog tidak dapat dimuatkan.');
+  const [books,categories]=await Promise.all([booksResponse.json(),categoriesResponse.json()]);
+  if(!Array.isArray(books)||!Array.isArray(categories))throw new Error('Struktur data katalog tidak sah.');
+  return {books,categories};
+}
 async function init(){
   try{
-    const [booksResponse,categoriesResponse]=await Promise.all([fetch('data/books.json'),fetch('data/categories.json')]);
-    if(!booksResponse.ok||!categoriesResponse.ok)throw new Error('Data katalog tidak dapat dimuatkan.');
-    const [books,categories]=await Promise.all([booksResponse.json(),categoriesResponse.json()]);
-    if(!Array.isArray(books)||!Array.isArray(categories))throw new Error('Struktur data katalog tidak sah.');
-    state.books=books;state.categories=categories;
+    const catalogue=await loadCatalogue();
+    state.books=catalogue.books;state.categories=catalogue.categories;
     setup();renderBooks();renderCategories();renderCart();
   }catch(error){
     console.error(error);
