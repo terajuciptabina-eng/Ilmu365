@@ -15,7 +15,8 @@
     }
   ],
   "vars": {
-    "ALLOWED_ORIGINS": "https://ilmu365.hellogomogie.com,https://admin.ilmu365.hellogomogie.com,https://api.ilmu365.hellogomogie.com,https://terajuciptabina-eng.github.io,http://localhost:4173,http://127.0.0.1:4173"
+    "ALLOWED_ORIGINS": "https://ilmu365.hellogomogie.com,https://admin.ilmu365.hellogomogie.com,https://api.ilmu365.hellogomogie.com,https://terajuciptabina-eng.github.io,http://localhost:4173,http://127.0.0.1:4173",
+    "TOYYIBPAY_MODE": "sandbox"
   },
   "d1_databases": [
     {
@@ -24,5 +25,6 @@
       "database_id": "REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID",
       "migrations_dir": "migrations"
     }
-  ]
+  ],
+  "preview_urls": false
 }
