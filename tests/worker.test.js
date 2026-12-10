@@ -445,7 +445,9 @@ test("public book API exposes a safe availability flag without exposing private 
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.equal(body.books[0].availability, "unavailable");
-  assert.equal(Object.hasOwn(body.books[0], "private_ebook_key"), false);\n  assert.equal(Object.hasOwn(body.books[0], "cover_path"), false);\n  assert.equal(body.books[0].cover_url, "https://api.example.com/api/books/book-1/cover?v=2026-12-10T00%3A00%3A00.000Z");
+  assert.equal(Object.hasOwn(body.books[0], "private_ebook_key"), false);
+  assert.equal(Object.hasOwn(body.books[0], "cover_path"), false);
+  assert.equal(body.books[0].cover_url, "https://api.example.com/api/books/book-1/cover?v=2026-12-10T00%3A00%3A00.000Z");
 });
 
 
