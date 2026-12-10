@@ -66,9 +66,9 @@ test("storefront exposes registration, login, logout and My Library", () => {
   assert.match(app, /\/api\/customer\/auth\/register/);
   assert.match(app, /\/api\/customer\/auth\/login/);
   assert.match(app, /\/api\/customer\/auth\/logout/);
-  assert.match(app, /checkout-form \\[name="name"\\]/);
-  assert.match(app, /checkout-form \\[name="email"\\]/);
-  assert.match(app, /checkout-form \\[name="phone"\\]/);
+  assert.ok(app.includes('checkout-form [name="name"]'));
+  assert.ok(app.includes('checkout-form [name="email"]'));
+  assert.ok(app.includes('checkout-form [name="phone"]'));
   assert.ok(app.includes("body:JSON.stringify({phone:form.get('phone'),book_ids:"));
   assert.match(app, /\/api\/customer\/library/);
 });
