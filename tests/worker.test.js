@@ -318,6 +318,7 @@ test("production Worker routes Admin and API paths on the ILMU365 storefront hos
     { pattern: "ilmu365.hellogomogie.com/api/*", zone_name: "hellogomogie.com" }
   ]);
   assert.equal(config.vars.TOYYIBPAY_MODE, "production");
+  assert.equal(config.vars.TOYYIBPAY_CATEGORY_CODE, "ynx6b1fa");
   assert.ok(config.vars.ALLOWED_ORIGINS.includes("https://ilmu365.hellogomogie.com"));
   assert.ok(!config.vars.ALLOWED_ORIGINS.includes("https://admin.ilmu365.hellogomogie.com"));
   assert.ok(!config.vars.ALLOWED_ORIGINS.includes("https://api.ilmu365.hellogomogie.com"));
