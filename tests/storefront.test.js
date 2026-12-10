@@ -106,10 +106,13 @@ test("production seed stages ILM009 at RM9.90 without bypassing editorial approv
 
 test("hero event binding uses querySelectorAll for every rendered cover", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
-  assert.ok(app.includes("$('[data-hero-book]').forEach"));
-  assert.ok(app.includes("$('.hero-real-book img',stack).forEach"));
-  assert.ok(!app.includes("$('[data-hero-book]').forEach"));
-  assert.ok(!app.includes("$('.hero-real-book img',stack).forEach"));
+  const start = app.indexOf("function renderHeroBooks()");
+  const end = app.indexOf("\nfunction cover(book)", start);
+  const renderer = app.slice(start, end);
+  assert.ok(renderer.includes("$$('[data-hero-book]').forEach"));
+  assert.ok(renderer.includes("$$('.hero-real-book img',stack).forEach"));
+  assert.ok(!renderer.includes("$('[data-hero-book]').forEach"));
+  assert.ok(!renderer.includes("$('.hero-real-book img',stack).forEach"));
 });
 
 test("live catalogue does not depend on an unused demo catalogue fetch", () => {

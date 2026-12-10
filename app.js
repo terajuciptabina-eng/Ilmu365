@@ -41,8 +41,8 @@ function renderHeroBooks(){
       : '<span class="hero-book-missing">Kulit buku belum dimuat naik</span>';
     return '<button class="hero-real-book '+positions[index]+'" type="button" data-hero-book="'+safe(book.id)+'" aria-label="Lihat buku '+safe(book.title)+'">'+image+'<span class="hero-book-title">'+safe(book.title)+'</span></button>';
   }).join('');
-  $('[data-hero-book]').forEach(button=>button.addEventListener('click',()=>openBook(button.dataset.heroBook)));
-  $('.hero-real-book img',stack).forEach(image=>image.addEventListener('error',()=>{
+  $$('[data-hero-book]').forEach(button=>button.addEventListener('click',()=>openBook(button.dataset.heroBook)));
+  $$('.hero-real-book img',stack).forEach(image=>image.addEventListener('error',()=>{
     const button=image.closest('.hero-real-book');
     image.remove();
     const missing=document.createElement('span');
