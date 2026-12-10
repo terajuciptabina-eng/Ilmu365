@@ -54,8 +54,10 @@ test("checkout requires an authenticated account and binds each order to custome
 });
 
 test("ToyyibPay createBill description uses only the documented safe character set", () => {
-  assert.ok(payments.includes('billDescription:"Pembelian "+found.results.length+" e_buku ILMU_365"'));
-  assert.ok(!payments.includes('" e-buku ILMU 365"'));
+  assert.match(payments, /billName:clean\(found\.results\.length===1\?found\.results\[0\]\.title/);
+  assert.match(payments, /billDescription:clean\("Pembelian: "\+found\.results\.map\(book=>book\.title\)\.join\(", "\),100\)/);
+  assert.match(payments, /paymentMode=String\(env\.TOYYIBPAY_MODE\|\|""\)\.trim\(\)\.toLowerCase\(\)/);
+  assert.match(payments, /!\["sandbox","production"\]\.includes\(paymentMode\)/);
 });
 
 test("ToyyibPay createBill diagnostics inspect HTTP 200 error bodies", () => {
