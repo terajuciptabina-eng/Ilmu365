@@ -33,7 +33,7 @@ function makeHarness({ transaction, initialStatus = "pending" } = {}) {
       return statements.map(() => ({ success: true }));
     }
   };
-  const env = { DB, TOYYIBPAY_SECRET_KEY: "test-secret", TOYYIBPAY_MODE: "sandbox" };
+  const env = { DB, TOYYIBPAY_SANDBOX_SECRET_KEY: "test-secret", TOYYIBPAY_SANDBOX_CATEGORY_CODE: "test-category", TOYYIBPAY_MODE: "production" };
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url, init) => {
     gatewayCalls++;
