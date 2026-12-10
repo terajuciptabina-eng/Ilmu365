@@ -52,6 +52,7 @@ Admin passwords are PBKDF2-SHA256 hashed. Tokens expire after eight hours and ar
 The committed Worker configuration already allows the production storefront origin:
 
 - `https://ilmu365.hellogomogie.com`
+- `https://hellogomogie.com` (GomoGie Discover public bookstore highlights)
 - `https://terajuciptabina-eng.github.io`
 - `http://localhost:4173`
 - `http://127.0.0.1:4173`
