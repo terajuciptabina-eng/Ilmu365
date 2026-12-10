@@ -78,7 +78,7 @@ test("ToyyibPay category diagnostics distinguish empty results and expose only n
   assert.match(payments, /normalizedStatus === "active"/);
   assert.match(payments, /response_shape/);
   assert.match(payments, /response_keys/);
-  assert.match(payments, /clean\(env\.TOYYIBPAY_CATEGORY_CODE, 32\)/);
+  assert.match(payments, /clean\(gatewayConfig\(env\)\.categoryCode, 32\)/);
 });
 
 test("ToyyibPay category diagnostics use getCategoryDetails and classify account/category errors", () => {
