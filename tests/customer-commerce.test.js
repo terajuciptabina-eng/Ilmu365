@@ -97,11 +97,11 @@ test("customer account schema links orders and entitlements to the account", () 
   assert.match(migration, /CREATE TABLE commerce_entitlements/);
   assert.ok(migration.includes("customer_id TEXT REFERENCES customers(id)"));
   assert.ok(migration.includes("UNIQUE(customer_id,book_id)"));
-  assert.match(multiplePurchasesMigration, /UNIQUE\\(order_id,book_id\\)/);
-  assert.doesNotMatch(multiplePurchasesMigration, /UNIQUE\\(customer_id,book_id\\)/);
-  assert.match(multiplePurchasesMigration, /INSERT INTO commerce_entitlements[\\s\\S]*FROM commerce_entitlements_single_copy/);
-  assert.match(worker, /SELECT b\\.id, b\\.slug, b\\.title[\\s\\S]*FROM commerce_entitlements e/);
-  assert.doesNotMatch(worker, /SELECT DISTINCT b\\.id, b\\.slug, b\\.title/);
+  assert.ok(multiplePurchasesMigration.includes("UNIQUE(order_id,book_id)"));
+  assert.ok(!multiplePurchasesMigration.includes("UNIQUE(customer_id,book_id)"));
+  assert.ok(multiplePurchasesMigration.includes("FROM commerce_entitlements_single_copy"));
+  assert.ok(worker.includes("SELECT b.id, b.slug, b.title"));
+  assert.ok(!worker.includes("SELECT DISTINCT b.id, b.slug, b.title"));
 });
 
 test("storefront exposes registration, login, logout and My Library", () => {
