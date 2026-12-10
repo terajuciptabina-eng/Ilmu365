@@ -138,7 +138,8 @@ test("homepage hero renders the three latest published books from real catalogue
   assert.ok(app.includes(".slice(0,3)"));
   assert.ok(app.includes("book.cover_image"));
   assert.ok(app.includes("data-hero-book"));
-  assert.ok(app.includes("renderHeroBooks();renderBooks();"));
+  assert.ok(app.includes("try{renderBooks();}catch(error)"));
+  assert.ok(app.includes("try{renderHeroBooks();}catch(error)"));
   assert.ok(page.includes('id="hero-book-stack"'));
   assert.ok(!page.includes("Fikir.<br>Faham.<br>Bertindak."));
   const styles = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
