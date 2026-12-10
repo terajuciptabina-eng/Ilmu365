@@ -23,6 +23,34 @@ async function renderCustomerAccount(){showAccountError('');if(!customerToken){$
 
 try{const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');state.cart=Array.isArray(saved)?saved.filter(item=>item&&typeof item.id==='string'&&Number.isInteger(item.qty)&&item.qty>0):[]}catch{state.cart=[]}
 
+function renderHeroBooks(){
+  const stack=$('#hero-book-stack');
+  if(!stack)return;
+  const latest=[...state.books]
+    .filter(book=>book.published_at)
+    .sort((left,right)=>String(right.published_at).localeCompare(String(left.published_at))||String(right.updated_at||'').localeCompare(String(left.updated_at||'')))
+    .slice(0,3);
+  if(!latest.length){
+    stack.innerHTML='<p class="hero-books-empty">Buku terbaharu akan dipaparkan di sini.</p>';
+    return;
+  }
+  const positions=['hero-book-back','hero-book-mid','hero-book-front'];
+  stack.innerHTML=latest.map((book,index)=>{
+    const image=book.cover_image
+      ? '<img src="'+safe(book.cover_image)+'" alt="Kulit buku '+safe(book.title)+'" loading="eager" decoding="async">'
+      : '<span class="hero-book-missing">Kulit buku belum dimuat naik</span>';
+    return '<button class="hero-real-book '+positions[index]+'" type="button" data-hero-book="'+safe(book.id)+'" aria-label="Lihat buku '+safe(book.title)+'">'+image+'<span class="hero-book-title">'+safe(book.title)+'</span></button>';
+  }).join('');
+  $('[data-hero-book]').forEach(button=>button.addEventListener('click',()=>openBook(button.dataset.heroBook)));
+  $('.hero-real-book img',stack).forEach(image=>image.addEventListener('error',()=>{
+    const button=image.closest('.hero-real-book');
+    image.remove();
+    const missing=document.createElement('span');
+    missing.className='hero-book-missing';
+    missing.textContent='Kulit buku belum dapat dipaparkan';
+    button.prepend(missing);
+  },{once:true}));
+}
 function cover(book){if(book.cover_image)return '<div class="cover cover-image-only"><img class="cover-image" src="'+safe(book.cover_image)+'" alt="Kulit buku '+safe(book.title)+'" loading="lazy"></div>';return '<div class="cover cover-'+Math.min(8,Math.max(1,Number(book.cover)||1))+'"><small>ILMU 365 · E-BOOK</small><b>'+safe(book.title)+'</b><em>ILMU BAHARU SETIAP HARI</em></div>'}
 function getVisibleBooks(){
   let books=[...state.books];
@@ -258,7 +286,7 @@ async function init(){
   try{
     const catalogue=await loadCatalogue();
     state.books=catalogue.books;state.categories=catalogue.categories;
-    renderBooks();renderCategories();renderCart();
+    renderHeroBooks();renderBooks();renderCategories();renderCart();
     const requestedBook=params.get('book');
     if(requestedBook){const sharedBook=state.books.find(book=>book.slug===requestedBook);if(sharedBook)openBook(sharedBook.id);else showToast('Buku daripada pautan ini tidak ditemui atau belum diterbitkan.');history.replaceState({},'',location.pathname);}
     if(!hasAccountAction&&params.get('account')==='1'){$('#account-dialog').showModal();renderCustomerAccount();}
