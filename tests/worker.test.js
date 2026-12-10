@@ -216,6 +216,8 @@ test("ToyyibPay diagnostic UI preserves structured provider errors instead of hi
   assert.match(adminHtml, /data\.classification/);
   assert.match(adminHtml, /data\.response_keys/);
   assert.match(adminHtml, /data\.diagnostic\|\|data\.error/);
+  assert.match(adminHtml, /category_code_hint/);
+  assert.match(adminHtml, /category_code_length/);
 });
 
 test("administrator payment reconciliation endpoint is protected by ILMU365 admin authentication", async () => {
