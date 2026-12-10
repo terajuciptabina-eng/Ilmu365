@@ -1,6 +1,6 @@
 import { authenticateAdmin, adminAuthRoute } from "./auth.js";
 import { authenticateCustomer, customerAuthRoute } from "./customer-auth.js";
-import { paymentRoute, reconcilePaymentOrder, checkToyyibPayGateway, getPaymentModeSettings, updatePaymentModeSettings } from "./payments.js";
+import { paymentRoute, reconcilePaymentOrder, settleAdminPaymentOrder, checkToyyibPayGateway, getPaymentModeSettings, updatePaymentModeSettings } from "./payments.js";
 import { validateEditorialSource } from "./editorial-sources.js";
 import { adminHtml } from "./admin.js";
 import { canTransitionStatus, slugify, validateBookInput } from "./validation.js";
@@ -417,6 +417,11 @@ export default {
         }
         if (path === "/api/admin/orders" && request.method === "GET") {
           const result = await adminCommerceOrders(url, env);
+          return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+        }
+        const settleOrderMatch = path.match(/^\/api\/admin\/orders\/([a-f0-9]{24})\/settle$/i);
+        if (settleOrderMatch && request.method === "POST") {
+          const result = await settleAdminPaymentOrder(settleOrderMatch[1], env);
           return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
         }
         const reconcileOrderMatch = path.match(/^\/api\/admin\/orders\/([a-f0-9]{24})\/reconcile$/i);
