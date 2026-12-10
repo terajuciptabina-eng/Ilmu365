@@ -68,6 +68,7 @@ test("ToyyibPay category diagnostics use getCategoryDetails and classify account
   assert.match(payments, /getCategoryDetails/);
   assert.match(payments, /CATEGORY-NOT-MATCH/);
   assert.match(payments, /CATEGORY-IS-INACTIVE/);
+  assert.match(payments, /category\?\.status === "error"/);
   assert.match(payments, /KEY-DID-NOT-EXIST/);
   assert.match(payments, /TOYYIBPAY_TEXT_RESPONSE/);
 });
