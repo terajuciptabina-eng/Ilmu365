@@ -396,7 +396,11 @@ export default {
         const identity = await authenticateAdmin(request, env);
         if (!identity) return json({ error: "Pengesahan pentadbir diperlukan." }, 401, headers);
         if (identity.role !== "super_admin") return json({ error: "Peranan ini belum diberi kebenaran untuk operasi pentadbiran." }, 403, headers);
-        if (path === "/api/admin/payments/gateway-check" && request.method === "GET") {\n          const result = await checkToyyibPayGateway(env);\n          return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });\n        }\n        if (path === "/api/admin/orders" && request.method === "GET") {
+        if (path === "/api/admin/payments/gateway-check" && request.method === "GET") {
+          const result = await checkToyyibPayGateway(env);
+          return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+        }
+        if (path === "/api/admin/orders" && request.method === "GET") {
           const result = await adminCommerceOrders(url, env);
           return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
         }
