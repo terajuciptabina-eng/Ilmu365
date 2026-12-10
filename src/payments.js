@@ -154,7 +154,7 @@ export async function reconcilePaymentOrder(orderId, env) {
     order_id: order.id, database_status: order.status, expected_amount_minor: Number(order.subtotal_minor),
     gateway_transaction_count: records.length, successful_matching_transactions: matching.length,
     gateway_paid: gatewayPaid, reconciliation, checked_at: new Date().toISOString(),
-    transactions: records.map(({status,successful,amount_minor,reference}) => ({status,successful,amount_minor,reference}))
+    transactions: records.map(({status,successful,amount_minor,transaction_fee_minor,charge_on,reference,external_reference,amount_matches}) => ({status,successful,amount_minor,transaction_fee_minor,charge_on,reference,external_reference,amount_matches}))
   });
 }
 
