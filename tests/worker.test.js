@@ -4,7 +4,7 @@ import worker from "../src/worker.js";
 import { adminHtml } from "../src/admin.js";
 import vm from "node:vm";
 import { readFileSync } from "node:fs";
-import { validatePdfUpload, inspectPdfQuality, validateCoverUpload } from "../src/private-files.js";
+import { validatePdfUpload, inspectPdfQuality, validateCoverUpload, canUploadManuscript } from "../src/private-files.js";
 import { validateBookInput } from "../src/validation.js";
 
 function database() {
@@ -190,6 +190,13 @@ test("private manuscript upload validates PDF signature and size", () => {
   assert.equal(validatePdfUpload(new TextEncoder().encode("%PDF-1.7\nbody")).ok, true);
   assert.equal(validatePdfUpload(new TextEncoder().encode("not a pdf")).ok, false);
   assert.equal(validatePdfUpload(new Uint8Array(25 * 1024 * 1024 + 1)).status, 413);
+});
+
+test("published books may receive their first PDF but cannot replace an existing live manuscript", () => {
+  assert.equal(canUploadManuscript({ status: "draft", private_ebook_key: null }), true);
+  assert.equal(canUploadManuscript({ status: "published", private_ebook_key: null }), true);
+  assert.equal(canUploadManuscript({ status: "published", private_ebook_key: "books/live.pdf" }), false);
+  assert.equal(canUploadManuscript({ status: "archived", private_ebook_key: null }), false);
 });
 
 test("book cover upload accepts only matching JPEG, PNG and WebP signatures under 8 MB", () => {
