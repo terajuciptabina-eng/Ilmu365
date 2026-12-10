@@ -6,7 +6,7 @@
 - API and Admin Console: Cloudflare Worker `ilmu365-api` in `src/worker.js`, routed on the same hostname (`/api/*` and `/admin*`).
 - Database: Cloudflare D1, schema tracked in `migrations/`.
 - Admin access: ILMU365-owned login, PBKDF2 password hashes, short-lived HS256 JWT and D1 session-version revocation. No Cloudflare Access dependency.
-- Private e-book content: never store paid manuscripts or e-books in this public GitHub repository. The Worker includes an administrator-JWT-protected upload route and serves customer PDFs only from a private R2 binding after checking the signed-in customer's paid entitlement.
+- Book cover images and private e-book content are stored in the private `ilmu365-private-books` R2 bucket; never store uploaded assets or paid manuscripts in this public GitHub repository. Cover images are served through a Worker route while the bucket itself remains private. Customer PDFs are served only after checking the signed-in customer's paid entitlement.
 
 The Worker exposes public catalogue endpoints, protected publishing administration, customer accounts, ToyyibPay checkout, server-side payment verification, My Library and authenticated PDF reading/download routes.
 
@@ -71,7 +71,7 @@ Endpoints:
 
 - `GET /api/health`
 - `GET /api/categories`
-- `GET /api/books?q=...&category=...&limit=24&offset=0`
+- `GET /api/books?q=...&category=...&limit=24&offset=0`\n- `GET /api/books/:uuid/cover` — storefront image delivery through the Worker; no public R2 URL.
 - `GET /api/admin/books` — JWT-authenticated administrator protected.
 - `GET /api/admin/orders?limit=50&offset=0&status=paid&q=...` — super-admin-only, read-only commerce order monitoring with status summaries, customer/order search and pagination.
 - `GET /api/admin/orders/:id/reconcile` — super-admin-only read-only ToyyibPay transaction lookup for an order; reports payment/amount/reference mismatches without changing order status or entitlements.
@@ -80,7 +80,7 @@ Endpoints:
 - `PUT /api/admin/books/:uuid` — protected.
 - `DELETE /api/admin/books/:uuid` — protected, unpublished records only.
 - `GET /api/admin/books/:uuid/versions` — protected manuscript version history.
-- `PUT /api/admin/books/:uuid/ebook` — protected upload; each PDF becomes a new private R2 version.
+- `PUT /api/admin/books/:uuid/cover` — protected JPEG/PNG/WebP cover upload (maximum 8 MB) to private R2.\n- `PUT /api/admin/books/:uuid/ebook` — protected PDF upload (maximum 25 MB); each accepted PDF becomes a new private R2 version. Upload is blocked for published/archived books through the basic replacement route.
 - `POST /api/admin/books/:uuid/versions/:versionId/restore` — protected restore; switches the active version without deleting other objects.
 
 A book can only be published when both rights confirmation and editorial approval are true. Admin changes are written to the audit table. Published books must be archived rather than deleted.
@@ -125,17 +125,32 @@ The storefront and Worker share `ilmu365.hellogomogie.com`. Cloudflare Worker ro
 
 ## 6. Private manuscript storage (R2)
 
-The protected admin console can upload a PDF to `PUT /api/admin/books/:uuid/ebook`. The route:
+The protected Admin Console supports cover images and PDF manuscripts.
+
+### Book cover images
+
+Cover images are uploaded to `PUT /api/admin/books/:uuid/cover`. The route:
+- requires a valid ILMU365 administrator JWT and active D1 admin record;
+- accepts JPEG, PNG or WebP only, verifies the file signature and enforces an 8 MB limit;
+- writes the object to the private `EBOOKS_BUCKET` R2 binding;
+- records the private object key in `books.cover_path`;
+- serves the image through `GET /api/books/:uuid/cover`; the public catalogue receives a Worker URL, never an R2 object URL.
+
+### Private manuscript PDFs
+
+PDF manuscripts are uploaded to `PUT /api/admin/books/:uuid/ebook`. The route:
 - requires a valid ILMU365 administrator JWT and active D1 admin record;
 - accepts PDF only, checks the `%PDF-` signature and enforces a 25 MB limit;
 - writes to the `EBOOKS_BUCKET` R2 binding with private/no-store metadata;
 - records only the private object key and upload timestamp in D1;
-- never returns a public object URL and refuses replacement of published/archived files through the basic upload flow.
+- never returns a public object URL;
+- refuses replacement of published/archived files through the basic upload flow.
 
-Before using this feature, create a **private** R2 bucket named `ilmu365-private-books` in the intended Cloudflare account and add an R2 binding named `EBOOKS_BUCKET` to the Worker configuration. Do not enable public bucket access or a public custom domain. Apply migrations through `npm run db:remote` only after checking the D1 database ID.
+The Admin Console now lets an administrator create or edit a book and select its cover and PDF in the same save action. The book metadata is saved first to obtain its ID, then each selected asset is uploaded through its separately authenticated endpoint. If an asset upload fails, the error is shown and the book record remains saved so the administrator can retry the asset upload without recreating the book.
 
-This remains private manuscript storage. Customer account sign-in, My Library, browser PDF reading and download are implemented. Every read/download request revalidates the authenticated account's paid entitlement; no permanent public download URL is created. A controlled real-money purchase and PDF read/download test is still required before the complete purchase journey can be marked production-accepted.
+Before using these features, the deployment bootstrap must create/reuse the **private** R2 bucket named `ilmu365-private-books` and attach the `EBOOKS_BUCKET` binding to the Worker. Do not enable public bucket access or a public custom domain.
 
+Customer account sign-in, My Library, browser PDF reading and download are implemented. Every read/download request revalidates the authenticated account's paid entitlement; no permanent public download URL is created. A controlled real-money purchase and customer PDF read/download test is still required before the complete purchase journey can be marked production-accepted.
 
 ## 7. Automated production bootstrap and deployment
 
