@@ -61,7 +61,12 @@ test("ToyyibPay createBill description uses only the documented safe character s
   assert.match(payments, /!\["sandbox","production"\]\.includes\(paymentMode\)/);
 });
 
-test("Cloudflare deployment keeps the previously configured ToyyibPay sandbox mode", () => {\n  assert.match(wrangler, /"TOYYIBPAY_MODE":\\s*"sandbox"/);\n  assert.match(wrangler, /"TOYYIBPAY_CATEGORY_CODE":\\s*"ynx6b1fa"/);\n});\n\ntest("ToyyibPay createBill diagnostics inspect HTTP 200 error bodies", () => {
+test("Cloudflare deployment keeps the previously configured ToyyibPay sandbox mode", () => {
+  assert.match(wrangler, /"TOYYIBPAY_MODE":\s*"sandbox"/);
+  assert.match(wrangler, /"TOYYIBPAY_CATEGORY_CODE":\s*"ynx6b1fa"/);
+});
+
+test("ToyyibPay createBill diagnostics inspect HTTP 200 error bodies", () => {
   assert.match(payments, /const raw=await response\.text\(\)/);
   assert.match(payments, /TOYYIBPAY_CREATE_BILL_REJECTED/);
   assert.match(payments, /diagnostic:clean\(error\?\.message/);
