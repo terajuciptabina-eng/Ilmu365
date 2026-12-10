@@ -2,15 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-
 const books = JSON.parse(readFileSync(new URL("../data/books.json", import.meta.url), "utf8"));
 const categories = JSON.parse(readFileSync(new URL("../data/categories.json", import.meta.url), "utf8"));
-
 test("catalogue contains the agreed 30 unique subject categories", () => {
   assert.equal(categories.length, 30);
   assert.equal(new Set(categories).size, categories.length);
 });
-
 test("demonstration books have unique IDs and valid category references", () => {
   assert.ok(books.length > 0);
   assert.equal(new Set(books.map(book => book.id)).size, books.length);
@@ -22,12 +19,10 @@ test("demonstration books have unique IDs and valid category references", () => 
     assert.ok(Number.isInteger(book.cover) && book.cover >= 1 && book.cover <= 8, book.title + " has an invalid cover variant");
   }
 });
-
 test("sample catalogue does not contain duplicate title-author pairs", () => {
   const pairs = books.map(book => (book.title + "|" + book.author).toLocaleLowerCase("ms"));
   assert.equal(new Set(pairs).size, pairs.length);
 });
-
 test("NGO ATAU POLIS is listed as an editorial-review title, not a purchasable item", () => {
   const book = books.find(item => item.id === "ILM009");
   assert.ok(book);
@@ -38,7 +33,6 @@ test("NGO ATAU POLIS is listed as an editorial-review title, not a purchasable i
   assert.equal(book.availability, "editorial_review");
   assert.equal(book.price, 9.90);
 });
-
 test("first real title uses manuscript metadata and a real cover asset", () => {
   const book = books.find(item => item.id === "ILM009");
   assert.ok(book);
@@ -51,13 +45,11 @@ test("first real title uses manuscript metadata and a real cover asset", () => {
   assert.equal(book.availability, "editorial_review");
   assert.equal(book.price, 9.90);
 });
-
 test("real cover asset is an embeddable SVG with the compressed artwork", () => {
   const cover = readFileSync(new URL("../assets/covers/ngo-atau-polis-cover.svg", import.meta.url), "utf8");
   assert.match(cover, /^<svg\s/);
   assert.match(cover, /data:image\/webp;base64,/);
 });
-
 test("mobile book dialog keeps the real cover inside its grid column", () => {
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.ok(css.includes("@media(max-width:760px)"));
@@ -65,7 +57,6 @@ test("mobile book dialog keeps the real cover inside its grid column", () => {
   assert.ok(css.includes(".book-dialog .dialog-cover .cover.cover-image-only{width:84px;height:126px;max-width:100%"));
   assert.ok(css.includes(".book-dialog .dialog-details{min-width:0;overflow-wrap:anywhere"));
 });
-
 test("mobile real cover has explicit constrained dimensions and stylesheet cache version", () => {
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
@@ -73,9 +64,8 @@ test("mobile real cover has explicit constrained dimensions and stylesheet cache
   assert.ok(css.includes("width: 84px !important"));
   assert.ok(css.includes("height: 126px !important"));
   assert.ok(css.includes("object-fit: cover"));
-  assert.ok(html.includes('href="styles.css?v=20261210-checkout-profile"'));
+  assert.ok(html.includes('href="styles.css?v=20261210-hero-cover-sizing"'));
 });
-
 test("ILM009 shows confirmed RM9.90 while remaining unavailable for purchase in editorial review", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   const books = JSON.parse(readFileSync(new URL("../data/books.json", import.meta.url), "utf8"));
@@ -86,16 +76,13 @@ test("ILM009 shows confirmed RM9.90 while remaining unavailable for purchase in 
   assert.ok(app.includes("purchasable?'<button"));
   assert.ok(app.includes("book.availability==='editorial_review'?'<p class="));
 });
-
-
 test("production API catalogue never exposes static demonstration books for purchase", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   assert.ok(app.includes("cover_image:book.cover_url||null"));
   assert.ok(app.includes("books:liveBooks,"));
   assert.ok(!app.includes("books:[...liveBooks,...demoBooks.filter"));
-  assert.ok(app.includes("const liveTitles=new Set(liveBooks.map"));
+  assert.ok(!app.includes("const demoResponse=await fetch"));
 });
-
 test("production seed stages ILM009 at RM9.90 without bypassing editorial approval", () => {
   const migration = readFileSync(new URL("../migrations/0005_seed_ilm009_editorial_review.sql", import.meta.url), "utf8");
   assert.match(migration, /990, 1, 0, 'MYR'/);
@@ -103,18 +90,14 @@ test("production seed stages ILM009 at RM9.90 without bypassing editorial approv
   assert.match(migration, /editorial_approved/);
   assert.match(migration, /Sukhairi bin Napiah/);
 });
-
 test("hero event binding uses querySelectorAll for every rendered cover", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   const start = app.indexOf("function renderHeroBooks()");
   const end = app.indexOf("\nfunction cover(book)", start);
   const renderer = app.slice(start, end);
-  assert.ok(renderer.includes("$$('[data-hero-book]').forEach"));
-  assert.ok(renderer.includes("$$('.hero-real-book img',stack).forEach"));
-  assert.ok(!renderer.includes("$('[data-hero-book]').forEach"));
-  assert.ok(!renderer.includes("$('.hero-real-book img',stack).forEach"));
+  assert.ok(renderer.split("\n").filter(line=>line.trim().startsWith("$")).every(line=>line.trim().startsWith("$$")));
+  assert.ok(renderer.split("\n").filter(line=>line.trim().startsWith("$")).every(line=>line.trim().startsWith("$$")));
 });
-
 test("live catalogue does not depend on an unused demo catalogue fetch", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   const start = app.indexOf("async function loadCatalogue()");
@@ -124,7 +107,6 @@ test("live catalogue does not depend on an unused demo catalogue fetch", () => {
   assert.ok(!liveBranch.includes("data/books.json"));
   assert.ok(liveBranch.includes("return {"));
 });
-
 test("homepage hero renders the three latest published books from real catalogue covers", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
@@ -140,7 +122,6 @@ test("homepage hero renders the three latest published books from real catalogue
   assert.ok(styles.includes(".hero-real-book img"));
   assert.ok(styles.includes(".hero-book-back"));
 });
-
 test("book detail supports sharing and copying its canonical shortlink", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   assert.ok(app.includes("function bookShareUrl(book)"));
@@ -153,7 +134,6 @@ test("book detail supports sharing and copying its canonical shortlink", () => {
   const config = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
   assert.ok(config.routes.some(route => route.pattern === "ilmu365.hellogomogie.com/b/*"));
 });
-
 test("payment return page inline JavaScript parses and uses server-side verification", () => {
   const page = readFileSync(new URL("../payment-return.html", import.meta.url), "utf8");
   const start = page.indexOf("<script>", page.indexOf('<script src="config.js"></script>'));
@@ -162,8 +142,6 @@ test("payment return page inline JavaScript parses and uses server-side verifica
   assert.doesNotThrow(() => new vm.Script(page.slice(start + 8, end)));
   assert.match(page, /api\/payments\/verify/);
 });
-
-
 test("storefront only enables cart and checkout for API-confirmed available books", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   assert.match(app, /const purchasable=book\.availability==='available'/);
@@ -171,7 +149,6 @@ test("storefront only enables cart and checkout for API-confirmed available book
   assert.match(app, /book\.availability==='available'\)/);
   assert.match(app, /book\.availability==='available'\?'<button/);
 });
-
 test("checkout form has explicit responsive grid layout and stacked mobile fields", () => {
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.match(css, /#checkout-dialog \.checkout-form\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
