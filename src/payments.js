@@ -45,7 +45,28 @@ function categoryCodeDiagnostics(value) {
   };
 }
 async function toyPost(path,fields,env,config=gatewayConfig(env)){if(!config.base||!config.secretKey)throw new Error("TOYYIBPAY_CONFIGURATION_MISSING");const form=new URLSearchParams(fields);const response=await fetch(config.base+"/index.php/api/"+path,{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:form.toString()});const raw=await response.text();let data=null;try{data=JSON.parse(raw)}catch{}if(!response.ok)throw new Error("TOYYIBPAY_HTTP_"+response.status);if(data===null){const safe=raw.replaceAll(String(config.secretKey||""),"[REDACTED]").replaceAll(String(config.categoryCode||""),"[REDACTED]").trim().slice(0,180);throw new Error("TOYYIBPAY_TEXT_RESPONSE: "+(safe||"EMPTY_RESPONSE"))}return data}
-async function settle(orderId,billCode,env){const order=await env.DB.prepare("SELECT * FROM commerce_orders WHERE id=? AND bill_code=?").bind(orderId,billCode).first();if(!order)return {paid:false,error:"Pesanan atau bil tidak sepadan."};if(order.status==="paid")return {paid:true,orderId,billCode,already_paid:true};if(!order.customer_id)return {paid:false,error:"Pesanan tidak terikat kepada akaun pelanggan."};if(order.status!=="pending")return {paid:false,error:"Pesanan ini tidak lagi boleh diselesaikan."};const config=gatewayConfig(env,order.payment_mode||env.TOYYIBPAY_MODE);if(!config.secretKey||!config.categoryCode)return {paid:false,error:"Gateway bagi mod pesanan ini belum dikonfigurasi."};const transactions=await toyPost("getBillTransactions",{userSecretKey:config.secretKey,billCode},env,config);if(!Array.isArray(transactions))return {paid:false};const success=transactions.find(t=>{const status=String(t.billpaymentStatus??t.status??t.status_id??"");const amount=Number(t.billpaymentAmount??t.amount??0);const amountOk=amount===Number(order.subtotal_minor)||Math.round(amount*100)===Number(order.subtotal_minor);const ref=String(t.order_id??t.orderId??t.externalReferenceNo??"");return (status==="1"||["success","successful"].includes(status.toLowerCase()))&&amountOk&&(!ref||ref===orderId)});if(!success)return {paid:false,orderId,billCode};const ref=clean(success.billpaymentInvoiceNo??success.refno??success.transaction_id??"",120);const now=new Date().toISOString();await env.DB.batch([env.DB.prepare("UPDATE commerce_orders SET status='paid',payment_reference=?,paid_at=?,updated_at=? WHERE id=? AND bill_code=? AND status='pending'").bind(ref,now,now,orderId,billCode),env.DB.prepare("INSERT OR IGNORE INTO commerce_entitlements(id,order_id,customer_email,book_id,customer_id) SELECT lower(hex(randomblob(16))),oi.order_id,o.customer_email,oi.book_id,o.customer_id FROM commerce_order_items oi JOIN commerce_orders o ON o.id=oi.order_id WHERE oi.order_id=? AND o.status='paid' AND o.customer_id IS NOT NULL").bind(orderId)]);const confirmed=await env.DB.prepare("SELECT status FROM commerce_orders WHERE id=? AND bill_code=?").bind(orderId,billCode).first();return {paid:confirmed?.status==="paid",orderId,billCode}}
+function transactionMatchesOrder(transaction, order) {
+  const status = String(transaction.billpaymentStatus ?? transaction.status ?? transaction.status_id ?? "");
+  if (!(status === "1" || ["success", "successful"].includes(status.toLowerCase()))) return false;
+  const rawAmount = Number(transaction.billpaymentAmount ?? transaction.amount ?? NaN);
+  if (!Number.isFinite(rawAmount)) return false;
+  const grossMinor = Number.isInteger(rawAmount) && rawAmount >= 100 ? rawAmount : Math.round(rawAmount * 100);
+  const expectedMinor = Number(order.subtotal_minor);
+  let amountMatches = grossMinor === expectedMinor;
+  // ToyyibPay reports the customer-paid total in billpaymentAmount when the
+  // FPX fee is charged to the customer. In that case transactionCharge is
+  // included in the gross amount and must be excluded before matching the bill.
+  const fee = Number(transaction.transactionCharge ?? NaN);
+  const chargeOn = String(transaction.chargeOn ?? "").trim().toLowerCase();
+  if (!amountMatches && Number.isFinite(fee) && fee >= 0 && chargeOn === "amount") {
+    const feeMinor = Math.round(fee * 100);
+    amountMatches = grossMinor - feeMinor === expectedMinor;
+  }
+  if (!amountMatches) return false;
+  const externalReference = String(transaction.billExternalReferenceNo ?? transaction.order_id ?? transaction.orderId ?? transaction.externalReferenceNo ?? "");
+  return !externalReference || externalReference === String(order.id);
+}
+async function settle(orderId,billCode,env){const order=await env.DB.prepare("SELECT * FROM commerce_orders WHERE id=? AND bill_code=?").bind(orderId,billCode).first();if(!order)return {paid:false,error:"Pesanan atau bil tidak sepadan."};if(order.status==="paid")return {paid:true,orderId,billCode,already_paid:true};if(!order.customer_id)return {paid:false,error:"Pesanan tidak terikat kepada akaun pelanggan."};if(order.status!=="pending")return {paid:false,error:"Pesanan ini tidak lagi boleh diselesaikan."};const config=gatewayConfig(env,order.payment_mode||env.TOYYIBPAY_MODE);if(!config.secretKey||!config.categoryCode)return {paid:false,error:"Gateway bagi mod asal pesanan ini belum dikonfigurasi."};const transactions=await toyPost("getBillTransactions",{userSecretKey:config.secretKey,billCode},env,config);if(!Array.isArray(transactions))return {paid:false};const success=transactions.find(t=>transactionMatchesOrder(t,order));if(!success)return {paid:false,orderId,billCode};const ref=clean(success.billpaymentInvoiceNo??success.refno??success.transaction_id??"",120);const now=new Date().toISOString();await env.DB.batch([env.DB.prepare("UPDATE commerce_orders SET status='paid',payment_reference=?,paid_at=?,updated_at=? WHERE id=? AND bill_code=? AND status='pending'").bind(ref,now,now,orderId,billCode),env.DB.prepare("INSERT OR IGNORE INTO commerce_entitlements(id,order_id,customer_email,book_id,customer_id) SELECT lower(hex(randomblob(16))),oi.order_id,o.customer_email,oi.book_id,o.customer_id FROM commerce_order_items oi JOIN commerce_orders o ON o.id=oi.order_id WHERE oi.order_id=? AND o.status='paid' AND o.customer_id IS NOT NULL").bind(orderId)]);const confirmed=await env.DB.prepare("SELECT status FROM commerce_orders WHERE id=? AND bill_code=?").bind(orderId,billCode).first();return {paid:confirmed?.status==="paid",orderId,billCode}}
 
 export async function checkToyyibPayGateway(env) {
   const config = await activePaymentConfig(env);
@@ -111,13 +132,17 @@ export async function reconcilePaymentOrder(orderId, env) {
   if (!Array.isArray(transactions)) return reply({ error: "Respons transaksi ToyyibPay tidak sah." }, 502);
   const records = transactions.map((transaction) => {
     const status = String(transaction.billpaymentStatus ?? transaction.status ?? transaction.status_id ?? "");
-    const amount = Number(transaction.billpaymentAmount ?? transaction.amount ?? 0);
+    const amount = Number(transaction.billpaymentAmount ?? transaction.amount ?? NaN);
     const amountMinor = Number.isFinite(amount) ? (Number.isInteger(amount) && amount >= 100 ? amount : Math.round(amount * 100)) : null;
+    const fee = Number(transaction.transactionCharge ?? NaN);
+    const feeMinor = Number.isFinite(fee) && fee >= 0 ? Math.round(fee * 100) : null;
+    const chargeOn = clean(transaction.chargeOn ?? "", 24);
     const reference = clean(transaction.billpaymentInvoiceNo ?? transaction.refno ?? transaction.transaction_id ?? "", 120);
+    const externalReference = clean(transaction.billExternalReferenceNo ?? transaction.order_id ?? transaction.orderId ?? transaction.externalReferenceNo ?? "", 80);
     const successful = status === "1" || ["success", "successful"].includes(status.toLowerCase());
-    return { status: clean(status, 40), successful, amount_minor: amountMinor, reference };
+    return { status: clean(status, 40), successful, amount_minor: amountMinor, transaction_fee_minor: feeMinor, charge_on: chargeOn, reference, external_reference: externalReference, amount_matches: transactionMatchesOrder(transaction, order) };
   });
-  const matching = records.filter(record => record.successful && record.amount_minor === Number(order.subtotal_minor));
+  const matching = records.filter(record => record.amount_matches);
   const gatewayPaid = matching.length > 0;
   const referenceMatches = !order.payment_reference || matching.some(record => record.reference === order.payment_reference);
   let reconciliation = "no_successful_transaction";
@@ -129,7 +154,7 @@ export async function reconcilePaymentOrder(orderId, env) {
     order_id: order.id, database_status: order.status, expected_amount_minor: Number(order.subtotal_minor),
     gateway_transaction_count: records.length, successful_matching_transactions: matching.length,
     gateway_paid: gatewayPaid, reconciliation, checked_at: new Date().toISOString(),
-    transactions: records.map(({status,successful,amount_minor,reference}) => ({status,successful,amount_minor,reference}))
+    transactions: records.map(({status,successful,amount_minor,transaction_fee_minor,charge_on,reference,external_reference,amount_matches}) => ({status,successful,amount_minor,transaction_fee_minor,charge_on,reference,external_reference,amount_matches}))
   });
 }
 

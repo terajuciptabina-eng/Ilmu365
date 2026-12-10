@@ -97,6 +97,34 @@ test("successful transaction with mismatched amount or order reference cannot gr
   }
 });
 
+test("customer-paid FPX fee is excluded when matching the order bill amount", async () => {
+  const h = makeHarness({ transaction: [{
+    billpaymentStatus: "1", billpaymentAmount: "20.90",
+    transactionCharge: "1.00", chargeOn: "Amount",
+    billExternalReferenceNo: "order-123", order_id: "order-123",
+    billpaymentInvoiceNo: "invoice-with-fpx-fee"
+  }] });
+  try {
+    const response = await h.verify();
+    assert.deepEqual(await response.json(), { paid: true, orderId: "order-123", billCode: "bill-123" });
+    assert.equal(h.order.status, "paid");
+    assert.equal(h.counts().batchCalls, 1);
+  } finally { h.restore(); }
+});
+
+test("unexpected extra amount without a declared customer-paid fee cannot settle order", async () => {
+  const h = makeHarness({ transaction: [{
+    billpaymentStatus: "1", billpaymentAmount: "20.90",
+    order_id: "order-123", billpaymentInvoiceNo: "invoice-incorrect-amount"
+  }] });
+  try {
+    const response = await h.verify();
+    assert.equal((await response.json()).paid, false);
+    assert.equal(h.order.status, "pending");
+    assert.equal(h.counts().batchCalls, 0);
+  } finally { h.restore(); }
+});
+
 test("verified successful ToyyibPay transaction settles order and creates entitlement once", async () => {
   const h = makeHarness({ transaction: [{
     billpaymentStatus: "1", billpaymentAmount: "19.90",
