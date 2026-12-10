@@ -53,6 +53,17 @@ test("checkout requires an authenticated account and binds each order to custome
   assert.match(phoneMigration, /ALTER TABLE customers ADD COLUMN phone TEXT/);
 });
 
+test("ToyyibPay createBill description uses only the documented safe character set", () => {
+  assert.ok(payments.includes('billDescription:"Pembelian "+found.results.length+" e_buku ILMU_365"'));
+  assert.ok(!payments.includes('" e-buku ILMU 365"'));
+});
+
+test("ToyyibPay createBill diagnostics inspect HTTP 200 error bodies", () => {
+  assert.match(payments, /const raw=await response\.text\(\)/);
+  assert.match(payments, /TOYYIBPAY_CREATE_BILL_REJECTED/);
+  assert.match(payments, /diagnostic:clean\(error\?\.message/);
+});
+
 test("customer account schema links orders and entitlements to the account", () => {
   assert.match(migration, /CREATE TABLE IF NOT EXISTS customers/);
   assert.match(migration, /ALTER TABLE commerce_orders ADD COLUMN customer_id/);
