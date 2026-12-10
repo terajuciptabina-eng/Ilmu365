@@ -104,6 +104,24 @@ test("production seed stages ILM009 at RM9.90 without bypassing editorial approv
   assert.match(migration, /Sukhairi bin Napiah/);
 });
 
+test("hero event binding uses querySelectorAll for every rendered cover", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.ok(app.includes("$('[data-hero-book]').forEach"));
+  assert.ok(app.includes("$('.hero-real-book img',stack).forEach"));
+  assert.ok(!app.includes("$('[data-hero-book]').forEach"));
+  assert.ok(!app.includes("$('.hero-real-book img',stack).forEach"));
+});
+
+test("live catalogue does not depend on an unused demo catalogue fetch", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const start = app.indexOf("async function loadCatalogue()");
+  const end = app.indexOf("async function init()", start);
+  const loader = app.slice(start, end);
+  const liveBranch = loader.slice(loader.indexOf("if(apiBase){"), loader.indexOf("\n  const [booksResponse"));
+  assert.ok(!liveBranch.includes("data/books.json"));
+  assert.ok(liveBranch.includes("return {"));
+});
+
 test("homepage hero renders the three latest published books from real catalogue covers", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
