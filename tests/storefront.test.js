@@ -104,6 +104,19 @@ test("production seed stages ILM009 at RM9.90 without bypassing editorial approv
   assert.match(migration, /Sukhairi bin Napiah/);
 });
 
+test("book detail supports sharing and copying its canonical shortlink", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.ok(app.includes("function bookShareUrl(book)"));
+  assert.ok(app.includes("navigator.share"));
+  assert.ok(app.includes("data-share-book"));
+  assert.ok(app.includes("data-copy-book"));
+  assert.ok(app.includes("params.get('book')"));
+  const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
+  assert.ok(worker.includes('share_url: url.origin + "/b/"'));
+  const config = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
+  assert.ok(config.routes.some(route => route.pattern === "ilmu365.hellogomogie.com/b/*"));
+});
+
 test("payment return page inline JavaScript parses and uses server-side verification", () => {
   const page = readFileSync(new URL("../payment-return.html", import.meta.url), "utf8");
   const start = page.indexOf("<script>", page.indexOf('<script src="config.js"></script>'));

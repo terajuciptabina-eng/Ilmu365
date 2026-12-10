@@ -194,6 +194,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .dialog-details .price{font-size:17px;font-weight:700;margin:15px 0}
 .dialog-action{padding-top:16px;margin-top:15px;border-top:1px solid var(--line)}
 .dialog-action .button{width:100%}
+.book-dialog-actions{display:grid;gap:10px}.book-share-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.book-share-actions .button{width:100%;min-width:0}
 .search-dialog h3,.account-dialog h3{font:600 29px/1.2 var(--serif);margin:13px 0 21px}
 .search-dialog h3 em,.account-dialog h3 em{color:#a78c5d}
 .search-field{height:52px;border:1px solid #ded9cf;display:flex;align-items:center;gap:11px;padding:0 14px}
