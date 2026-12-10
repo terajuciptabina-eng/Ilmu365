@@ -202,6 +202,11 @@ test("administrator payment reconciliation endpoint is protected by ILMU365 admi
   assert.equal(response.status, 401);
 });
 
+test("publishing console exposes a super-admin ToyyibPay category diagnostic control", () => {
+  assert.match(adminHtml, /id="gateway-diagnostic"/);
+  assert.match(adminHtml, /api\("\/api\/admin\/payments\/gateway-check"\)/);
+});
+
 test("publishing console includes the read-only ToyyibPay reconciliation control", () => {
   assert.match(adminHtml, /data-reconcile/);
   assert.match(adminHtml, /Semak gateway/);
