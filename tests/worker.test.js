@@ -196,6 +196,15 @@ test("ToyyibPay gateway diagnostics endpoint is protected by super-admin authent
   assert.equal(response.status, 401);
 });
 
+test("admin console provides accessible mobile navigation for all sections", () => {
+  assert.match(adminHtml, /id="mobile-nav-toggle"/);
+  assert.match(adminHtml, /id="mobile-nav-backdrop"/);
+  assert.match(adminHtml, /id="admin-sidebar"/);
+  assert.match(adminHtml, /id="orders-nav"/);
+  assert.match(adminHtml, /aria-expanded="false"/);
+  assert.match(adminHtml, /sidebar\.open/);
+});
+
 test("publishing console exposes a super-admin ToyyibPay category diagnostic control", () => {
   assert.match(adminHtml, /id="gateway-diagnostic"/);
   assert.ok(adminHtml.includes('/api/admin/payments/gateway-check'));
