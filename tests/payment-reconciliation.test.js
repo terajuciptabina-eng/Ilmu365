@@ -24,6 +24,18 @@ test("reconciliation reports a matching paid gateway transaction without changin
  } finally {h.restore();}
 });
 
+test("reconciliation matches customer-paid FPX fee against the net bill amount", async () => {
+ const h=setup({orderStatus:"pending",paymentReference:null,transaction:[{billpaymentStatus:"1",billpaymentAmount:"10.90",transactionCharge:"1.00",chargeOn:"Amount",billExternalReferenceNo:"0123456789abcdef01234567",billpaymentInvoiceNo:"TP2612104077875984"}]});
+ try {
+  const response=await reconcilePaymentOrder("0123456789abcdef01234567",{DB:h.DB,TOYYIBPAY_SANDBOX_SECRET_KEY:"secret",TOYYIBPAY_SANDBOX_CATEGORY_CODE:"cat",TOYYIBPAY_MODE:"sandbox"});
+  const data=await response.json();
+  assert.equal(data.reconciliation,"gateway_paid_database_unsettled");
+  assert.equal(data.gateway_paid,true);
+  assert.equal(data.transactions[0].amount_minor,1090);
+  assert.equal(data.transactions[0].transaction_fee_minor,100);
+ } finally {h.restore();}
+});
+
 test("reconciliation flags successful gateway payment while database remains pending",async()=>{
  const h=setup({orderStatus:"pending",paymentReference:null,transaction:[{billpaymentStatus:"1",billpaymentAmount:"19.90"}]});
  try {
