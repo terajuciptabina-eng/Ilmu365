@@ -32,7 +32,7 @@ function createHarness() {
     order: {
       id: ORDER_ID, bill_code: BILL_CODE, status: "pending",
       customer_id: CUSTOMER_ID, customer_email: "ngo-buyer@example.test",
-      subtotal_minor: 990, payment_reference: null
+      subtotal_minor: 990, payment_reference: null, payment_mode: "sandbox"
     },
     entitlement: false,
     book: {
@@ -110,8 +110,9 @@ function createHarness() {
   };
   const env = {
     DB, EBOOKS_BUCKET, JWT_SECRET,
-    TOYYIBPAY_SECRET_KEY: "test-only-toyyibpay-secret",
-    TOYYIBPAY_MODE: "sandbox",
+    TOYYIBPAY_SANDBOX_SECRET_KEY: "test-only-toyyibpay-secret",
+    TOYYIBPAY_SANDBOX_CATEGORY_CODE: "test-category",
+    TOYYIBPAY_MODE: "production",
     ALLOWED_ORIGINS: "https://ilmu365.example"
   };
   return { env, state };
