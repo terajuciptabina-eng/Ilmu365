@@ -196,6 +196,18 @@ test("ToyyibPay gateway diagnostics endpoint is protected by super-admin authent
   assert.equal(response.status, 401);
 });
 
+test("payment mode endpoint is protected by super-admin authentication", async () => {
+  const response = await worker.fetch(new Request(api("/api/admin/payments/mode")), env);
+  assert.equal(response.status, 401);
+});
+
+test("existing orders dialog exposes the single-storefront Sandbox and Production selector", () => {
+  assert.match(adminHtml, /id="payment-mode-select"/);
+  assert.match(adminHtml, /id="payment-mode-save"/);
+  assert.match(adminHtml, /\/api\/admin\/payments\/mode/);
+  assert.match(adminHtml, /Pesanan sedia ada kekal menggunakan mod asal/);
+});
+
 test("admin console provides accessible mobile navigation for all sections", () => {
   assert.match(adminHtml, /id="mobile-nav-toggle"/);
   assert.match(adminHtml, /id="mobile-nav-backdrop"/);
