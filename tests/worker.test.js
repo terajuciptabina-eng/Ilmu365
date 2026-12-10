@@ -214,7 +214,7 @@ test("book cover upload route requires ILMU365 admin authentication", async () =
 });
 
 test("public cover delivery reports unavailable storage rather than exposing an object URL", async () => {
-  const response = await worker.fetch(new Request(api("/api/books/00000000-0000-4000-8000-000000000000/cover")));
+  const response = await worker.fetch(new Request(api("/api/books/00000000-0000-4000-8000-000000000000/cover")), env);
   assert.equal(response.status, 503);
 });
 
