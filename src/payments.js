@@ -1,6 +1,17 @@
 import { authenticateCustomer } from "./customer-auth.js";
 const reply=(data,status=200)=>Response.json(data,{status,headers:{"cache-control":"no-store"}});
 const clean=(v,n=180)=>String(v??"").trim().slice(0,n);
+function categoryCodeDiagnostics(value) {
+  const code = String(value ?? "").trim();
+  const uuidLike = /^[a-z0-9]{8}(?:-[a-z0-9]{4}){3}-[a-z0-9]{12}$/i.test(code);
+  return {
+    category_code_length: code.length,
+    category_code_looks_uuid_like: uuidLike,
+    category_code_hint: uuidLike
+      ? "Kod ini berbentuk ID 36 aksara bersempang. Dokumentasi ToyyibPay menunjukkan Category Code yang dijana sebagai kod alfanumerik pendek; semak nilai pada lajur Category Code dalam portal ToyyibPay. Jangan gunakan Bill Code, ID rekod atau Secret Key."
+      : ""
+  };
+}
 async function toyPost(path,fields,env){const form=new URLSearchParams(fields);const base=env.TOYYIBPAY_MODE==="sandbox"?"https://dev.toyyibpay.com":"https://toyyibpay.com";const response=await fetch(base+"/index.php/api/"+path,{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:form.toString()});const raw=await response.text();let data=null;try{data=JSON.parse(raw)}catch{}if(!response.ok)throw new Error("TOYYIBPAY_HTTP_"+response.status);if(data===null){const safe=raw.replaceAll(String(env.TOYYIBPAY_SECRET_KEY||""),"[REDACTED]").replaceAll(String(env.TOYYIBPAY_CATEGORY_CODE||""),"[REDACTED]").trim().slice(0,180);throw new Error("TOYYIBPAY_TEXT_RESPONSE: "+(safe||"EMPTY_RESPONSE"))}return data}
 async function settle(orderId,billCode,env){const order=await env.DB.prepare("SELECT * FROM commerce_orders WHERE id=? AND bill_code=?").bind(orderId,billCode).first();if(!order)return {paid:false,error:"Pesanan atau bil tidak sepadan."};if(order.status==="paid")return {paid:true,orderId,billCode,already_paid:true};if(!order.customer_id)return {paid:false,error:"Pesanan tidak terikat kepada akaun pelanggan."};if(order.status!=="pending")return {paid:false,error:"Pesanan ini tidak lagi boleh diselesaikan."};const transactions=await toyPost("getBillTransactions",{userSecretKey:env.TOYYIBPAY_SECRET_KEY,billCode},env);if(!Array.isArray(transactions))return {paid:false};const success=transactions.find(t=>{const status=String(t.billpaymentStatus??t.status??t.status_id??"");const amount=Number(t.billpaymentAmount??t.amount??0);const amountOk=amount===Number(order.subtotal_minor)||Math.round(amount*100)===Number(order.subtotal_minor);const ref=String(t.order_id??t.orderId??t.externalReferenceNo??"");return (status==="1"||["success","successful"].includes(status.toLowerCase()))&&amountOk&&(!ref||ref===orderId)});if(!success)return {paid:false,orderId,billCode};const ref=clean(success.billpaymentInvoiceNo??success.refno??success.transaction_id??"",120);const now=new Date().toISOString();await env.DB.batch([env.DB.prepare("UPDATE commerce_orders SET status='paid',payment_reference=?,paid_at=?,updated_at=? WHERE id=? AND bill_code=? AND status='pending'").bind(ref,now,now,orderId,billCode),env.DB.prepare("INSERT OR IGNORE INTO commerce_entitlements(id,order_id,customer_email,book_id,customer_id) SELECT lower(hex(randomblob(16))),oi.order_id,o.customer_email,oi.book_id,o.customer_id FROM commerce_order_items oi JOIN commerce_orders o ON o.id=oi.order_id WHERE oi.order_id=? AND o.status='paid' AND o.customer_id IS NOT NULL").bind(orderId)]);const confirmed=await env.DB.prepare("SELECT status FROM commerce_orders WHERE id=? AND bill_code=?").bind(orderId,billCode).first();return {paid:confirmed?.status==="paid",orderId,billCode}}
 
@@ -11,11 +22,11 @@ export async function checkToyyibPayGateway(env) {
     const category = Array.isArray(result) ? result[0] : result;
     if (category?.status === "error" || category?.status === "failed") throw new Error("TOYYIBPAY_CATEGORY_ERROR: " + clean(category.msg ?? category.result ?? "CATEGORY_LOOKUP_FAILED", 140));
     if (Array.isArray(result) && result.length === 0) {
-      return reply({ configured: true, category: "not_found", classification: "category_code_not_found_or_wrong_environment", category_code: clean(env.TOYYIBPAY_CATEGORY_CODE, 32), response_shape: "empty_array", diagnostic: "ToyyibPay memulangkan senarai kategori kosong. Semak category code dan pastikan ia daripada akaun/persekitaran live yang sama dengan Secret Key." }, 502);
+      return reply({ configured: true, category: "not_found", classification: "category_code_not_found_or_wrong_environment", category_code: clean(env.TOYYIBPAY_CATEGORY_CODE, 64), ...categoryCodeDiagnostics(env.TOYYIBPAY_CATEGORY_CODE), response_shape: "empty_array", diagnostic: "ToyyibPay memulangkan senarai kategori kosong. Semak category code dan pastikan ia daripada akaun/persekitaran live yang sama dengan Secret Key." }, 502);
     }
     if (!category || typeof category !== "object") {
       const responseType = result === null ? "null" : Array.isArray(result) ? "array" : typeof result;
-      return reply({ configured: true, category: "unverified", classification: "unexpected_response_shape", category_code: clean(env.TOYYIBPAY_CATEGORY_CODE, 32), response_shape: responseType, diagnostic: "Respons getCategoryDetails tidak mengandungi rekod kategori yang boleh dibaca." }, 502);
+      return reply({ configured: true, category: "unverified", classification: "unexpected_response_shape", category_code: clean(env.TOYYIBPAY_CATEGORY_CODE, 64), ...categoryCodeDiagnostics(env.TOYYIBPAY_CATEGORY_CODE), response_shape: responseType, diagnostic: "Respons getCategoryDetails tidak mengandungi rekod kategori yang boleh dibaca." }, 502);
     }
     const categoryName = clean(category.categoryName ?? category.CategoryName ?? "", 80);
     const status = clean(category.categoryStatus ?? category.CategoryStatus ?? category.status ?? "", 24);
@@ -29,7 +40,7 @@ export async function checkToyyibPayGateway(env) {
         configured: true,
         category: "unverified",
         classification,
-        category_code: clean(env.TOYYIBPAY_CATEGORY_CODE, 32),
+        category_code: clean(env.TOYYIBPAY_CATEGORY_CODE, 64), ...categoryCodeDiagnostics(env.TOYYIBPAY_CATEGORY_CODE),
         category_name: categoryName,
         category_status: "",
         response_shape: Array.isArray(result) ? "array_with_record" : "object",
@@ -40,11 +51,11 @@ export async function checkToyyibPayGateway(env) {
       }, 502);
     }
     if (codeReturned && codeReturned !== String(env.TOYYIBPAY_CATEGORY_CODE)) {
-      return reply({ configured: true, category: "not_found", classification: "returned_category_code_mismatch", category_code: clean(env.TOYYIBPAY_CATEGORY_CODE, 32), returned_category_code: codeReturned, category_name: categoryName, category_status: status, response_shape: "object" }, 502);
+      return reply({ configured: true, category: "not_found", classification: "returned_category_code_mismatch", category_code: clean(env.TOYYIBPAY_CATEGORY_CODE, 64), ...categoryCodeDiagnostics(env.TOYYIBPAY_CATEGORY_CODE), returned_category_code: codeReturned, category_name: categoryName, category_status: status, response_shape: "object" }, 502);
     }
     const active = status === "1" || normalizedStatus === "active";
     const inactive = status === "0" || normalizedStatus === "inactive";
-    return reply({ configured: true, category: active ? "active" : inactive ? "inactive" : "returned", classification: active ? "category_active" : inactive ? "category_inactive" : "category_status_unrecognized", category_code: clean(env.TOYYIBPAY_CATEGORY_CODE, 32), category_name: categoryName, category_status: status, response_shape: Array.isArray(result) ? "array_with_record" : "object", response_keys: Object.keys(category).filter(key => /^(category(name|status|code|description)|Category(Name|Status|Code|Description))$/.test(key)), checked_at: new Date().toISOString(), ...(active || inactive ? {} : { diagnostic: "ToyyibPay memulangkan rekod kategori tetapi statusnya tidak dikenali." }) });
+    return reply({ configured: true, category: active ? "active" : inactive ? "inactive" : "returned", classification: active ? "category_active" : inactive ? "category_inactive" : "category_status_unrecognized", category_code: clean(env.TOYYIBPAY_CATEGORY_CODE, 64), ...categoryCodeDiagnostics(env.TOYYIBPAY_CATEGORY_CODE), category_name: categoryName, category_status: status, response_shape: Array.isArray(result) ? "array_with_record" : "object", response_keys: Object.keys(category).filter(key => /^(category(name|status|code|description)|Category(Name|Status|Code|Description))$/.test(key)), checked_at: new Date().toISOString(), ...(active || inactive ? {} : { diagnostic: "ToyyibPay memulangkan rekod kategori tetapi statusnya tidak dikenali." }) });
   } catch (error) {
     const diagnostic = clean(error?.message ?? "UNKNOWN", 220);
     let classification = "provider_error";
