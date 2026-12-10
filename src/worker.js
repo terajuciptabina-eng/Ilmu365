@@ -4,7 +4,7 @@ import { paymentRoute, reconcilePaymentOrder, settleAdminPaymentOrder, checkToyy
 import { validateEditorialSource } from "./editorial-sources.js";
 import { adminHtml } from "./admin.js";
 import { canTransitionStatus, slugify, validateBookInput } from "./validation.js";
-import { validatePdfUpload, inspectPdfQuality, MAX_EBOOK_BYTES, validateCoverUpload, MAX_COVER_BYTES } from "./private-files.js";
+import { validatePdfUpload, inspectPdfQuality, MAX_EBOOK_BYTES, validateCoverUpload, MAX_COVER_BYTES, canUploadManuscript } from "./private-files.js";
 
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" };
 const MAX_BODY_BYTES = 64 * 1024;
@@ -132,9 +132,9 @@ async function restoreEbookVersion(bookId, versionId, env, actor) {
 async function uploadPrivateEbook(request, id, env, actor) {
   if (request.method !== "PUT") return json({ error: "Kaedah tidak dibenarkan." }, 405, { allow: "PUT" });
   if (!env.EBOOKS_BUCKET) return json({ error: "Storan e-buku peribadi belum dikonfigurasi." }, 503);
-  const book = await env.DB.prepare("SELECT id, status FROM books WHERE id = ?").bind(id).first();
+  const book = await env.DB.prepare("SELECT id, status, private_ebook_key FROM books WHERE id = ?").bind(id).first();
   if (!book) return json({ error: "Buku tidak ditemui." }, 404);
-  if (book.status === "published" || book.status === "archived") return json({ error: "Manuskrip buku yang telah diterbitkan atau diarkibkan tidak boleh diganti melalui upload biasa. Gunakan aliran versi/kelulusan yang ditetapkan." }, 409);
+  if (!canUploadManuscript(book)) return json({ error: book.status === "archived" ? "Buku yang telah diarkibkan tidak menerima upload manuskrip." : "Manuskrip buku terbit yang sedia ada tidak boleh diganti melalui upload biasa." }, 409);
   const declaredLength = Number(request.headers.get("content-length") || 0);
   if (declaredLength > MAX_EBOOK_BYTES) return json({ error: "Fail melebihi had 25 MB." }, 413);
   const contentType = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
