@@ -5,7 +5,8 @@ function gatewayConfig(env, modeOverride) {
   const mode = String(modeOverride || env.TOYYIBPAY_MODE || "").trim().toLowerCase();
   if (!["sandbox", "production"].includes(mode)) return { mode: "", secretKey: "", categoryCode: "", base: "" };
   const prefix = mode === "sandbox" ? "TOYYIBPAY_SANDBOX" : "TOYYIBPAY_PRODUCTION";
-  return { mode, secretKey: String(env[prefix + "_SECRET_KEY"] || ""), categoryCode: String(env[prefix + "_CATEGORY_CODE"] || ""), base: mode === "sandbox" ? "https://dev.toyyibpay.com" : "https://toyyibpay.com" };
+  const legacyAllowed = String(env.TOYYIBPAY_MODE || "").trim().toLowerCase() === mode;
+  return { mode, secretKey: String(env[prefix + "_SECRET_KEY"] || (legacyAllowed ? env.TOYYIBPAY_SECRET_KEY : "") || ""), categoryCode: String(env[prefix + "_CATEGORY_CODE"] || (legacyAllowed ? env.TOYYIBPAY_CATEGORY_CODE : "") || ""), base: mode === "sandbox" ? "https://dev.toyyibpay.com" : "https://toyyibpay.com" };
 }
 async function activePaymentConfig(env) {
   const row = await env.DB.prepare("SELECT setting_value FROM system_settings WHERE setting_key='toyyibpay_mode'").first();
