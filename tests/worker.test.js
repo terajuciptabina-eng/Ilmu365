@@ -237,6 +237,18 @@ test("administrator payment reconciliation endpoint is protected by ILMU365 admi
   assert.equal(response.status, 401);
 });
 
+test("administrator payment settlement endpoint is protected by ILMU365 super-admin authentication", async () => {
+  const response = await worker.fetch(new Request(api("/api/admin/orders/0123456789abcdef01234567/settle"), { method: "POST" }), env);
+  assert.equal(response.status, 401);
+});
+
+test("publishing console offers explicit confirmation before settling gateway-verified orders", () => {
+  assert.match(adminHtml, /gateway_paid_database_unsettled/);
+  assert.match(adminHtml, /\/settle/);
+  assert.match(adminHtml, /ToyyibPay mengesahkan bayaran berjaya/);
+  assert.match(adminHtml, /Semakan sahaja; tiada perubahan dibuat/);
+});
+
 test("publishing console includes the read-only ToyyibPay reconciliation control", () => {
   assert.match(adminHtml, /data-reconcile/);
   assert.match(adminHtml, /Semak gateway/);
