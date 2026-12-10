@@ -69,9 +69,28 @@ test("public book shortlink returns crawler-readable metadata and redirects read
   const html = await response.text();
   assert.ok(html.includes('property="og:title" content="Buku &amp; Ilmu"'));
   assert.ok(html.includes('property="og:description" content="Sinopsis yang disahkan."'));
-  assert.ok(html.includes('property="og:image" content="https://api.example.com/api/books/00000000-0000-4000-8000-000000000001/cover'));
+  assert.ok(html.includes('property="og:image" content="https://api.example.com/api/books/00000000-0000-4000-8000-000000000001/share-image'));
+  assert.ok(html.includes('property="og:image:width" content="1200"')); 
+  assert.ok(html.includes('property="og:image:height" content="630"')); 
+  assert.ok(html.includes('property="og:image:type" content="image/jpeg"'));
   assert.ok(html.includes('location.replace("/?book='));
   assert.ok(html.includes('rel="canonical"'));
+});
+test("public share image is normalized to a crawler-friendly 1200x630 JPEG", async () => {
+  let transformOptions;
+  let outputOptions;
+  const imageEnv = {
+    ...env,
+    EBOOKS_BUCKET: { async get(key) { assert.equal(key, "covers/book/cover.webp"); return { body: new ReadableStream({ start(controller) { controller.enqueue(new Uint8Array([1, 2, 3])); controller.close(); } }) }; } },
+    IMAGES: { input(stream) { assert.ok(stream); return { transform(options) { transformOptions = options; return this; }, output(options) { outputOptions = options; return { async response({ headers }) { return new Response(new Uint8Array([0xff, 0xd8, 0xff]), { headers: { ...headers, "content-type": "image/jpeg" } }); } }; } }; } },
+    DB: { prepare(sql) { return { bind(id) { assert.equal(id, "00000000-0000-4000-8000-000000000001"); return this; }, async first() { assert.ok(sql.includes("status = 'published'")); return { cover_path: "covers/book/cover.webp" }; } }; } }
+  };
+  const response = await worker.fetch(new Request(api("/api/books/00000000-0000-4000-8000-000000000001/share-image")), imageEnv);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-type"), "image/jpeg");
+  assert.equal(response.headers.get("cache-control"), "public, max-age=86400, s-maxage=2592000, stale-while-revalidate=604800");
+  assert.deepEqual(transformOptions, { width: 1200, height: 630, fit: "pad", background: "#ffffff" });
+  assert.deepEqual(outputOptions, { format: "image/jpeg", quality: 80 });
 });
 test("public book shortlink does not reveal unpublished books", async () => {
   const missingEnv = { ...env, DB: { prepare() { return { bind() { return this; }, async first() { return null; } }; } } };
