@@ -32,7 +32,9 @@ test("staging deployment seeds a private test PDF and mock mode without Producti
 
 test("staging test page uses real customer auth, checkout, library and private PDF endpoints",async()=>{
  const page=await readFile(new URL("../src/staging.js",import.meta.url),"utf8");
- for(const route of ["/api/customer/auth/register","/api/customer/auth/login","/api/payments/create","/api/payments/test/settle","/api/customer/library","/api/customer/books/"]) assert.ok(page.includes(route),route);
+ for(const route of ["/api/customer/auth/"+kind,"/api/payments/create","/api/payments/test/settle","/api/customer/library","/api/customer/books/"]) assert.ok(page.includes(route),route);
+ assert.match(page,/const body=\{email:/);
+ assert.match(page,/kind==="register"/);
  assert.match(page,/STAGING ONLY/);
  assert.match(page,/NO REAL CHARGE/);
 });
