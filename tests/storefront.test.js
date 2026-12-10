@@ -90,7 +90,7 @@ test("ILM009 shows confirmed RM9.90 while remaining unavailable for purchase in 
 
 test("production API catalogue never exposes static demonstration books for purchase", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
-  assert.ok(app.includes("cover_image:book.cover_path||null"));
+  assert.ok(app.includes("cover_image:book.cover_url||null"));
   assert.ok(app.includes("books:liveBooks,"));
   assert.ok(!app.includes("books:[...liveBooks,...demoBooks.filter"));
   assert.ok(app.includes("const liveTitles=new Set(liveBooks.map"));
