@@ -1,11 +1,10 @@
 import { authenticateAdmin, adminAuthRoute } from "./auth.js";
 import { authenticateCustomer, customerAuthRoute } from "./customer-auth.js";
-import { paymentRoute, reconcilePaymentOrder, checkToyyibPayGateway } from "./payments.js";
+import { paymentRoute, reconcilePaymentOrder, checkToyyibPayGateway, getPaymentModeSettings, updatePaymentModeSettings } from "./payments.js";
 import { validateEditorialSource } from "./editorial-sources.js";
 import { adminHtml } from "./admin.js";
 import { canTransitionStatus, slugify, validateBookInput } from "./validation.js";
 import { validatePdfUpload, inspectPdfQuality, MAX_EBOOK_BYTES } from "./private-files.js";
-import { stagingTestHtml } from "./staging.js";
 
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" };
 const MAX_BODY_BYTES = 64 * 1024;
@@ -407,6 +406,14 @@ export default {
         const identity = await authenticateAdmin(request, env);
         if (!identity) return json({ error: "Pengesahan pentadbir diperlukan." }, 401, headers);
         if (identity.role !== "super_admin") return json({ error: "Peranan ini belum diberi kebenaran untuk operasi pentadbiran." }, 403, headers);
+        if (path === "/api/admin/payments/mode" && request.method === "GET") {
+          const result = await getPaymentModeSettings(env);
+          return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+        }
+        if (path === "/api/admin/payments/mode" && request.method === "PUT") {
+          const result = await updatePaymentModeSettings(request, env, identity.email);
+          return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+        }
         if (path === "/api/admin/payments/gateway-check" && request.method === "GET") {
           const result = await checkToyyibPayGateway(env);
           return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
