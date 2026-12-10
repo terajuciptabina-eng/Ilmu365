@@ -107,6 +107,29 @@ test("live catalogue does not depend on an unused demo catalogue fetch", () => {
   assert.ok(!liveBranch.includes("data/books.json"));
   assert.ok(liveBranch.includes("return {"));
 });
+test("catalogue list renders before optional hero, categories and cart components", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const start = app.indexOf("async function init()");
+  const end = app.indexOf("\ninit();", start);
+  const init = app.slice(start, end);
+  const listIndex = init.indexOf("try{renderBooks();}");
+  const heroIndex = init.indexOf("try{renderHeroBooks();}");
+  const categoriesIndex = init.indexOf("try{renderCategories();}");
+  const cartIndex = init.indexOf("try{renderCart();}");
+  assert.ok(listIndex >= 0 && heroIndex > listIndex);
+  assert.ok(categoriesIndex > heroIndex && cartIndex > categoriesIndex);
+  assert.ok(init.includes("Katalog gagal dimuatkan"));
+  assert.ok(!init.includes("$('#book-grid').hidden=true", init.indexOf("try{renderBooks();}")));
+});
+
+test("homepage hero CSS has one consolidated responsive size rule per breakpoint", () => {
+  const styles = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.equal((styles.match(/\.hero-art\{height:305px;margin-top:7px\}/g)||[]).length, 1);
+  assert.equal((styles.match(/\.hero-art\{height:250px\}/g)||[]).length, 1);
+  assert.ok(styles.includes(".hero-real-book img{display:block;width:100%;height:100%"));
+  assert.ok(styles.includes("object-fit:contain"));
+});
+
 test("homepage hero renders the three latest published books from real catalogue covers", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
