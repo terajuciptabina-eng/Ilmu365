@@ -21,6 +21,8 @@ Last verified: 10 December 2026
 - [x] Protected Admin Console and ILMU365-owned admin authentication
 - [x] Book metadata, editorial workflow, God Mode final publication and audit records
 - [x] Private R2 bucket provisioning and private PDF storage binding
+- [x] Protected cover image upload to private R2 with Worker-proxied public storefront delivery
+- [x] Production health/smoke check verifies the EBOOKS_BUCKET binding is configured
 - [x] Worker deployment on the same hostname under `/api/*` and `/admin*`
 - [x] Production health check reports D1 connected
 - [x] Production smoke test confirms 30 categories, public catalogue and Admin Console HTTP 200
@@ -57,6 +59,9 @@ Last verified: 10 December 2026
 ## Milestone 04: Publishing operations expansion
 
 - [x] Protected PDF manuscript upload source and admin UI
+- [x] Unified Admin Console save flow for book metadata, cover image and PDF manuscript
+- [x] Cover preview, JPEG/PNG/WebP signature validation and 8 MB limit
+- [x] Published books without a PDF can receive their first manuscript; existing live PDF replacement and archived uploads are blocked
 - [x] PDF signature and 25 MB upload validation
 - [x] Private R2 provisioning
 - [x] Manuscript version history and restore workflow
@@ -73,6 +78,13 @@ Last verified: 10 December 2026
 - [ ] Audiobook support and multilingual editions
 
 ## Latest production release
+
+- PR #90 merged: complete book cover and manuscript upload workflow
+- Merge commit: `e85088d932b9176cfea299c99a4ef5ee40c6390b`
+- Follow-up test corrections on `main`: SQL-comment-aware migration assertions and resilient My Library E2E fixture
+- CI: 159/159 automated tests passed
+- Production Cloudflare Worker deployment: passed, including private R2 binding health smoke check
+- GitHub Pages validation and deployment: passed
 
 - PR #57 merged to `main`
 - Merge commit: `03b7d5138984e68fc34bcf7795d9304d8d4a6e80`
