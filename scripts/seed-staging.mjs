@@ -15,7 +15,7 @@ function makePdf(){
   "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
   "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
   "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-  "<< /Length 91 >>\nstream\nBT /F1 22 Tf 72 760 Td (ILMU365 STAGING TEST PDF) Tj 0 -34 Td /F1 12 Tf (Private R2 access verification only.) Tj ET\nendstream"
+  (() => { const stream="BT /F1 22 Tf 72 760 Td (ILMU365 STAGING TEST PDF) Tj 0 -34 Td /F1 12 Tf (Private R2 access verification only.) Tj ET\\n"; return "<< /Length "+Buffer.byteLength(stream,"binary")+" >>\\nstream\\n"+stream+"endstream"; })()
  ];
  let pdf="%PDF-1.4\n",offsets=[0];
  for(let i=0;i<objects.length;i++){offsets.push(Buffer.byteLength(pdf,"binary"));pdf+=(i+1)+" 0 obj\n"+objects[i]+"\nendobj\n";}
