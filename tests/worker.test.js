@@ -75,6 +75,7 @@ test("public book shortlink returns crawler-readable metadata and redirects read
   assert.ok(html.includes('property="og:image:type" content="image/jpeg"'));
   assert.ok(html.includes('location.replace("/?book='));
   assert.ok(html.includes('rel="canonical"'));
+  assert.ok(html.includes('https://api.example.com/b/contoh-buku-00000000?v=2'));
 });
 test("public share image is normalized to a crawler-friendly 1200x630 JPEG", async () => {
   let transformOptions;
@@ -103,7 +104,7 @@ test("public catalogue includes canonical book shortlinks without exposing priva
   } }; } } };
   const response = await worker.fetch(new Request(api("/api/books")), catalogueEnv);
   const body = await response.json();
-  assert.equal(body.books[0].share_url, "https://api.example.com/b/buku-uji-00000000");
+  assert.equal(body.books[0].share_url, "https://api.example.com/b/buku-uji-00000000?v=2");
   assert.equal(Object.hasOwn(body.books[0], "private_ebook_key"), false);
   assert.equal(Object.hasOwn(body.books[0], "cover_path"), false);
 });
