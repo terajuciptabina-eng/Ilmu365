@@ -2,19 +2,19 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { checkToyyibPayGateway } from "../src/payments.js";
 
-async function runDiagnostic(payload) {
+async function runDiagnostic(payload, categoryCode = "test-category-code") {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url, init) => {
     assert.match(String(url), /getCategoryDetails$/);
     const form = new URLSearchParams(init.body);
     assert.equal(form.get("userSecretKey"), "diagnostic-test-secret");
-    assert.equal(form.get("categoryCode"), "test-category-code");
+    assert.equal(form.get("categoryCode"), categoryCode);
     return Response.json(payload);
   };
   try {
     const response = await checkToyyibPayGateway({
       TOYYIBPAY_SECRET_KEY: "diagnostic-test-secret",
-      TOYYIBPAY_CATEGORY_CODE: "test-category-code",
+      TOYYIBPAY_CATEGORY_CODE: categoryCode,
       TOYYIBPAY_MODE: "production"
     });
     return { status: response.status, body: await response.json() };
@@ -50,4 +50,15 @@ test("ToyyibPay documented categoryStatus 1 remains active", async () => {
   assert.equal(result.status, 200);
   assert.equal(result.body.category, "active");
   assert.equal(result.body.classification, "category_active");
+});
+
+test("hyphenated segmented category code is flagged as a configuration hint without being rejected or exposed as a secret", async () => {
+  const code = "6j92da0j-mz4c-o8zd-cm8k-bjg0aq1g";
+  const result = await runDiagnostic({ CategoryName: "" }, code);
+  assert.equal(result.status, 502);
+  assert.equal(result.body.category_code_length, 32);
+  assert.equal(result.body.category_code_looks_segmented, true);
+  assert.match(result.body.category_code_hint, /Category Code dalam portal ToyyibPay/);
+  assert.equal(result.body.category_code, code);
+  assert.doesNotMatch(JSON.stringify(result.body), /diagnostic-test-secret/);
 });
