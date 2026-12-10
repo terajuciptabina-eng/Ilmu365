@@ -21,6 +21,24 @@ export async function checkToyyibPayGateway(env) {
     const status = clean(category.categoryStatus ?? category.CategoryStatus ?? category.status ?? "", 24);
     const normalizedStatus = status.toLowerCase();
     const codeReturned = clean(category.categoryCode ?? category.CategoryCode ?? "", 32);
+    const responseKeys = Object.keys(category).filter(key => /^(category(name|status|code|description)|Category(Name|Status|Code|Description))$/.test(key));
+    if (!status) {
+      const hasNameField = Object.hasOwn(category, "categoryName") || Object.hasOwn(category, "CategoryName");
+      const classification = hasNameField && categoryName ? "category_status_unavailable" : "category_metadata_incomplete";
+      return reply({
+        configured: true,
+        category: "unverified",
+        classification,
+        category_code: clean(env.TOYYIBPAY_CATEGORY_CODE, 32),
+        category_name: categoryName,
+        category_status: "",
+        response_shape: Array.isArray(result) ? "array_with_record" : "object",
+        response_keys: responseKeys,
+        diagnostic: categoryName
+          ? "ToyyibPay memulangkan nama kategori tetapi tidak memulangkan status. Kategori belum boleh disahkan aktif; semak respons API bagi persekitaran dan akaun ini."
+          : "ToyyibPay memulangkan medan CategoryName tetapi nilainya kosong dan status kategori tiada. Rekod kategori belum dapat disahkan; semak padanan category code, Secret Key dan persekitaran."
+      }, 502);
+    }
     if (codeReturned && codeReturned !== String(env.TOYYIBPAY_CATEGORY_CODE)) {
       return reply({ configured: true, category: "not_found", classification: "returned_category_code_mismatch", category_code: clean(env.TOYYIBPAY_CATEGORY_CODE, 32), returned_category_code: codeReturned, category_name: categoryName, category_status: status, response_shape: "object" }, 502);
     }
