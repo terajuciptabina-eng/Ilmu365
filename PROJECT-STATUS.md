@@ -86,6 +86,8 @@ Last verified: 10 December 2026
 - Production Cloudflare Worker deployment: passed, including private R2 binding health smoke check
 - GitHub Pages validation and deployment: passed
 
+### Previous production release
+
 - PR #57 merged to `main`
 - Merge commit: `03b7d5138984e68fc34bcf7795d9304d8d4a6e80`
 - Pull-request CI and storefront validation: passed
