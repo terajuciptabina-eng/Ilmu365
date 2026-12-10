@@ -6,6 +6,7 @@ const auth = await readFile(new URL("../src/customer-auth.js", import.meta.url),
 const worker = await readFile(new URL("../src/worker.js", import.meta.url), "utf8");
 const payments = await readFile(new URL("../src/payments.js", import.meta.url), "utf8");
 const migration = await readFile(new URL("../migrations/0010_customer_accounts.sql", import.meta.url), "utf8");
+const multiplePurchasesMigration = await readFile(new URL("../migrations/0014_multiple_book_purchases.sql", import.meta.url), "utf8");
 const phoneMigration = await readFile(new URL("../migrations/0012_customer_phone.sql", import.meta.url), "utf8");
 const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
@@ -96,6 +97,11 @@ test("customer account schema links orders and entitlements to the account", () 
   assert.match(migration, /CREATE TABLE commerce_entitlements/);
   assert.ok(migration.includes("customer_id TEXT REFERENCES customers(id)"));
   assert.ok(migration.includes("UNIQUE(customer_id,book_id)"));
+  assert.ok(multiplePurchasesMigration.includes("UNIQUE(order_id,book_id)"));
+  assert.ok(!multiplePurchasesMigration.includes("UNIQUE(customer_id,book_id)"));
+  assert.ok(multiplePurchasesMigration.includes("FROM commerce_entitlements_single_copy"));
+  assert.ok(worker.includes("SELECT b.id, b.slug, b.title"));
+  assert.ok(!worker.includes("SELECT DISTINCT b.id, b.slug, b.title"));
 });
 
 test("storefront exposes registration, login, logout and My Library", () => {

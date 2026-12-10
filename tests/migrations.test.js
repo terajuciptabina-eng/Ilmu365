@@ -56,3 +56,14 @@ test("ToyyibPay payment mode migration pins each order to its environment", () =
   assert.match(sql, /CREATE TABLE IF NOT EXISTS system_settings/);
   assert.match(sql, /VALUES \('toyyibpay_mode', 'sandbox'\)/);
 });
+
+test("multiple-purchase migration preserves entitlements while allowing same book across separate orders", () => {
+  const sql = readFileSync(new URL("../migrations/0014_multiple_book_purchases.sql", import.meta.url), "utf8");
+  assert.ok(sql.includes("ALTER TABLE commerce_entitlements RENAME TO commerce_entitlements_single_copy"));
+  assert.ok(sql.includes("FROM commerce_entitlements_single_copy"));
+  assert.ok(sql.includes("UNIQUE(order_id,book_id)"));
+  assert.ok(!sql.includes("UNIQUE(customer_id,book_id)"));
+  assert.ok(sql.includes("DROP TABLE commerce_entitlements_single_copy"));
+  assert.ok(sql.includes("INSERT OR IGNORE INTO commerce_entitlements"));
+  assert.ok(sql.includes("WHERE o.status='paid' AND o.customer_id IS NOT NULL"));
+});
