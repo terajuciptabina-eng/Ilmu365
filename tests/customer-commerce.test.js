@@ -10,6 +10,7 @@ const phoneMigration = await readFile(new URL("../migrations/0012_customer_phone
 const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const paymentReturn = await readFile(new URL("../payment-return.html", import.meta.url), "utf8");
+const wrangler = await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8");
 
 test("customer passwords are salted PBKDF2 hashes and preserve nine-character minimum", () => {
   assert.match(auth, /PBKDF2/);
@@ -60,7 +61,7 @@ test("ToyyibPay createBill description uses only the documented safe character s
   assert.match(payments, /!\["sandbox","production"\]\.includes\(paymentMode\)/);
 });
 
-test("ToyyibPay createBill diagnostics inspect HTTP 200 error bodies", () => {
+test("Cloudflare deployment keeps the previously configured ToyyibPay sandbox mode", () => {\n  assert.match(wrangler, /"TOYYIBPAY_MODE":\\s*"sandbox"/);\n  assert.match(wrangler, /"TOYYIBPAY_CATEGORY_CODE":\\s*"ynx6b1fa"/);\n});\n\ntest("ToyyibPay createBill diagnostics inspect HTTP 200 error bodies", () => {
   assert.match(payments, /const raw=await response\.text\(\)/);
   assert.match(payments, /TOYYIBPAY_CREATE_BILL_REJECTED/);
   assert.match(payments, /diagnostic:clean\(error\?\.message/);
