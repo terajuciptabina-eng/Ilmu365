@@ -24,7 +24,7 @@
   <script>
   (async()=>{
     const params=new URLSearchParams(location.search);
-    const order=params.get("order_id"),bill=params.get("billcode");
+    const order=params.get("order_id");
     const title=document.querySelector("#payment-title");
     const message=document.querySelector("#payment-message");
     const orderLabel=document.querySelector("#payment-order");
@@ -32,12 +32,12 @@
     const library=document.querySelector("#library-link");
     if(order)orderLabel.textContent="Rujukan pesanan: "+order;
     async function verify(){
-      if(!order||!bill){title.textContent="Maklumat transaksi tiada";message.textContent="Sila hubungi sokongan ILMU 365 dengan nombor pesanan anda.";return;}
+      if(!order){title.textContent="Maklumat transaksi tiada";message.textContent="Sila hubungi sokongan ILMU 365 dengan nombor pesanan anda.";return;}
       again.hidden=true;library.hidden=true;
       try{
         const base=String(window.ILMU365_CONFIG?.apiBase||"").replace(/\/$/,"");
         if(!base)throw new Error("Sambungan pembayaran belum tersedia.");
-        const response=await fetch(base+"/api/payments/verify",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({order_id:order,bill_code:bill})});
+        const response=await fetch(base+"/api/payments/verify",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({order_id:order})});
         const data=await response.json();
         if(!response.ok)throw new Error(data.error||"Pengesahan belum tersedia.");
         if(data.paid){
