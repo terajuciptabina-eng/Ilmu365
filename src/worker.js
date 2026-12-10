@@ -5,6 +5,7 @@ import { validateEditorialSource } from "./editorial-sources.js";
 import { adminHtml } from "./admin.js";
 import { canTransitionStatus, slugify, validateBookInput } from "./validation.js";
 import { validatePdfUpload, inspectPdfQuality, MAX_EBOOK_BYTES } from "./private-files.js";
+import { stagingTestHtml } from "./staging.js";
 
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" };
 const MAX_BODY_BYTES = 64 * 1024;
@@ -368,6 +369,9 @@ export default {
     const path = url.pathname.replace(/\/$/, "") || "/";
     const headers = cors || {};
     try {
+      if (env.ILMU365_ENVIRONMENT === "staging" && path === "/__staging" && request.method === "GET") {
+        return new Response(stagingTestHtml, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow", "x-content-type-options": "nosniff", ...headers } });
+      }
       if (path === "/admin" && request.method === "GET") {
         return new Response(adminHtml, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...headers } });
       }
