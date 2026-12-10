@@ -303,6 +303,13 @@ async function adminBookById(request, id, env, actor) {
     if (!existing) return json({ error: "Buku tidak ditemui." }, 404);
     const book = { ...existing, ...validated.value };
     const godModeOverride = validated.value.god_mode_override === true;
+    if (godModeOverride) {
+      // God Mode is the owner's final publication approval, not a temporary gate bypass.
+      validated.value.rights_confirmed = 1;
+      validated.value.editorial_approved = 1;
+      book.rights_confirmed = 1;
+      book.editorial_approved = 1;
+    }
     if (!godModeOverride && !canTransitionStatus(existing.status, book.status, book)) {
       return json({ error: "Peralihan status tidak dibenarkan. Aliran: draf → semakan → diluluskan → diterbitkan → arkib. Kelulusan hak cipta dan editorial diperlukan sebelum penerbitan." }, 422);
     }
