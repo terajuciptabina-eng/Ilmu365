@@ -64,7 +64,7 @@ test("mobile real cover has explicit constrained dimensions and stylesheet cache
   assert.ok(css.includes("width: 84px !important"));
   assert.ok(css.includes("height: 126px !important"));
   assert.ok(css.includes("object-fit: cover"));
-  assert.ok(html.includes('href="styles.css?v=20261210-hero-cover-sizing"'));
+  assert.ok(html.includes('href="styles.css?v=20261210-catalogue-first-load"'));
 });
 test("ILM009 shows confirmed RM9.90 while remaining unavailable for purchase in editorial review", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
@@ -107,6 +107,14 @@ test("live catalogue does not depend on an unused demo catalogue fetch", () => {
   assert.ok(!liveBranch.includes("data/books.json"));
   assert.ok(liveBranch.includes("return {"));
 });
+test("storefront cache keys invalidate the stale pre-fix JavaScript and CSS assets", () => {
+  const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.ok(page.includes("styles.css?v=20261210-catalogue-first-load"));
+  assert.ok(page.includes("app.js?v=20261210-catalogue-first-load"));
+  assert.ok(!page.includes("20261210-hero-cover-sizing"));
+  assert.ok(!page.includes("20261210-latest-three-covers"));
+});
+
 test("catalogue list renders before optional hero, categories and cart components", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   const start = app.indexOf("async function init()");
