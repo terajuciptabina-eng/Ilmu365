@@ -122,6 +122,20 @@ export async function checkToyyibPayGateway(env) {
   }
 }
 
+export async function settleAdminPaymentOrder(orderId, env, actor) {
+  const order = await env.DB.prepare("SELECT id, bill_code, status, customer_id, subtotal_minor, payment_mode FROM commerce_orders WHERE id = ?").bind(orderId).first();
+  if (!order) return reply({ error: "Pesanan tidak ditemui." }, 404);
+  if (order.status === "paid") return reply({ success: true, paid: true, already_paid: true, order_id: orderId });
+  if (order.status !== "pending") return reply({ error: "Hanya pesanan yang masih menunggu boleh diselesaikan." }, 409);
+  if (!order.bill_code) return reply({ error: "Pesanan belum mempunyai Bill Code ToyyibPay." }, 409);
+  if (!order.customer_id) return reply({ error: "Pesanan tiada akaun pelanggan yang sah. Tiada akses diberikan." }, 409);
+  const result = await settle(orderId, order.bill_code, env);
+  if (!result.paid) return reply({ error: result.error || "Tiada transaksi berjaya yang sepadan. Status pesanan tidak diubah.", paid: false }, 409);
+  await env.DB.prepare("INSERT INTO admin_audit (id,actor_email,action,resource_type,resource_id,details_json) VALUES (?,?,?,?,?,?)")
+    .bind(crypto.randomUUID(), actor, "payment.admin_settled", "commerce_order", orderId, JSON.stringify({ bill_code: order.bill_code, payment_mode: order.payment_mode || "legacy", source: "verified_toyyibpay_transaction", settled_at: new Date().toISOString() })).run();
+  return reply({ success: true, paid: true, order_id: orderId, bill_code: order.bill_code });
+}
+
 export async function reconcilePaymentOrder(orderId, env) {
   const order = await env.DB.prepare("SELECT id, bill_code, status, subtotal_minor, payment_reference, payment_mode FROM commerce_orders WHERE id = ?").bind(orderId).first();
   if (!order) return reply({ error: "Pesanan tidak ditemui." }, 404);
