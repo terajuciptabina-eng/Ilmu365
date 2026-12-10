@@ -6,6 +6,7 @@ const auth = await readFile(new URL("../src/customer-auth.js", import.meta.url),
 const worker = await readFile(new URL("../src/worker.js", import.meta.url), "utf8");
 const payments = await readFile(new URL("../src/payments.js", import.meta.url), "utf8");
 const migration = await readFile(new URL("../migrations/0010_customer_accounts.sql", import.meta.url), "utf8");
+const phoneMigration = await readFile(new URL("../migrations/0012_customer_phone.sql", import.meta.url), "utf8");
 const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const paymentReturn = await readFile(new URL("../payment-return.html", import.meta.url), "utf8");
@@ -25,6 +26,7 @@ test("customer sessions are expiring, signed and revocable", () => {
 
 test("customer registration and login apply input validation and throttling", () => {
   assert.match(auth, /customer_login_attempts/);
+  assert.match(auth, /display_name,phone,is_active/);
   assert.match(auth, /Terlalu banyak cubaan/);
   assert.match(auth, /email/);
 });
@@ -44,6 +46,11 @@ test("checkout requires an authenticated account and binds each order to custome
   assert.match(payments, /customer_id,customer_name/);
   assert.match(payments, /o\.customer_id/);
   assert.match(payments, /customer_id IS NOT NULL/);
+  assert.match(payments, /customer\\.display_name/);
+  assert.match(payments, /customer\\.email/);
+  assert.match(payments, /UPDATE customers SET phone/);
+  assert.match(auth, /phone: user\\.phone/);
+  assert.match(phoneMigration, /ALTER TABLE customers ADD COLUMN phone TEXT/);
 });
 
 test("customer account schema links orders and entitlements to the account", () => {
@@ -59,6 +66,10 @@ test("storefront exposes registration, login, logout and My Library", () => {
   assert.match(app, /\/api\/customer\/auth\/register/);
   assert.match(app, /\/api\/customer\/auth\/login/);
   assert.match(app, /\/api\/customer\/auth\/logout/);
+  assert.match(app, /checkout-form \\[name="name"\\]/);
+  assert.match(app, /checkout-form \\[name="email"\\]/);
+  assert.match(app, /checkout-form \\[name="phone"\\]/);
+  assert.match(app, /body:JSON\\.stringify\\(\\{phone:form\\.get\\(\\x27phone\\x27\\),book_ids:/);
   assert.match(app, /\/api\/customer\/library/);
 });
 
