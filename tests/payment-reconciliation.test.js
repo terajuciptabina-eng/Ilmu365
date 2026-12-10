@@ -35,7 +35,7 @@ test("reconciliation flags successful gateway payment while database remains pen
 test("reconciliation flags a paid database order without successful gateway evidence",async()=>{
  const h=setup({transaction:[]});
  try {
-  const response=await reconcilePaymentOrder("0123456789abcdef01234567",{DB:h.DB,TOYYIBPAY_SECRET_KEY:"secret",TOYYIBPAY_MODE:"sandbox"});
+  const response=await reconcilePaymentOrder("0123456789abcdef01234567",{DB:h.DB,TOYYIBPAY_SANDBOX_SECRET_KEY:"secret",TOYYIBPAY_SANDBOX_CATEGORY_CODE:"cat",TOYYIBPAY_MODE:"production"});
   assert.equal((await response.json()).reconciliation,"database_paid_gateway_unconfirmed");
  } finally {h.restore();}
 });
@@ -43,7 +43,7 @@ test("reconciliation flags a paid database order without successful gateway evid
 test("reconciliation flags mismatched payment references",async()=>{
  const h=setup({transaction:[{billpaymentStatus:"1",billpaymentAmount:"19.90",billpaymentInvoiceNo:"different-invoice"}]});
  try {
-  const response=await reconcilePaymentOrder("0123456789abcdef01234567",{DB:h.DB,TOYYIBPAY_SECRET_KEY:"secret",TOYYIBPAY_MODE:"sandbox"});
+  const response=await reconcilePaymentOrder("0123456789abcdef01234567",{DB:h.DB,TOYYIBPAY_SANDBOX_SECRET_KEY:"secret",TOYYIBPAY_SANDBOX_CATEGORY_CODE:"cat",TOYYIBPAY_MODE:"production"});
   assert.equal((await response.json()).reconciliation,"reference_mismatch");
  } finally {h.restore();}
 });
@@ -59,7 +59,7 @@ test("reconciliation rejects orders without a bill code and does not call gatewa
   }
  };
  try {
-  const response=await reconcilePaymentOrder("x",{DB:db,TOYYIBPAY_SECRET_KEY:"secret"});
+  const response=await reconcilePaymentOrder("x",{DB:db,TOYYIBPAY_SANDBOX_SECRET_KEY:"secret",TOYYIBPAY_SANDBOX_CATEGORY_CODE:"cat"});
   assert.equal(response.status,409);
   assert.equal(h.calls.filter(x=>x.url).length,0);
  } finally {h.restore();}
