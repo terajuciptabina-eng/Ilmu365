@@ -74,10 +74,27 @@ async function publicBookShare(slug, url, env) {
   const author = escapeHtml(book.author || "Tidak dinyatakan");
   const description = escapeHtml(book.description || ("Lihat maklumat buku " + (book.title || "ILMU 365") + " di ILMU 365."));
   const shareUrl = url.origin + "/b/" + encodeURIComponent(book.slug);
-  const imageUrl = book.cover_path ? url.origin + "/api/books/" + encodeURIComponent(book.id) + "/cover?v=" + encodeURIComponent(book.updated_at || book.published_at || "") : "";
-  const imageMeta = imageUrl ? '<meta property="og:image" content="' + escapeHtml(imageUrl) + '"><meta property="og:image:alt" content="Kulit buku ' + title + '">' : "";
+  const imageUrl = book.cover_path ? url.origin + "/api/books/" + encodeURIComponent(book.id) + "/share-image?v=" + encodeURIComponent(book.updated_at || book.published_at || "") : "";
+  const imageMeta = imageUrl ? '<meta property="og:image" content="' + escapeHtml(imageUrl) + '"><meta property="og:image:secure_url" content="' + escapeHtml(imageUrl) + '"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Kulit buku ' + title + '">' : "";
   const html = '<!doctype html><html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + ' | ILMU 365</title><meta name="description" content="' + description + '"><link rel="canonical" href="' + escapeHtml(shareUrl) + '"><meta property="og:type" content="book"><meta property="og:site_name" content="ILMU 365"><meta property="og:title" content="' + title + '"><meta property="og:description" content="' + description + '">' + imageMeta + '<meta property="og:url" content="' + escapeHtml(shareUrl) + '"><meta name="twitter:card" content="' + (imageUrl ? "summary_large_image" : "summary") + '"><meta name="twitter:title" content="' + title + '"><meta name="twitter:description" content="' + description + '">' + (imageUrl ? '<meta name="twitter:image" content="' + escapeHtml(imageUrl) + '">' : "") + '<meta name="author" content="' + author + '"><script>location.replace("/?book=" + encodeURIComponent(' + JSON.stringify(book.slug) + '));</script></head><body><main><h1>' + title + '</h1><p>Oleh ' + author + '</p><p>' + description + '</p><a href="/?book=' + encodeURIComponent(book.slug) + '">Buka buku di ILMU 365</a></main></body></html>';
   return new Response(html, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=60, s-maxage=300", "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin" } });
+}
+
+async function publicBookShareImage(id, env) {
+  if (!env.EBOOKS_BUCKET) return json({ error: "Storan imej belum tersedia." }, 503);
+  if (!env.IMAGES) return json({ error: "Pemproses imej belum tersedia." }, 503);
+  const book = await env.DB.prepare("SELECT cover_path FROM books WHERE id = ? AND status = 'published'").bind(id).first();
+  if (!book?.cover_path || !book.cover_path.startsWith("covers/")) return json({ error: "Cover buku belum tersedia." }, 404);
+  const object = await env.EBOOKS_BUCKET.get(book.cover_path);
+  if (!object?.body) return json({ error: "Fail cover tidak ditemui." }, 404);
+  const transformed = await env.IMAGES.input(object.body)
+    .transform({ width: 1200, height: 630, fit: "pad", background: "#ffffff" })
+    .output({ format: "image/jpeg", quality: 80 });
+  return transformed.response({ headers: {
+    "cache-control": "public, max-age=86400, s-maxage=2592000, stale-while-revalidate=604800",
+    "x-content-type-options": "nosniff",
+    "access-control-allow-origin": "*"
+  }});
 }
 
 async function publicBookCover(id, env) {
@@ -437,6 +454,8 @@ export default {
       if (path.startsWith("/api/customer/auth/")) { const result = await customerAuthRoute(request, url, env); if (result) return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } }); }
       const shareMatch = path.match(/^\/b\/([a-z0-9-]{1,180})$/i);
       if (shareMatch && request.method === "GET") return publicBookShare(shareMatch[1], url, env);
+      const publicShareImageMatch = path.match(/^\/api\/books\/([a-f0-9-]{36})\/share-image$/i);
+      if (publicShareImageMatch && request.method === "GET") return publicBookShareImage(publicShareImageMatch[1], env);
       const publicCoverMatch = path.match(/^\/api\/books\/([a-f0-9-]{36})\/cover$/i);
       if (publicCoverMatch && request.method === "GET") {
         const result = await publicBookCover(publicCoverMatch[1], env);
