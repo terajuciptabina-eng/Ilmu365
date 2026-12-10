@@ -32,6 +32,8 @@ Last verified: 10 December 2026
 - [x] Signed seven-day customer sessions with server-side revocation
 - [x] Login-attempt throttling
 - [x] Checkout requires a signed-in customer
+- [x] Checkout pre-fills name and email from the authenticated customer profile
+- [x] Customer phone is captured once when missing and reused from the profile on subsequent purchases
 - [x] New ToyyibPay orders are bound to customer ID
 - [x] Server-side payment verification before paid status and entitlement insertion
 - [x] Purchase entitlements linked to customer ID
