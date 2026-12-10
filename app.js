@@ -200,7 +200,7 @@ async function loadCatalogue(){
     if(!booksResponse.ok||!categoriesResponse.ok)throw new Error('API katalog tidak dapat dicapai.');
     const [bookPayload,categoryPayload]=await Promise.all([booksResponse.json(),categoriesResponse.json()]);
     if(!Array.isArray(bookPayload.books)||!Array.isArray(categoryPayload.categories))throw new Error('Struktur respons API tidak sah.');
-    const liveBooks=bookPayload.books.map((book,index)=>({...book,price:Number(book.price_minor)/100,cover:(index%8)+1,cover_image:book.cover_path||null,is_featured:Number(book.is_featured)===1}));
+    const liveBooks=bookPayload.books.map((book,index)=>({...book,price:Number(book.price_minor)/100,cover:(index%8)+1,cover_image:book.cover_url||null,is_featured:Number(book.is_featured)===1}));
     const demoResponse=await fetch('data/books.json');
     if(!demoResponse.ok)throw new Error('Data katalog sandaran tidak dapat dimuatkan.');
     const demoBooks=await demoResponse.json();
