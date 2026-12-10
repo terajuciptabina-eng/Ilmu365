@@ -36,5 +36,11 @@
       "migrations_dir": "migrations"
     }
   ],
-  "preview_urls": false
+  "preview_urls": false,
+  "images": {
+    "binding": "IMAGES"
+  },
+  "cache": {
+    "enabled": true
+  }
 }
