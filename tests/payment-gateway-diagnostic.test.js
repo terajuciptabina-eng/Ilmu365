@@ -52,12 +52,12 @@ test("ToyyibPay documented categoryStatus 1 remains active", async () => {
   assert.equal(result.body.classification, "category_active");
 });
 
-test("UUID-like category code is flagged as a configuration hint without being rejected or exposed as a secret", async () => {
+test("hyphenated segmented category code is flagged as a configuration hint without being rejected or exposed as a secret", async () => {
   const code = "6j92da0j-mz4c-o8zd-cm8k-bjg0aq1g";
   const result = await runDiagnostic({ CategoryName: "" }, code);
   assert.equal(result.status, 502);
-  assert.equal(result.body.category_code_length, 36);
-  assert.equal(result.body.category_code_looks_uuid_like, true);
+  assert.equal(result.body.category_code_length, 32);
+  assert.equal(result.body.category_code_looks_segmented, true);
   assert.match(result.body.category_code_hint, /Category Code dalam portal ToyyibPay/);
   assert.equal(result.body.category_code, code);
   assert.doesNotMatch(JSON.stringify(result.body), /diagnostic-test-secret/);
