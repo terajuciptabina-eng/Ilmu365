@@ -77,3 +77,10 @@ export function validateCoverUpload(bytes, contentType) {
   if (!signatures[type]) return { ok: false, status: 415, error: "Kandungan fail tidak sepadan dengan format imej." };
   return { ok: true, contentType: type, extension: type === "image/jpeg" ? "jpg" : type === "image/png" ? "png" : "webp" };
 }
+
+
+export function canUploadManuscript(book) {
+  if (!book || book.status === "archived") return false;
+  if (book.status === "published" && Boolean(book.private_ebook_key)) return false;
+  return true;
+}
