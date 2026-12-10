@@ -180,7 +180,7 @@ test("private manuscript upload route requires ILMU365 admin authentication", as
 });
 
 test("private manuscript upload validates PDF signature and size", () => {
-  assert.equal(validatePdfUpload(new TextEncoder().encode("%PDF-1.7\\nbody")).ok, true);
+  assert.equal(validatePdfUpload(new TextEncoder().encode("%PDF-1.7\nbody")).ok, true);
   assert.equal(validatePdfUpload(new TextEncoder().encode("not a pdf")).ok, false);
   assert.equal(validatePdfUpload(new Uint8Array(25 * 1024 * 1024 + 1)).status, 413);
 });
