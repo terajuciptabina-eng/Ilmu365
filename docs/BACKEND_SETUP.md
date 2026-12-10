@@ -41,6 +41,8 @@ ILMU365 admin access follows the GomoGie Worker pattern and does not depend on C
 - `TOYYIBPAY_SECRET_KEY` and `TOYYIBPAY_CATEGORY_CODE` — same ToyyibPay account credentials used by TerajuWorks, stored separately in this Worker.
 - `TOYYIBPAY_MODE` — Worker variable. Use `sandbox` only when explicitly testing against the ToyyibPay sandbox; production uses the live endpoint (the committed production value is `production`).
 
+**Sandbox credential separation:** `sandbox` uses `https://dev.toyyibpay.com` and requires a sandbox Secret Key plus a Category Code created in that same sandbox account. Do not pair the live TerajuWorks Secret Key/category with sandbox mode, and do not point sandbox mode at the live category. Keep the existing live credentials and `TOYYIBPAY_MODE=production` unchanged until sandbox credentials are separately configured directly as Worker secrets/variables in Cloudflare. The checkout endpoint now rejects a missing or unrecognized mode instead of silently defaulting to the live gateway.
+
 Admin passwords are PBKDF2-SHA256 hashed. Tokens expire after eight hours and are checked against the active D1 admin record and session version on every protected request. Logout revokes the current token. Do not share the bootstrap key or paste gateway credentials into chat.
 
 ## 3. Configure frontend origins
