@@ -46,10 +46,10 @@ test("checkout requires an authenticated account and binds each order to custome
   assert.match(payments, /customer_id,customer_name/);
   assert.match(payments, /o\.customer_id/);
   assert.match(payments, /customer_id IS NOT NULL/);
-  assert.match(payments, /customer\\.display_name/);
-  assert.match(payments, /customer\\.email/);
+  assert.ok(payments.includes("customer.display_name"));
+  assert.ok(payments.includes("customer.email"));
   assert.match(payments, /UPDATE customers SET phone/);
-  assert.match(auth, /phone: user\\.phone/);
+  assert.ok(auth.includes("phone: user.phone"));
   assert.match(phoneMigration, /ALTER TABLE customers ADD COLUMN phone TEXT/);
 });
 
