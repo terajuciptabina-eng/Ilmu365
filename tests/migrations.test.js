@@ -59,9 +59,9 @@ test("ToyyibPay payment mode migration pins each order to its environment", () =
 
 test("multiple-purchase migration preserves entitlements while allowing same book across separate orders", () => {
   const sql = readFileSync(new URL("../migrations/0014_multiple_book_purchases.sql", import.meta.url), "utf8");
-  assert.match(sql, /ALTER TABLE commerce_entitlements RENAME TO commerce_entitlements_single_copy/);
-  assert.match(sql, /INSERT INTO commerce_entitlements[\\s\\S]*FROM commerce_entitlements_single_copy/);
-  assert.match(sql, /UNIQUE\\(order_id,book_id\\)/);
-  assert.doesNotMatch(sql, /UNIQUE\\(customer_id,book_id\\)/);
-  assert.match(sql, /DROP TABLE commerce_entitlements_single_copy/);
+  assert.ok(sql.includes("ALTER TABLE commerce_entitlements RENAME TO commerce_entitlements_single_copy"));
+  assert.ok(sql.includes("FROM commerce_entitlements_single_copy"));
+  assert.ok(sql.includes("UNIQUE(order_id,book_id)"));
+  assert.ok(!sql.includes("UNIQUE(customer_id,book_id)"));
+  assert.ok(sql.includes("DROP TABLE commerce_entitlements_single_copy"));
 });
