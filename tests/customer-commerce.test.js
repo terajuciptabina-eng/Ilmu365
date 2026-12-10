@@ -10,6 +10,7 @@ const phoneMigration = await readFile(new URL("../migrations/0012_customer_phone
 const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const paymentReturn = await readFile(new URL("../payment-return.html", import.meta.url), "utf8");
+const wrangler = await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8");
 
 test("customer passwords are salted PBKDF2 hashes and preserve nine-character minimum", () => {
   assert.match(auth, /PBKDF2/);
@@ -54,8 +55,15 @@ test("checkout requires an authenticated account and binds each order to custome
 });
 
 test("ToyyibPay createBill description uses only the documented safe character set", () => {
-  assert.ok(payments.includes('billDescription:"Pembelian "+found.results.length+" e_buku ILMU_365"'));
-  assert.ok(!payments.includes('" e-buku ILMU 365"'));
+  assert.match(payments, /billName:clean\(found\.results\.length===1\?found\.results\[0\]\.title/);
+  assert.match(payments, /billDescription:clean\("Pembelian: "\+found\.results\.map\(book=>book\.title\)\.join\(", "\),100\)/);
+  assert.match(payments, /paymentMode=String\(env\.TOYYIBPAY_MODE\|\|""\)\.trim\(\)\.toLowerCase\(\)/);
+  assert.match(payments, /!\["sandbox","production"\]\.includes\(paymentMode\)/);
+});
+
+test("Cloudflare deployment keeps the previously configured ToyyibPay sandbox mode", () => {
+  assert.match(wrangler, /"TOYYIBPAY_MODE":\s*"sandbox"/);
+  assert.match(wrangler, /"TOYYIBPAY_CATEGORY_CODE":\s*"ynx6b1fa"/);
 });
 
 test("ToyyibPay createBill diagnostics inspect HTTP 200 error bodies", () => {
