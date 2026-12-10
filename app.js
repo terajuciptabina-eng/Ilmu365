@@ -100,9 +100,32 @@ function renderCategories(){
 function openBook(id){
   const book=state.books.find(item=>item.id===id);if(!book)return;
   $('#book-dialog-content').innerHTML='<div class="dialog-book"><div class="dialog-cover">'+cover(book)+'</div><div class="dialog-details"><div class="eyebrow">'+safe(book.category)+'</div><h3 id="dialog-book-title">'+safe(book.title)+'</h3><small>Oleh '+safe(book.author)+'</small><p>'+safe(book.description)+'</p><div class="price">'+(Number(book.price)===0&&book.availability!=='editorial_review'?'PERCUMA':money(book.price))+'</div></div></div>';
-  $('#book-dialog-action').innerHTML=book.availability==='available'?'<button class="button button-dark" type="button" data-dialog-add="'+safe(book.id)+'">Tambah ke troli <span>→</span></button>':book.availability==='editorial_review'?'<p class="editorial-notice" role="status">Buku ini belum dibuka untuk jualan. Semakan editorial masih berjalan.</p>':'<p class="editorial-notice" role="status">Buku ini belum tersedia untuk pembelian. Fail e-buku peribadi atau proses penerbitan belum lengkap.</p>';
+  const purchaseAction=book.availability==='available'?'<button class="button button-dark" type="button" data-dialog-add="'+safe(book.id)+'">Tambah ke troli <span>→</span></button>':book.availability==='editorial_review'?'<p class="editorial-notice" role="status">Buku ini belum dibuka untuk jualan. Semakan editorial masih berjalan.</p>':'<p class="editorial-notice" role="status">Buku ini belum tersedia untuk pembelian. Fail e-buku peribadi atau proses penerbitan belum lengkap.</p>';
+  $('#book-dialog-action').innerHTML='<div class="book-dialog-actions">'+purchaseAction+'<div class="book-share-actions"><button class="button button-outline" type="button" data-share-book="'+safe(book.id)+'">Kongsi buku</button><button class="button button-outline" type="button" data-copy-book="'+safe(book.id)+'">Salin pautan</button></div></div>';
   $('#book-dialog').showModal();$('#book-dialog-content').scrollTop=0;
-  $('[data-dialog-add]').onclick=()=>{addToCart(book.id);$('#book-dialog').close()};
+  const addButton=$('[data-dialog-add]');if(addButton)addButton.onclick=()=>{addToCart(book.id);$('#book-dialog').close()};
+  $('[data-share-book]').onclick=()=>shareBook(book);
+  $('[data-copy-book]').onclick=()=>copyBookLink(book);
+}
+function bookShareUrl(book){return book.share_url||new URL('/b/'+encodeURIComponent(book.slug||book.id),location.origin).href;}
+async function copyBookLink(book){
+  const link=bookShareUrl(book);
+  try{
+    if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(link);
+    else{
+      const field=document.createElement('textarea');field.value=link;field.setAttribute('readonly','');field.style.position='absolute';field.style.left='-9999px';document.body.appendChild(field);field.select();
+      const copied=document.execCommand('copy');field.remove();if(!copied)throw new Error('Salinan pautan tidak disokong pada pelayar ini.');
+    }
+    showToast('Pautan buku berjaya disalin.');
+  }catch(error){showToast(error.message||'Tidak dapat menyalin pautan buku.');}
+}
+async function shareBook(book){
+  const url=bookShareUrl(book);
+  const shareData={title:book.title,text:book.description||('Lihat buku '+book.title+' di ILMU 365.'),url};
+  try{
+    if(navigator.share)await navigator.share(shareData);
+    else await copyBookLink(book);
+  }catch(error){if(error.name!=='AbortError')showToast('Perkongsian tidak berjaya. Sila salin pautan buku.');}
 }
 function persistCart(){try{localStorage.setItem(storageKey,JSON.stringify(state.cart))}catch{showToast('Troli tidak dapat disimpan pada peranti ini.')}renderCart()}
 function addToCart(id){
@@ -236,6 +259,8 @@ async function init(){
     const catalogue=await loadCatalogue();
     state.books=catalogue.books;state.categories=catalogue.categories;
     renderBooks();renderCategories();renderCart();
+    const requestedBook=params.get('book');
+    if(requestedBook){const sharedBook=state.books.find(book=>book.slug===requestedBook);if(sharedBook)openBook(sharedBook.id);else showToast('Buku daripada pautan ini tidak ditemui atau belum diterbitkan.');history.replaceState({},'',location.pathname);}
     if(!hasAccountAction&&params.get('account')==='1'){$('#account-dialog').showModal();renderCustomerAccount();}
   }catch(error){
     console.error(error);
