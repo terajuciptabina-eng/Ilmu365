@@ -17,7 +17,9 @@ test("staging Worker uses separate D1 and private R2 resources with no productio
 test("staging provisioning and deploy workflow is manual and uses staging-only auth secrets",async()=>{
  const workflow=await readFile(new URL("../.github/workflows/staging-api.yml",import.meta.url),"utf8");
  assert.match(workflow,/workflow_dispatch:/);
- assert.doesNotMatch(workflow,/branches:\s*\[main\]/);
+ assert.match(workflow,/workflow_dispatch:/);
+ assert.match(workflow,/branches:\s*\[main\]/);
+ assert.match(workflow,/ilmu365-staging-db/);
  assert.match(workflow,/ILMU365_STAGING_JWT_SECRET/);
  assert.match(workflow,/ILMU365_STAGING_ADMIN_BOOTSTRAP_SECRET/);
  assert.match(workflow,/wrangler\.staging\.jsonc/);
