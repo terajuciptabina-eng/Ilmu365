@@ -4,7 +4,7 @@ import { paymentRoute, reconcilePaymentOrder, settleAdminPaymentOrder, checkToyy
 import { validateEditorialSource } from "./editorial-sources.js";
 import { adminHtml } from "./admin.js";
 import { canTransitionStatus, slugify, validateBookInput } from "./validation.js";
-import { validatePdfUpload, inspectPdfQuality, MAX_EBOOK_BYTES } from "./private-files.js";
+import { validatePdfUpload, inspectPdfQuality, MAX_EBOOK_BYTES, validateCoverUpload, MAX_COVER_BYTES, canUploadManuscript } from "./private-files.js";
 
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" };
 const MAX_BODY_BYTES = 64 * 1024;
@@ -60,10 +60,55 @@ async function publicBooks(url, env) {
   }
   const where = conditions.join(" AND ");
   const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM books b WHERE " + where).bind(...bindings).first();
-  const sql = "SELECT b.id, b.slug, b.title, b.author, b.category_slug, c.name AS category, b.description, b.price_minor, b.price_set, b.is_featured, b.currency, b.cover_path, b.sample_path, b.published_at, CASE WHEN b.price_set = 1 AND b.price_minor > 0 AND b.private_ebook_key IS NOT NULL AND b.private_ebook_key != '' AND (b.rights_confirmed = 1 OR EXISTS (SELECT 1 FROM admin_audit aa WHERE aa.resource_type = 'book' AND aa.resource_id = b.id AND aa.action = 'book.god_mode_override' AND aa.details_json LIKE '%to_status%published%')) THEN 'available' ELSE 'unavailable' END AS availability FROM books b JOIN categories c ON c.slug = b.category_slug WHERE " + where + " ORDER BY b.published_at DESC LIMIT ? OFFSET ?";
+  const sql = "SELECT b.id, b.slug, b.title, b.author, b.category_slug, c.name AS category, b.description, b.price_minor, b.price_set, b.is_featured, b.currency, b.cover_path, b.sample_path, b.published_at, b.updated_at, CASE WHEN b.price_set = 1 AND b.price_minor > 0 AND b.private_ebook_key IS NOT NULL AND b.private_ebook_key != '' AND (b.rights_confirmed = 1 OR EXISTS (SELECT 1 FROM admin_audit aa WHERE aa.resource_type = 'book' AND aa.resource_id = b.id AND aa.action = 'book.god_mode_override' AND aa.details_json LIKE '%to_status%published%')) THEN 'available' ELSE 'unavailable' END AS availability FROM books b JOIN categories c ON c.slug = b.category_slug WHERE " + where + " ORDER BY b.published_at DESC LIMIT ? OFFSET ?";
   const { results } = await env.DB.prepare(sql).bind(...bindings, limit, offset).all();
-  return json({ books: results, pagination: { total: count.total, limit, offset } }, 200, { "cache-control": "public, max-age=60, s-maxage=300" });
+  return json({ books: results.map(({ cover_path, ...book }) => ({ ...book, cover_url: cover_path ? url.origin + "/api/books/" + book.id + "/cover?v=" + encodeURIComponent(book.updated_at || book.published_at || "") : null })), pagination: { total: count.total, limit, offset } }, 200, { "cache-control": "public, max-age=60, s-maxage=300" });
 }
+async function publicBookCover(id, env) {
+  if (!env.EBOOKS_BUCKET) return json({ error: "Storan imej belum tersedia." }, 503);
+  const book = await env.DB.prepare("SELECT cover_path FROM books WHERE id = ?").bind(id).first();
+  if (!book?.cover_path || !book.cover_path.startsWith("covers/")) return json({ error: "Cover buku belum tersedia." }, 404);
+  const object = await env.EBOOKS_BUCKET.get(book.cover_path);
+  if (!object) return json({ error: "Fail cover tidak ditemui." }, 404);
+  const contentType = object.httpMetadata?.contentType || object.customMetadata?.contentType || "application/octet-stream";
+  if (!["image/jpeg", "image/png", "image/webp"].includes(contentType)) return json({ error: "Format cover tidak sah." }, 415);
+  return new Response(object.body, { status: 200, headers: {
+    "content-type": contentType,
+    "cache-control": "public, max-age=300, stale-while-revalidate=86400",
+    "x-content-type-options": "nosniff"
+  }});
+}
+
+async function uploadPrivateCover(request, id, env, actor) {
+  if (request.method !== "PUT") return json({ error: "Kaedah tidak dibenarkan." }, 405, { allow: "PUT" });
+  if (!env.EBOOKS_BUCKET) return json({ error: "Storan imej R2 belum dikonfigurasi." }, 503);
+  const book = await env.DB.prepare("SELECT id, cover_path FROM books WHERE id = ?").bind(id).first();
+  if (!book) return json({ error: "Buku tidak ditemui." }, 404);
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (declaredLength > MAX_COVER_BYTES) return json({ error: "Imej cover melebihi had 8 MB." }, 413);
+  const contentType = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  const bytes = new Uint8Array(await request.arrayBuffer());
+  const validation = validateCoverUpload(bytes, contentType);
+  if (!validation.ok) return json({ error: validation.error }, validation.status);
+  const key = "covers/" + id + "/" + crypto.randomUUID() + "." + validation.extension;
+  await env.EBOOKS_BUCKET.put(key, bytes, {
+    httpMetadata: { contentType: validation.contentType, cacheControl: "public, max-age=300" },
+    customMetadata: { bookId: id, uploadedBy: actor, assetType: "cover" }
+  });
+  try {
+    await env.DB.prepare("UPDATE books SET cover_path = ?, updated_at = ? WHERE id = ?")
+      .bind(key, new Date().toISOString(), id).run();
+  } catch (error) {
+    try { await env.EBOOKS_BUCKET.delete(key); } catch (cleanupError) { console.error("ILMU365 cover cleanup failed", cleanupError); }
+    throw error;
+  }
+  if (book.cover_path && book.cover_path.startsWith("covers/") && book.cover_path !== key) {
+    try { await env.EBOOKS_BUCKET.delete(book.cover_path); } catch (error) { console.error("ILMU365 previous cover cleanup failed", error); }
+  }
+  await audit(env, actor, "book.cover_uploaded", "book", id, { contentType: validation.contentType, bytes: bytes.byteLength });
+  return json({ id, cover_path: key, cover_url: "/api/books/" + id + "/cover", uploaded: true });
+}
+
 async function listEbookVersions(bookId, env) {
   const book = await env.DB.prepare("SELECT id FROM books WHERE id = ?").bind(bookId).first();
   if (!book) return json({ error: "Buku tidak ditemui." }, 404);
@@ -87,6 +132,9 @@ async function restoreEbookVersion(bookId, versionId, env, actor) {
 async function uploadPrivateEbook(request, id, env, actor) {
   if (request.method !== "PUT") return json({ error: "Kaedah tidak dibenarkan." }, 405, { allow: "PUT" });
   if (!env.EBOOKS_BUCKET) return json({ error: "Storan e-buku peribadi belum dikonfigurasi." }, 503);
+  const book = await env.DB.prepare("SELECT id, status, private_ebook_key FROM books WHERE id = ?").bind(id).first();
+  if (!book) return json({ error: "Buku tidak ditemui." }, 404);
+  if (!canUploadManuscript(book)) return json({ error: book.status === "archived" ? "Buku yang telah diarkibkan tidak menerima upload manuskrip." : "Manuskrip buku terbit yang sedia ada tidak boleh diganti melalui upload biasa." }, 409);
   const declaredLength = Number(request.headers.get("content-length") || 0);
   if (declaredLength > MAX_EBOOK_BYTES) return json({ error: "Fail melebihi had 25 MB." }, 413);
   const contentType = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
@@ -95,8 +143,6 @@ async function uploadPrivateEbook(request, id, env, actor) {
   const validation = validatePdfUpload(bytes);
   if (!validation.ok) return json({ error: validation.error }, validation.status);
   const quality = inspectPdfQuality(bytes);
-  const book = await env.DB.prepare("SELECT id FROM books WHERE id = ?").bind(id).first();
-  if (!book) return json({ error: "Buku tidak ditemui." }, 404);
   const latest = await env.DB.prepare("SELECT COALESCE(MAX(version_number), 0) AS latest FROM ebook_versions WHERE book_id = ?").bind(id).first();
   const versionNumber = Number(latest?.latest || 0) + 1;
   const key = "books/" + id + "/" + crypto.randomUUID() + ".pdf";
@@ -373,6 +419,11 @@ export default {
       }
       if (path.startsWith("/api/admin/auth/")) { const result = await adminAuthRoute(request, url, env); if (result) return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } }); }
       if (path.startsWith("/api/customer/auth/")) { const result = await customerAuthRoute(request, url, env); if (result) return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } }); }
+      const publicCoverMatch = path.match(/^\/api\/books\/([a-f0-9-]{36})\/cover$/i);
+      if (publicCoverMatch && request.method === "GET") {
+        const result = await publicBookCover(publicCoverMatch[1], env);
+        return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+      }
       if (path.startsWith("/api/customer/")) {
         const customer = await authenticateCustomer(request, env);
         if (!customer) return json({ error: "Log masuk pelanggan diperlukan." }, 401, headers);
@@ -389,7 +440,7 @@ export default {
       if (path.startsWith("/api/payments/")) { const result = await paymentRoute(request, url, env); if (result) return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } }); }
       if (path === "/api/health" && request.method === "GET") {
         const db = await env.DB.prepare("SELECT 1 AS ok").first();
-        return json({ status: "ok", database: db?.ok === 1 ? "connected" : "unavailable" }, 200, headers);
+        return json({ status: "ok", database: db?.ok === 1 ? "connected" : "unavailable", private_storage: env.EBOOKS_BUCKET ? "configured" : "unavailable" }, 200, headers);
       }
       if (path === "/api/categories" && request.method === "GET") {
         const result = await publicCategories(env);
@@ -455,6 +506,11 @@ export default {
         const versionsMatch = path.match(/^\/api\/admin\/books\/([a-f0-9-]{36})\/versions$/i);
         if (versionsMatch && request.method === "GET") {
           const result = await listEbookVersions(versionsMatch[1], env);
+          return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+        }
+        const coverMatch = path.match(/^\/api\/admin\/books\/([a-f0-9-]{36})\/cover$/i);
+        if (coverMatch) {
+          const result = await uploadPrivateCover(request, coverMatch[1], env, identity.email);
           return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
         }
         const ebookMatch = path.match(/^\/api\/admin\/books\/([a-f0-9-]{36})\/ebook$/i);

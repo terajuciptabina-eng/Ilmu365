@@ -59,3 +59,28 @@ export function inspectPdfQuality(bytes) {
     inspected_at: new Date().toISOString()
   };
 }
+
+
+export const MAX_COVER_BYTES = 8 * 1024 * 1024;
+
+export function validateCoverUpload(bytes, contentType) {
+  if (!(bytes instanceof Uint8Array)) return { ok: false, status: 400, error: "Kandungan imej tidak sah." };
+  if (bytes.byteLength === 0) return { ok: false, status: 400, error: "Fail imej kosong." };
+  if (bytes.byteLength > MAX_COVER_BYTES) return { ok: false, status: 413, error: "Imej cover melebihi had 8 MB." };
+  const type = String(contentType || "").split(";")[0].trim().toLowerCase();
+  const signatures = {
+    "image/jpeg": bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff,
+    "image/png": bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 && bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a,
+    "image/webp": bytes.length >= 12 && String.fromCharCode(...bytes.subarray(0, 4)) === "RIFF" && String.fromCharCode(...bytes.subarray(8, 12)) === "WEBP"
+  };
+  if (!Object.hasOwn(signatures, type)) return { ok: false, status: 415, error: "Format cover mesti JPEG, PNG atau WebP." };
+  if (!signatures[type]) return { ok: false, status: 415, error: "Kandungan fail tidak sepadan dengan format imej." };
+  return { ok: true, contentType: type, extension: type === "image/jpeg" ? "jpg" : type === "image/png" ? "png" : "webp" };
+}
+
+
+export function canUploadManuscript(book) {
+  if (!book || book.status === "archived") return false;
+  if (book.status === "published" && Boolean(book.private_ebook_key)) return false;
+  return true;
+}
