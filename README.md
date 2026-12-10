@@ -53,6 +53,10 @@ ILMU 365 is a Malaysian digital publishing platform focused on discovering, publ
 
 Existing historic email-only entitlements are preserved but are not automatically assigned to new customer accounts. Do not publish private e-book files or payment credentials in this public repository. Access to paid content must be enforced server-side.
 
+## Mandatory development rules
+
+All contributors and automated coding workflows must follow [DEVELOPMENT_RULES.md](DEVELOPMENT_RULES.md): fix root causes in the original source, do not stack patches or overrides, add regression tests, and verify production behavior before claiming completion.
+
 ## Run locally
 
 Serve the repository over HTTP because the catalogue is loaded as JSON:
