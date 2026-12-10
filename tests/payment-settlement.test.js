@@ -4,7 +4,7 @@ import { paymentRoute } from "../src/payments.js";
 
 function makeHarness({ transaction, initialStatus = "pending" } = {}) {
   const order = {
-    id: "order-123", bill_code: "bill-123", status: initialStatus,
+    id: "a1b2c3d4e5f60718293a4b5c", bill_code: "bill-123", status: initialStatus,
     customer_id: "customer-123", customer_email: "buyer@example.com",
     subtotal_minor: 1990, payment_mode: "sandbox"
   };
@@ -47,14 +47,14 @@ function makeHarness({ transaction, initialStatus = "pending" } = {}) {
   };
   async function callback() {
     const form = new FormData();
-    form.set("order_id", "order-123");
+    form.set("order_id", "a1b2c3d4e5f60718293a4b5c");
     form.set("billcode", "bill-123");
     return paymentRoute(new Request("https://ilmu365.example/api/payments/callback", { method: "POST", body: form }), new URL("https://ilmu365.example/api/payments/callback"), env);
   }
   async function verify() {
     return paymentRoute(new Request("https://ilmu365.example/api/payments/verify", {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ order_id: "order-123" })
+      body: JSON.stringify({ order_id: "a1b2c3d4e5f60718293a4b5c" })
     }), new URL("https://ilmu365.example/api/payments/verify"), env);
   }
   return { order, DB, env, callback, verify, counts: () => ({ batchCalls, gatewayCalls }), restore: () => { globalThis.fetch = originalFetch; } };
@@ -73,7 +73,7 @@ test("forged successful-looking callback cannot grant entitlement without Toyyib
 
 test("failed or pending ToyyibPay transaction cannot grant entitlement", async () => {
   for (const status of ["2", "pending", "failed"]) {
-    const h = makeHarness({ transaction: [{ billpaymentStatus: status, billpaymentAmount: "19.90", order_id: "order-123" }] });
+    const h = makeHarness({ transaction: [{ billpaymentStatus: status, billpaymentAmount: "19.90", order_id: "a1b2c3d4e5f60718293a4b5c" }] });
     try {
       const response = await h.verify();
       assert.equal(response.status, 200);
@@ -86,7 +86,7 @@ test("failed or pending ToyyibPay transaction cannot grant entitlement", async (
 
 test("successful transaction with mismatched amount or order reference cannot grant entitlement", async () => {
   const cases = [
-    [{ billpaymentStatus: "1", billpaymentAmount: "9.90", order_id: "order-123" }],
+    [{ billpaymentStatus: "1", billpaymentAmount: "9.90", order_id: "a1b2c3d4e5f60718293a4b5c" }],
     [{ billpaymentStatus: "1", billpaymentAmount: "19.90", order_id: "another-order" }]
   ];
   for (const transaction of cases) {
@@ -104,12 +104,12 @@ test("customer-paid FPX fee is excluded when matching the order bill amount", as
   const h = makeHarness({ transaction: [{
     billpaymentStatus: "1", billpaymentAmount: "20.90",
     transactionCharge: "1.00", chargeOn: "Amount",
-    billExternalReferenceNo: "order-123", order_id: "order-123",
+    billExternalReferenceNo: "a1b2c3d4e5f60718293a4b5c", order_id: "a1b2c3d4e5f60718293a4b5c",
     billpaymentInvoiceNo: "invoice-with-fpx-fee"
   }] });
   try {
     const response = await h.verify();
-    assert.deepEqual(await response.json(), { paid: true, orderId: "order-123", billCode: "bill-123" });
+    assert.deepEqual(await response.json(), { paid: true, orderId: "a1b2c3d4e5f60718293a4b5c", billCode: "bill-123" });
     assert.equal(h.order.status, "paid");
     assert.equal(h.counts().batchCalls, 1);
   } finally { h.restore(); }
@@ -118,7 +118,7 @@ test("customer-paid FPX fee is excluded when matching the order bill amount", as
 test("unexpected extra amount without a declared customer-paid fee cannot settle order", async () => {
   const h = makeHarness({ transaction: [{
     billpaymentStatus: "1", billpaymentAmount: "20.90",
-    order_id: "order-123", billpaymentInvoiceNo: "invoice-incorrect-amount"
+    order_id: "a1b2c3d4e5f60718293a4b5c", billpaymentInvoiceNo: "invoice-incorrect-amount"
   }] });
   try {
     const response = await h.verify();
@@ -131,7 +131,7 @@ test("unexpected extra amount without a declared customer-paid fee cannot settle
 test("verified successful ToyyibPay transaction settles order and creates entitlement once", async () => {
   const h = makeHarness({ transaction: [{
     billpaymentStatus: "1", billpaymentAmount: "19.90",
-    order_id: "order-123", billpaymentInvoiceNo: "invoice-123"
+    order_id: "a1b2c3d4e5f60718293a4b5c", billpaymentInvoiceNo: "invoice-123"
   }] });
   try {
     const response = await h.callback();
@@ -154,10 +154,10 @@ test("already-paid order is idempotent and does not call gateway or create a sec
 });
 
 test("unknown order or mismatched bill code cannot be settled", async () => {
-  const h = makeHarness({ transaction: [{ billpaymentStatus: "1", billpaymentAmount: "19.90", order_id: "order-123" }] });
+  const h = makeHarness({ transaction: [{ billpaymentStatus: "1", billpaymentAmount: "19.90", order_id: "a1b2c3d4e5f60718293a4b5c" }] });
   try {
     const form = new FormData();
-    form.set("order_id", "order-123");
+    form.set("order_id", "a1b2c3d4e5f60718293a4b5c");
     form.set("billcode", "attacker-bill");
     const response = await paymentRoute(
       new Request("https://ilmu365.example/api/payments/callback", { method: "POST", body: form }),
@@ -170,11 +170,11 @@ test("unknown order or mismatched bill code cannot be settled", async () => {
 });
 
 test("payment return resolves the stored bill code from the opaque order reference", async () => {
-  const h = makeHarness({ transaction: [{ billpaymentStatus: "1", billpaymentAmount: "19.90", order_id: "order-123", billpaymentInvoiceNo: "invoice-return" }] });
+  const h = makeHarness({ transaction: [{ billpaymentStatus: "1", billpaymentAmount: "19.90", order_id: "a1b2c3d4e5f60718293a4b5c", billpaymentInvoiceNo: "invoice-return" }] });
   try {
     const response = await h.verify();
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { paid: true, orderId: "order-123", billCode: "bill-123" });
+    assert.deepEqual(await response.json(), { paid: true, orderId: "a1b2c3d4e5f60718293a4b5c", billCode: "bill-123" });
     assert.equal(h.order.status, "paid");
     assert.equal(h.counts().batchCalls, 1);
   } finally { h.restore(); }
