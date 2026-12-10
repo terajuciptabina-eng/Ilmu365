@@ -17,6 +17,10 @@
     {
       "pattern": "ilmu365.hellogomogie.com/api/*",
       "zone_name": "hellogomogie.com"
+    },
+    {
+      "pattern": "ilmu365.hellogomogie.com/b/*",
+      "zone_name": "hellogomogie.com"
     }
   ],
   "vars": {
