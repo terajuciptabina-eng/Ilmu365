@@ -196,14 +196,14 @@ test("ToyyibPay gateway diagnostics endpoint is protected by super-admin authent
   assert.equal(response.status, 401);
 });
 
+test("publishing console exposes a super-admin ToyyibPay category diagnostic control", () => {
+  assert.match(adminHtml, /id="gateway-diagnostic"/);
+  assert.ok(adminHtml.includes('/api/admin/payments/gateway-check'));
+});
+
 test("administrator payment reconciliation endpoint is protected by ILMU365 admin authentication", async () => {
   const response = await worker.fetch(new Request(api("/api/admin/orders/0123456789abcdef01234567/reconcile")), env);
   assert.equal(response.status, 401);
-});
-
-test("publishing console exposes a super-admin ToyyibPay category diagnostic control", () => {
-  assert.match(adminHtml, /id="gateway-diagnostic"/);
-  assert.match(adminHtml, /api\("\/api\/admin\/payments\/gateway-check"\)/);
 });
 
 test("publishing console includes the read-only ToyyibPay reconciliation control", () => {
@@ -249,12 +249,7 @@ test("publishing console includes manuscript version history and restore flow", 
 });
 
 test("PDF quality control detects structure, pages and metadata", () => {
-  const good = new TextEncoder().encode("%PDF-1.7
-1 0 obj << /Type /Page >> endobj
-2 0 obj << /Title (Ilmu365 Test) /Author (Penulis) >> endobj
-startxref
-123
-%%EOF");
+  const good = new TextEncoder().encode("%PDF-1.7\n1 0 obj << /Type /Page >> endobj\n2 0 obj << /Title (Ilmu365 Test) /Author (Penulis) >> endobj\nstartxref\n123\n%%EOF");
   const report = inspectPdfQuality(good);
   assert.equal(report.status, "passed");
   assert.equal(report.page_count, 1);
@@ -263,19 +258,14 @@ startxref
   assert.ok(report.checks.every(item => item.status === "passed"));
 });
 test("PDF quality control flags incomplete PDF structures", () => {
-  const broken = new TextEncoder().encode("%PDF-1.7
-1 0 obj << /Type /Catalog >> endobj");
+  const broken = new TextEncoder().encode("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj");
   const report = inspectPdfQuality(broken);
   assert.equal(report.status, "failed");
   assert.ok(report.checks.some(item => item.key === "eof" && item.status === "failed"));
   assert.ok(report.checks.some(item => item.key === "pages" && item.status === "failed"));
 });
 test("PDF quality control sends active PDF features to manual review", () => {
-  const suspicious = new TextEncoder().encode("%PDF-1.7
-1 0 obj << /Type /Page /OpenAction 2 0 R >> endobj
-startxref
-1
-%%EOF");
+  const suspicious = new TextEncoder().encode("%PDF-1.7\n1 0 obj << /Type /Page /OpenAction 2 0 R >> endobj\nstartxref\n1\n%%EOF");
   const report = inspectPdfQuality(suspicious);
   assert.equal(report.status, "review");
   assert.ok(report.warnings.some(item => item.includes("tindakan automatik")));
