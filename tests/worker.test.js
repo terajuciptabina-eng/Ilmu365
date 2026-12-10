@@ -37,6 +37,13 @@ test("health endpoint confirms D1 connectivity", async () => {
   assert.deepEqual(await response.json(), { status: "ok", database: "connected", private_storage: "unavailable" });
 });
 
+test("health endpoint confirms the private R2 binding when configured", async () => {
+  const configuredEnv = { ...env, EBOOKS_BUCKET: {} };
+  const response = await worker.fetch(new Request(api("/api/health")), configuredEnv);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { status: "ok", database: "connected", private_storage: "configured" });
+});
+
 test("public categories endpoint returns a structured collection", async () => {
   const response = await worker.fetch(new Request(api("/api/categories")), env);
   assert.equal(response.status, 200);
