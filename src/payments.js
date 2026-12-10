@@ -75,10 +75,10 @@ export async function checkToyyibPayGateway(env) {
 }
 
 export async function reconcilePaymentOrder(orderId, env) {
-  if (!gatewayConfig(env).secretKey) return reply({ error: "Gateway pembayaran belum dikonfigurasi." }, 503);
   const order = await env.DB.prepare("SELECT id, bill_code, status, subtotal_minor, payment_reference FROM commerce_orders WHERE id = ?").bind(orderId).first();
   if (!order) return reply({ error: "Pesanan tidak ditemui." }, 404);
   if (!order.bill_code) return reply({ error: "Pesanan belum mempunyai Bill Code ToyyibPay." }, 409);
+  if (!gatewayConfig(env).secretKey) return reply({ error: "Gateway pembayaran belum dikonfigurasi." }, 503);
   const transactions = await toyPost("getBillTransactions", { userSecretKey: gatewayConfig(env).secretKey, billCode: order.bill_code }, env);
   if (!Array.isArray(transactions)) return reply({ error: "Respons transaksi ToyyibPay tidak sah." }, 502);
   const records = transactions.map((transaction) => {
