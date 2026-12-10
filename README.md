@@ -21,6 +21,8 @@ ILMU 365 is a Malaysian digital publishing platform focused on discovering, publ
 - Protected publishing console at `/admin`, with ILMU365-owned admin authentication.
 - Worker routes share the storefront hostname under `/api/*` and `/admin*`.
 - Book metadata, editorial states, rights confirmation and administrative audit records.
+- Admin Console supports cover image upload (JPEG/PNG/WebP, 8 MB) and PDF manuscript upload in one save flow.
+- Cover images remain in the private R2 bucket and are delivered to the storefront through the Worker; internal R2 object keys are not exposed by the public catalogue.
 - Private manuscript storage through Cloudflare R2.
 - Production health check confirms D1 connectivity; deployment smoke checks verify 30 categories, public catalogue and Admin Console.
 
@@ -79,7 +81,7 @@ See [Backend Setup](docs/BACKEND_SETUP.md) before creating or deploying Cloudfla
 - `src/customer-auth.js` — customer authentication and session validation.
 - `src/payments.js` — ToyyibPay checkout and server-side settlement verification.
 - `src/auth.js` — administrator authentication.
-- `src/private-files.js` — private PDF upload validation.
+- `src/private-files.js` — private PDF and cover image upload validation.
 - `migrations/` — D1 schema and seed data.
 - `tests/` — automated validation, Worker, customer commerce and storefront tests.
 - `.github/workflows/pages.yml` — quality gate and GitHub Pages deployment.
