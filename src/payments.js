@@ -5,7 +5,7 @@ function gatewayConfig(env) {
   const mode = String(env.TOYYIBPAY_MODE || '').trim().toLowerCase();
   if (mode !== 'sandbox' && mode !== 'production') return { mode: '', secretKey: '', categoryCode: '', base: '' };
   const prefix = mode === 'sandbox' ? 'TOYYIBPAY_SANDBOX' : 'TOYYIBPAY_PRODUCTION';
-  return { mode, secretKey: String(env[prefix + '_SECRET_KEY'] || gatewayConfig(env).secretKey || ''), categoryCode: String(env[prefix + '_CATEGORY_CODE'] || gatewayConfig(env).categoryCode || ''), base: mode === 'sandbox' ? 'https://dev.toyyibpay.com' : 'https://toyyibpay.com' };
+  return { mode, secretKey: String(env[prefix + '_SECRET_KEY'] || env.TOYYIBPAY_SECRET_KEY || ''), categoryCode: String(env[prefix + '_CATEGORY_CODE'] || env.TOYYIBPAY_CATEGORY_CODE || ''), base: mode === 'sandbox' ? 'https://dev.toyyibpay.com' : 'https://toyyibpay.com' };
 }
 function categoryCodeDiagnostics(value) {
   const code = String(value ?? "").trim();
