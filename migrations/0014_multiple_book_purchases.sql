@@ -15,7 +15,7 @@ INSERT INTO commerce_entitlements(id,order_id,customer_email,book_id,customer_id
  SELECT id,order_id,customer_email,book_id,customer_id,created_at
  FROM commerce_entitlements_single_copy;
 DROP TABLE commerce_entitlements_single_copy;
--- Backfill paid orders whose entitlement was previously suppressed by UNIQUE(customer_id,book_id).
+-- Backfill paid orders that did not receive an entitlement under the previous single-copy rule.
 INSERT OR IGNORE INTO commerce_entitlements(id,order_id,customer_email,book_id,customer_id,created_at)
  SELECT lower(hex(randomblob(16))),o.id,o.customer_email,oi.book_id,o.customer_id,COALESCE(o.paid_at,o.updated_at,o.created_at)
  FROM commerce_orders o
