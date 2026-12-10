@@ -107,7 +107,7 @@ function openBook(id){
   $('[data-share-book]').onclick=()=>shareBook(book);
   $('[data-copy-book]').onclick=()=>copyBookLink(book);
 }
-function bookShareUrl(book){return book.share_url||new URL('/b/'+encodeURIComponent(book.slug||book.id),location.origin).href;}
+function bookShareUrl(book){return book.share_url||new URL('/b/'+encodeURIComponent(book.slug||book.id)+'?v=2',location.origin).href;}
 async function copyBookLink(book){
   const link=bookShareUrl(book);
   try{
