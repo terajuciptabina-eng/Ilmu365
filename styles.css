@@ -234,7 +234,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   .hero-secondary{font-size:9px}
   .hero-footnote{margin-top:36px;font-size:6px;letter-spacing:1px}
   .hero-art{height:305px;margin-top:7px}
-  .book-stack{width:270px;height:230px;transform:rotate(-4deg);transform-origin:center center;margin:0 auto}.hero-real-book{width:126px;height:189px;box-shadow:10px 14px 22px #050c1680}.hero-book-back{left:126px;top:0}.hero-book-mid{left:68px;top:14px}.hero-book-front{left:10px;top:29px}.hero-book-title{font-size:7px;bottom:-21px}.hero-book-missing{font-size:13px;padding:10px}
+  .book-stack{width:270px;height:230px;margin:0 auto;transform:rotate(-4deg);transform-origin:center center}
+  .hero-real-book{width:126px;height:189px;box-shadow:10px 14px 22px #050c1680}
+  .hero-book-back{left:126px;top:0}
+  .hero-book-mid{left:68px;top:14px}
+  .hero-book-front{left:10px;top:29px}
+  .hero-book-title{font-size:7px;bottom:-21px}
+  .hero-book-missing{font-size:13px;padding:10px}
   .art-orbit.orbit-one{width:300px;height:205px}.art-orbit.orbit-two{width:250px;height:300px}
   .art-caption{right:0;bottom:0;font-size:9px}
   .hero-index{right:7%;bottom:17px}
@@ -299,8 +305,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 }
 @media(max-width:370px){
   .hero h1{font-size:33px}
-  .hero-art{height:275px}
-  .hero-art{height:250px}.book-stack{width:250px;height:220px;transform:scale(.94) rotate(-4deg)}.hero-real-book{width:116px;height:174px}.hero-book-back{left:118px;top:0}.hero-book-mid{left:62px;top:13px}.hero-book-front{left:8px;top:26px}
+  .hero-art{height:250px}
+  .book-stack{width:250px;height:220px;transform:scale(.94) rotate(-4deg)}
+  .hero-real-book{width:116px;height:174px}
+  .hero-book-back{left:118px;top:0}
+  .hero-book-mid{left:62px;top:13px}
+  .hero-book-front{left:8px;top:26px}
   .value-strip{padding-left:4%;padding-right:4%}
   .value-item small{font-size:6px}
   .cover-wrap{height:178px}
