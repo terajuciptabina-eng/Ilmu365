@@ -69,7 +69,7 @@ Endpoints:
 - `GET /api/categories`
 - `GET /api/books?q=...&category=...&limit=24&offset=0`
 - `GET /api/admin/books` — JWT-authenticated administrator protected.
-- `GET /api/admin/orders?limit=50&offset=0&status=paid&q=...` — super-admin-only, read-only commerce order monitoring with status summaries, customer/order search and pagination.\n- `GET /api/admin/orders/:id/reconcile` — super-admin-only read-only ToyyibPay transaction lookup for an order; reports payment/amount/reference mismatches without changing order status or entitlements.
+- `GET /api/admin/orders?limit=50&offset=0&status=paid&q=...` — super-admin-only, read-only commerce order monitoring with status summaries, customer/order search and pagination.\n- `GET /api/admin/orders/:id/reconcile` — super-admin-only read-only ToyyibPay transaction lookup for an order; reports payment/amount/reference mismatches without changing order status or entitlements.\n- `GET /api/admin/payments/gateway-check` — super-admin-only read-only live credential/category check using ToyyibPay `getCategoryDetails`; never returns credential values.
 - `POST /api/admin/books` — protected.
 - `PUT /api/admin/books/:uuid` — protected.
 - `DELETE /api/admin/books/:uuid` — protected, unpublished records only.
