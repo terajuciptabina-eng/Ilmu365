@@ -3,6 +3,7 @@
   "name": "ilmu365-api",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-09",
+  "keep_vars": true,
   "workers_dev": true,
   "routes": [
     {
