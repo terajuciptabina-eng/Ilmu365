@@ -16,6 +16,9 @@ function makeHarness({ transaction, initialStatus = "pending" } = {}) {
         args: [],
         bind(...args) { this.args = args; return this; },
         async first() {
+          if (sql.includes("SELECT bill_code FROM commerce_orders")) {
+            return order.id === this.args[0] ? { bill_code: order.bill_code } : null;
+          }
           if (sql.includes("SELECT * FROM commerce_orders")) {
             return order.id === this.args[0] && order.bill_code === this.args[1] ? { ...order } : null;
           }
@@ -51,7 +54,7 @@ function makeHarness({ transaction, initialStatus = "pending" } = {}) {
   async function verify() {
     return paymentRoute(new Request("https://ilmu365.example/api/payments/verify", {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ order_id: "order-123", bill_code: "bill-123" })
+      body: JSON.stringify({ order_id: "order-123" })
     }), new URL("https://ilmu365.example/api/payments/verify"), env);
   }
   return { order, DB, env, callback, verify, counts: () => ({ batchCalls, gatewayCalls }), restore: () => { globalThis.fetch = originalFetch; } };
@@ -163,5 +166,16 @@ test("unknown order or mismatched bill code cannot be settled", async () => {
     );
     assert.equal(response.status, 200);
     assert.equal((await response.json()).paid, false);
+  } finally { h.restore(); }
+});
+
+test("payment return resolves the stored bill code from the opaque order reference", async () => {
+  const h = makeHarness({ transaction: [{ billpaymentStatus: "1", billpaymentAmount: "19.90", order_id: "order-123", billpaymentInvoiceNo: "invoice-return" }] });
+  try {
+    const response = await h.verify();
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { paid: true, orderId: "order-123", billCode: "bill-123" });
+    assert.equal(h.order.status, "paid");
+    assert.equal(h.counts().batchCalls, 1);
   } finally { h.restore(); }
 });
