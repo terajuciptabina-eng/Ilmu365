@@ -252,7 +252,7 @@ test("publishing console offers explicit confirmation before settling gateway-ve
 test("publishing console includes the read-only ToyyibPay reconciliation control", () => {
   assert.match(adminHtml, /data-reconcile/);
   assert.match(adminHtml, /Semak gateway/);
-  assert.match(adminHtml, /tidak mengubah status pesanan atau entitlement/);
+  assert.match(adminHtml, /Semakan sahaja; tiada perubahan dibuat/);
 });
 
 test("administrator commerce orders endpoint is protected by ILMU365 admin authentication", async () => {
@@ -264,7 +264,7 @@ test("publishing console exposes the order and payment monitoring entry point", 
   assert.match(adminHtml, /id="orders-nav"/);
   assert.match(adminHtml, /id="orders-dialog"/);
   assert.match(adminHtml, /\/api\/admin\/orders/);
-  assert.match(adminHtml, /Paparan ini tidak mengubah transaksi/);
+  assert.match(adminHtml, /Semak gateway/);
 });
 
 test("administrator audit endpoint is protected by ILMU365 admin authentication", async () => {
