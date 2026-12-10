@@ -5,21 +5,22 @@ import { settleAdminPaymentOrder } from "../src/payments.js";
 function harness(transaction) {
   const order = { id:"a1b2c3d4e5f60718293a4b5c", bill_code:"bill-123", status:"pending", customer_id:"customer-1", subtotal_minor:990, payment_mode:"sandbox" };
   const audit = [];
+  let status = order.status;
   const DB = {
     prepare(sql) {
       return {
         args: [],
         bind(...args) { this.args=args; return this; },
         async first() {
-          if (sql.includes("SELECT id, bill_code, status, customer_id")) return { ...order };
-          if (sql.includes("SELECT * FROM commerce_orders")) return { ...order };
-          if (sql.includes("SELECT status FROM commerce_orders")) return { status:order.status };
+          if (sql.includes("SELECT id, bill_code, status, customer_id")) return { ...order, status };
+          if (sql.includes("SELECT * FROM commerce_orders")) return { ...order, status };
+          if (sql.includes("SELECT status FROM commerce_orders")) return { status };
           return null;
         },
         async run() { audit.push({sql,args:this.args}); return { success:true }; }
       };
     },
-    async batch() { order.status="paid"; return [{success:true},{success:true}]; }
+    async batch(statements) { status="paid"; order.status="paid"; return statements.map(()=>({success:true})); }
   };
   const originalFetch=globalThis.fetch;
   globalThis.fetch=async (url,init)=>{
