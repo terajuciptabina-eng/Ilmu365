@@ -68,6 +68,14 @@ function transactionMatchesOrder(transaction, order) {
 }
 async function settle(orderId,billCode,env){const order=await env.DB.prepare("SELECT * FROM commerce_orders WHERE id=? AND bill_code=?").bind(orderId,billCode).first();if(!order)return {paid:false,error:"Pesanan atau bil tidak sepadan."};if(order.status==="paid")return {paid:true,orderId,billCode,already_paid:true};if(!order.customer_id)return {paid:false,error:"Pesanan tidak terikat kepada akaun pelanggan."};if(order.status!=="pending")return {paid:false,error:"Pesanan ini tidak lagi boleh diselesaikan."};const config=gatewayConfig(env,order.payment_mode||env.TOYYIBPAY_MODE);if(!config.secretKey||!config.categoryCode)return {paid:false,error:"Gateway bagi mod asal pesanan ini belum dikonfigurasi."};const transactions=await toyPost("getBillTransactions",{userSecretKey:config.secretKey,billCode},env,config);if(!Array.isArray(transactions))return {paid:false};const success=transactions.find(t=>transactionMatchesOrder(t,order));if(!success)return {paid:false,orderId,billCode};const ref=clean(success.billpaymentInvoiceNo??success.refno??success.transaction_id??"",120);const now=new Date().toISOString();await env.DB.batch([env.DB.prepare("UPDATE commerce_orders SET status='paid',payment_reference=?,paid_at=?,updated_at=? WHERE id=? AND bill_code=? AND status='pending'").bind(ref,now,now,orderId,billCode),env.DB.prepare("INSERT OR IGNORE INTO commerce_entitlements(id,order_id,customer_email,book_id,customer_id) SELECT lower(hex(randomblob(16))),oi.order_id,o.customer_email,oi.book_id,o.customer_id FROM commerce_order_items oi JOIN commerce_orders o ON o.id=oi.order_id WHERE oi.order_id=? AND o.status='paid' AND o.customer_id IS NOT NULL").bind(orderId)]);const confirmed=await env.DB.prepare("SELECT status FROM commerce_orders WHERE id=? AND bill_code=?").bind(orderId,billCode).first();return {paid:confirmed?.status==="paid",orderId,billCode}}
 
+export async function settleAdminPaymentOrder(orderId, env) {
+  const order = await env.DB.prepare("SELECT bill_code FROM commerce_orders WHERE id = ?").bind(orderId).first();
+  if (!order) return reply({ error: "Pesanan tidak ditemui." }, 404);
+  if (!order.bill_code) return reply({ error: "Pesanan belum mempunyai Bill Code ToyyibPay." }, 409);
+  const result = await settle(orderId, order.bill_code, env);
+  return reply(result, result.error ? 409 : 200);
+}
+
 export async function checkToyyibPayGateway(env) {
   const config = await activePaymentConfig(env);
   if (!config.secretKey || !config.categoryCode) return reply({ configured: false, mode: config.mode, error: "Gateway credentials atau category code bagi mod aktif tiada." }, 503);
