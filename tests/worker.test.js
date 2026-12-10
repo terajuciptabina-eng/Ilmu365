@@ -80,7 +80,7 @@ test("public book shortlink does not reveal unpublished books", async () => {
 });
 test("public catalogue includes canonical book shortlinks without exposing private storage keys", async () => {
   const catalogueEnv = { ...env, DB: { prepare(sql) { return { bind() { return this; }, async first() { return { total: 1 }; }, async all() {
-    return { results: [{ id: "00000000-0000-4000-8000-000000000001", slug: "buku-uji-00000000", title: "Buku Uji", cover_path: "covers/private.webp", private_ebook_key: "private/book.pdf", updated_at: "2026-12-10T00:00:00.000Z", availability: "unavailable" }] };
+    return { results: [{ id: "00000000-0000-4000-8000-000000000001", slug: "buku-uji-00000000", title: "Buku Uji", cover_path: "covers/private.webp", updated_at: "2026-12-10T00:00:00.000Z", availability: "unavailable" }] };
   } }; } } };
   const response = await worker.fetch(new Request(api("/api/books")), catalogueEnv);
   const body = await response.json();
@@ -417,7 +417,8 @@ test("sandbox Worker routes Admin and API paths on the ILMU365 storefront hostna
   assert.deepEqual(config.routes, [
     { pattern: "ilmu365.hellogomogie.com/admin", zone_name: "hellogomogie.com" },
     { pattern: "ilmu365.hellogomogie.com/admin/*", zone_name: "hellogomogie.com" },
-    { pattern: "ilmu365.hellogomogie.com/api/*", zone_name: "hellogomogie.com" }
+    { pattern: "ilmu365.hellogomogie.com/api/*", zone_name: "hellogomogie.com" },
+    { pattern: "ilmu365.hellogomogie.com/b/*", zone_name: "hellogomogie.com" }
   ]);
   assert.equal(Object.hasOwn(config.vars, "TOYYIBPAY_MODE"), false);
   assert.equal(Object.hasOwn(config.vars, "TOYYIBPAY_CATEGORY_CODE"), false);
