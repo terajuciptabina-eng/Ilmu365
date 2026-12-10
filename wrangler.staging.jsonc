@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ilmu365-api-staging",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-09",
+  "workers_dev": true,
+  "vars": {
+    "ALLOWED_ORIGINS": "http://localhost:4173,http://127.0.0.1:4173",
+    "CUSTOMER_EMAIL_VERIFICATION": "false",
+    "CUSTOMER_EMAIL_FROM": "",
+    "ILMU365_ENVIRONMENT": "staging"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ilmu365-staging-db",
+      "database_id": "REPLACE_WITH_STAGING_D1_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "EBOOKS_BUCKET",
+      "bucket_name": "ilmu365-staging-private-books"
+    }
+  ],
+  "preview_urls": false
+}
