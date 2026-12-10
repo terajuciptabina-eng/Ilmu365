@@ -9,6 +9,7 @@ export async function checkToyyibPayGateway(env) {
   try {
     const result = await toyPost("getCategoryDetails", { userSecretKey: env.TOYYIBPAY_SECRET_KEY, categoryCode: env.TOYYIBPAY_CATEGORY_CODE }, env);
     const category = Array.isArray(result) ? result[0] : result;
+    if (category?.status === "error" || category?.status === "failed") throw new Error("TOYYIBPAY_CATEGORY_ERROR: " + clean(category.msg ?? category.result ?? "CATEGORY_LOOKUP_FAILED", 140));
     if (!category || typeof category !== "object") return reply({ configured: true, category: "unverified", diagnostic: "UNEXPECTED_CATEGORY_RESPONSE" }, 502);
     const status = String(category.categoryStatus ?? category.CategoryStatus ?? category.status ?? "");
     return reply({ configured: true, category: status === "1" ? "active" : status === "0" ? "inactive" : "returned", category_name: clean(category.categoryName ?? category.CategoryName ?? "", 80), category_status: clean(status, 12), checked_at: new Date().toISOString() });
