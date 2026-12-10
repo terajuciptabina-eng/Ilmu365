@@ -38,10 +38,12 @@ ILMU365 admin access follows the GomoGie Worker pattern and does not depend on C
 
 - `JWT_SECRET` — random secret, minimum 32 characters, dedicated to ILMU365.
 - `ILMU365_ADMIN_BOOTSTRAP_SECRET` — one-time owner bootstrap secret. Use it once at `/admin`; bootstrap closes permanently after the first super admin is created.
-- `TOYYIBPAY_SECRET_KEY` and `TOYYIBPAY_CATEGORY_CODE` — same ToyyibPay account credentials used by TerajuWorks, stored separately in this Worker.
-- `TOYYIBPAY_MODE` — Worker variable. Use `sandbox` only when explicitly testing against the ToyyibPay sandbox; production uses the live endpoint (the committed production value is `production`).
+- `TOYYIBPAY_MODE` — Cloudflare Worker variable set explicitly to `sandbox` or `production`; it is not committed in `wrangler.jsonc`.
+- `TOYYIBPAY_SANDBOX_SECRET_KEY` and `TOYYIBPAY_SANDBOX_CATEGORY_CODE` — sandbox credentials/category.
+- `TOYYIBPAY_PRODUCTION_SECRET_KEY` and `TOYYIBPAY_PRODUCTION_CATEGORY_CODE` — live credentials/category.
+- Mode-specific values take priority; legacy `TOYYIBPAY_SECRET_KEY` / `TOYYIBPAY_CATEGORY_CODE` remain as a migration fallback.
 
-**Sandbox credential separation:** `sandbox` uses `https://dev.toyyibpay.com` and requires a sandbox Secret Key plus a Category Code created in that same sandbox account. Do not pair the live TerajuWorks Secret Key/category with sandbox mode, and do not point sandbox mode at the live category. Keep the existing live credentials and `TOYYIBPAY_MODE=production` unchanged until sandbox credentials are separately configured directly as Worker secrets/variables in Cloudflare. The checkout endpoint now rejects a missing or unrecognized mode instead of silently defaulting to the live gateway.
+**Switching environments:** change `TOYYIBPAY_MODE` in Cloudflare Worker settings. `sandbox` uses only the sandbox endpoint; `production` uses only the live endpoint. Configure each environment’s Secret Key and Category Code as separate Worker values. A missing/invalid mode is rejected; there is no implicit live default. Switching requires no code change or deployment.
 
 Admin passwords are PBKDF2-SHA256 hashed. Tokens expire after eight hours and are checked against the active D1 admin record and session version on every protected request. Logout revokes the current token. Do not share the bootstrap key or paste gateway credentials into chat.
 
@@ -154,11 +156,13 @@ The Cloudflare account ID and API token are required. The deployment workflow re
 **ToyyibPay credential boundary:** do not add `TOYYIBPAY_SECRET_KEY` or `TOYYIBPAY_CATEGORY_CODE` to GitHub Secrets, repository variables or source code. Configure both directly in the ILMU365 Cloudflare Worker, using the same account values as TerajuWorks:
 
 ```bash
-npx wrangler secret put TOYYIBPAY_SECRET_KEY
-npx wrangler secret put TOYYIBPAY_CATEGORY_CODE
+npx wrangler secret put TOYYIBPAY_SANDBOX_SECRET_KEY
+npx wrangler secret put TOYYIBPAY_PRODUCTION_SECRET_KEY
+# Set TOYYIBPAY_SANDBOX_CATEGORY_CODE and TOYYIBPAY_PRODUCTION_CATEGORY_CODE as Worker variables.
+# Set TOYYIBPAY_MODE to sandbox or production in Cloudflare Worker settings.
 ```
 
-Set `TOYYIBPAY_MODE` as a Worker variable to `sandbox` for testing. Do not enable live transactions until sandbox verification is complete. Never paste credentials into chat or commit them to the repository.
+Set `TOYYIBPAY_MODE` to `sandbox` for testing, then change it to `production` when ready for live transactions. Deployment does not modify this setting. Never paste credentials into chat or commit them to the repository.
 
 ### ILMU365 administrator authentication prerequisite
 

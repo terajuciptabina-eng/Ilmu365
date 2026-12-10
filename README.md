@@ -30,7 +30,7 @@ ILMU 365 is a Malaysian digital publishing platform focused on discovering, publ
 - Salted PBKDF2 password hashing, minimum 9-character passwords, signed seven-day sessions and login-attempt throttling.
 - Checkout requires a signed-in customer and associates each new order with that customer ID.
 - Checkout reads name and email from the authenticated customer profile; phone is requested once when missing and saved for subsequent purchases.
-- ToyyibPay payment settlement is verified server-side before an order is marked paid and entitlements are issued.
+- ToyyibPay payment settlement is verified server-side before an order is marked paid and entitlements are issued. Sandbox and production use separate credentials/category codes, selected by a Cloudflare Worker runtime variable.
 - My Library lists purchases belonging to the authenticated customer.
 - Super-admin order operations view provides paginated order search, customer/order identifiers, line-item summaries, ToyyibPay Bill Code/payment reference, payment status and aggregate totals. The view is read-only and does not initiate refunds or alter payment records. Super admins can also query ToyyibPay transactions per order to identify database/gateway status, amount or reference mismatches without changing the order or entitlement.
 - An in-browser PDF reader and authenticated PDF download are available from My Library.

@@ -317,8 +317,8 @@ test("sandbox Worker routes Admin and API paths on the ILMU365 storefront hostna
     { pattern: "ilmu365.hellogomogie.com/admin/*", zone_name: "hellogomogie.com" },
     { pattern: "ilmu365.hellogomogie.com/api/*", zone_name: "hellogomogie.com" }
   ]);
-  assert.equal(config.vars.TOYYIBPAY_MODE, "sandbox");
-  assert.equal(config.vars.TOYYIBPAY_CATEGORY_CODE, "ynx6b1fa");
+  assert.equal(Object.hasOwn(config.vars, "TOYYIBPAY_MODE"), false);
+  assert.equal(Object.hasOwn(config.vars, "TOYYIBPAY_CATEGORY_CODE"), false);
   assert.ok(config.vars.ALLOWED_ORIGINS.includes("https://ilmu365.hellogomogie.com"));
   assert.ok(!config.vars.ALLOWED_ORIGINS.includes("https://admin.ilmu365.hellogomogie.com"));
   assert.ok(!config.vars.ALLOWED_ORIGINS.includes("https://api.ilmu365.hellogomogie.com"));
@@ -399,4 +399,14 @@ test("God Mode published books can enter ToyyibPay checkout without editorial/QC
   assert.match(source, /if\(!env\.EBOOKS_BUCKET\)/);
   assert.match(source, /EBOOKS_BUCKET\.head\(b\.private_ebook_key\)/);
   assert.match(source, /objects\.some\(object=>!object\)/);
+});
+
+test("ToyyibPay runtime mode selects isolated credentials and endpoint", () => {
+  const source = readFileSync(new URL("../src/payments.js", import.meta.url), "utf8");
+  for (const key of ["TOYYIBPAY_SANDBOX", "TOYYIBPAY_PRODUCTION", "_SECRET_KEY", "_CATEGORY_CODE"]) assert.ok(source.includes(key));
+  assert.ok(source.includes("https://dev.toyyibpay.com"));
+  assert.ok(source.includes("https://toyyibpay.com"));
+  const config = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
+  assert.equal(Object.hasOwn(config.vars, "TOYYIBPAY_MODE"), false);
+  assert.equal(Object.hasOwn(config.vars, "TOYYIBPAY_CATEGORY_CODE"), false);
 });

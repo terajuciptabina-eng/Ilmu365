@@ -57,13 +57,13 @@ test("checkout requires an authenticated account and binds each order to custome
 test("ToyyibPay createBill description uses only the documented safe character set", () => {
   assert.match(payments, /billName:clean\(found\.results\.length===1\?found\.results\[0\]\.title/);
   assert.match(payments, /billDescription:clean\("Pembelian: "\+found\.results\.map\(book=>book\.title\)\.join\(", "\),100\)/);
-  assert.match(payments, /paymentMode=String\(env\.TOYYIBPAY_MODE\|\|""\)\.trim\(\)\.toLowerCase\(\)/);
-  assert.match(payments, /!\["sandbox","production"\]\.includes\(paymentMode\)/);
+  assert.ok(payments.includes("const mode = String(env.TOYYIBPAY_MODE || '').trim().toLowerCase()"));
+  assert.ok(payments.includes('!["sandbox","production"].includes(paymentMode)'));
 });
 
-test("Cloudflare deployment keeps the previously configured ToyyibPay sandbox mode", () => {
-  assert.match(wrangler, /"TOYYIBPAY_MODE":\s*"sandbox"/);
-  assert.match(wrangler, /"TOYYIBPAY_CATEGORY_CODE":\s*"ynx6b1fa"/);
+test("Cloudflare deployment does not pin the ToyyibPay environment or category", () => {
+  assert.doesNotMatch(wrangler, /TOYYIBPAY_MODE/);
+  assert.doesNotMatch(wrangler, /TOYYIBPAY_CATEGORY_CODE/);
 });
 
 test("ToyyibPay createBill diagnostics inspect HTTP 200 error bodies", () => {
@@ -78,7 +78,7 @@ test("ToyyibPay category diagnostics distinguish empty results and expose only n
   assert.match(payments, /normalizedStatus === "active"/);
   assert.match(payments, /response_shape/);
   assert.match(payments, /response_keys/);
-  assert.match(payments, /clean\(env\.TOYYIBPAY_CATEGORY_CODE, 32\)/);
+  assert.match(payments, /clean\(gatewayConfig\(env\)\.categoryCode, 32\)/);
 });
 
 test("ToyyibPay category diagnostics use getCategoryDetails and classify account/category errors", () => {
