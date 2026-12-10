@@ -69,6 +69,7 @@ jobs:
           HEALTH="$(curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 3 "$SITE_URL/api/health")"
           echo "$HEALTH"
           echo "$HEALTH" | grep -q '"database":"connected"'
+          echo "$HEALTH" | grep -q '"private_storage":"configured"'
           curl --fail --silent --show-error "$SITE_URL/api/categories" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s);if(!Array.isArray(j.categories)||j.categories.length!==30)process.exit(1);console.log('Verified 30 live categories.')})"
           curl --fail --silent --show-error "$SITE_URL/api/books?limit=1" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s);if(!Array.isArray(j.books))process.exit(1);console.log('Public books endpoint returns a valid catalogue.')})"
           ADMIN_STATUS="$(curl --silent --show-error --output /tmp/ilmu365-admin.html --write-out '%{http_code}' "$SITE_URL/admin")"
