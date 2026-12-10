@@ -3,12 +3,12 @@ const reply=(data,status=200)=>Response.json(data,{status,headers:{"cache-contro
 const clean=(v,n=180)=>String(v??"").trim().slice(0,n);
 function categoryCodeDiagnostics(value) {
   const code = String(value ?? "").trim();
-  const uuidLike = /^[a-z0-9]{8}(?:-[a-z0-9]{4}){3}-[a-z0-9]{12}$/i.test(code);
+  const segmented = /^[a-z0-9]{8}(?:-[a-z0-9]{4}){3}-[a-z0-9]{8}$/i.test(code);
   return {
     category_code_length: code.length,
-    category_code_looks_uuid_like: uuidLike,
-    category_code_hint: uuidLike
-      ? "Kod ini berbentuk ID 36 aksara bersempang. Dokumentasi ToyyibPay menunjukkan Category Code yang dijana sebagai kod alfanumerik pendek; semak nilai pada lajur Category Code dalam portal ToyyibPay. Jangan gunakan Bill Code, ID rekod atau Secret Key."
+    category_code_looks_segmented: segmented,
+    category_code_hint: segmented
+      ? "Kod ini berbentuk kod bersegmen 32 aksara dengan tanda sempang. Contoh rasmi ToyyibPay menunjukkan Category Code alfanumerik pendek tanpa tanda sempang; semak nilai tepat pada lajur Category Code dalam portal ToyyibPay. Jangan gunakan Bill Code, ID rekod atau Secret Key."
       : ""
   };
 }
@@ -22,7 +22,7 @@ export async function checkToyyibPayGateway(env) {
     const category = Array.isArray(result) ? result[0] : result;
     if (category?.status === "error" || category?.status === "failed") throw new Error("TOYYIBPAY_CATEGORY_ERROR: " + clean(category.msg ?? category.result ?? "CATEGORY_LOOKUP_FAILED", 140));
     if (Array.isArray(result) && result.length === 0) {
-      return reply({ configured: true, category: "not_found", classification: "category_code_not_found_or_wrong_environment", category_code: clean(env.TOYYIBPAY_CATEGORY_CODE, 64), ...categoryCodeDiagnostics(env.TOYYIBPAY_CATEGORY_CODE), response_shape: "empty_array", diagnostic: "ToyyibPay memulangkan senarai kategori kosong. Semak category code dan pastikan ia daripada akaun/persekitaran live yang sama dengan Secret Key." }, 502);
+      return reply({ configured: true, category: "not_found", classification: "category_code_not_found_or_wrong_environment", category_code: clean(env.TOYYIBPAY_CATEGORY_CODE, 32), ...categoryCodeDiagnostics(env.TOYYIBPAY_CATEGORY_CODE), response_shape: "empty_array", diagnostic: "ToyyibPay memulangkan senarai kategori kosong. Semak category code dan pastikan ia daripada akaun/persekitaran live yang sama dengan Secret Key." }, 502);
     }
     if (!category || typeof category !== "object") {
       const responseType = result === null ? "null" : Array.isArray(result) ? "array" : typeof result;
