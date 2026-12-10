@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { settleAdminPaymentOrder } from "../src/payments.js";
 
-function harness(transaction) {
+function harness(transaction, expectedBase="dev.toyyibpay.com") {
   const order = { id:"a1b2c3d4e5f60718293a4b5c", bill_code:"bill-123", status:"pending", customer_id:"customer-1", subtotal_minor:990, payment_mode:"sandbox" };
   const audit = [];
   let status = order.status;
@@ -24,7 +24,7 @@ function harness(transaction) {
   };
   const originalFetch=globalThis.fetch;
   globalThis.fetch=async (url,init)=>{
-    assert.match(String(url),/dev.toyyibpay.com/);
+    assert.match(String(url),new RegExp(expectedBase.replaceAll(".", "\\.")));
     const form=new URLSearchParams(init.body);
     assert.equal(form.get("billCode"),"bill-123");
     return Response.json(transaction);
@@ -62,5 +62,15 @@ test("Super Admin settlement refuses orders without a customer account",async()=
   const response=await settleAdminPaymentOrder(h.order.id,{DB:h.DB},"owner@example.com");
   assert.equal(response.status,409);
   assert.equal(h.order.status,"pending");
+ }finally{h.restore();}
+});
+
+test("Production orders settle only through the Production ToyyibPay endpoint and credentials",async()=>{
+ const h=harness([{billpaymentStatus:"1",billpaymentAmount:"9.90",billExternalReferenceNo:"a1b2c3d4e5f60718293a4b5c",billpaymentInvoiceNo:"LIVE-123"}],"toyyibpay.com");
+ try{
+  const response=await settleAdminPaymentOrder(h.order.id,{DB:h.DB,TOYYIBPAY_PRODUCTION_SECRET_KEY:"live-secret",TOYYIBPAY_PRODUCTION_CATEGORY_CODE:"live-category"},"owner@example.com");
+  assert.equal(response.status,200);
+  assert.equal((await response.json()).paid,true);
+  assert.equal(h.order.status,"paid");
  }finally{h.restore();}
 });
