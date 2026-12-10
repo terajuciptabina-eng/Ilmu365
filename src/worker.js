@@ -62,8 +62,24 @@ async function publicBooks(url, env) {
   const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM books b WHERE " + where).bind(...bindings).first();
   const sql = "SELECT b.id, b.slug, b.title, b.author, b.category_slug, c.name AS category, b.description, b.price_minor, b.price_set, b.is_featured, b.currency, b.cover_path, b.sample_path, b.published_at, b.updated_at, CASE WHEN b.price_set = 1 AND b.price_minor > 0 AND b.private_ebook_key IS NOT NULL AND b.private_ebook_key != '' AND (b.rights_confirmed = 1 OR EXISTS (SELECT 1 FROM admin_audit aa WHERE aa.resource_type = 'book' AND aa.resource_id = b.id AND aa.action = 'book.god_mode_override' AND aa.details_json LIKE '%to_status%published%')) THEN 'available' ELSE 'unavailable' END AS availability FROM books b JOIN categories c ON c.slug = b.category_slug WHERE " + where + " ORDER BY b.published_at DESC LIMIT ? OFFSET ?";
   const { results } = await env.DB.prepare(sql).bind(...bindings, limit, offset).all();
-  return json({ books: results.map(({ cover_path, ...book }) => ({ ...book, cover_url: cover_path ? url.origin + "/api/books/" + book.id + "/cover?v=" + encodeURIComponent(book.updated_at || book.published_at || "") : null })), pagination: { total: count.total, limit, offset } }, 200, { "cache-control": "public, max-age=60, s-maxage=300" });
+  return json({ books: results.map(({ cover_path, ...book }) => ({ ...book, cover_url: cover_path ? url.origin + "/api/books/" + book.id + "/cover?v=" + encodeURIComponent(book.updated_at || book.published_at || "") : null, share_url: url.origin + "/b/" + encodeURIComponent(book.slug) })), pagination: { total: count.total, limit, offset } }, 200, { "cache-control": "public, max-age=60, s-maxage=300" });
 }
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+}
+async function publicBookShare(slug, url, env) {
+  const book = await env.DB.prepare("SELECT id, slug, title, author, description, cover_path, updated_at, published_at FROM books WHERE slug = ? AND status = 'published' LIMIT 1").bind(slug).first();
+  if (!book) return new Response("Buku tidak ditemui.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
+  const title = escapeHtml(book.title);
+  const author = escapeHtml(book.author || "Tidak dinyatakan");
+  const description = escapeHtml(book.description || ("Lihat maklumat buku " + (book.title || "ILMU 365") + " di ILMU 365."));
+  const shareUrl = url.origin + "/b/" + encodeURIComponent(book.slug);
+  const imageUrl = book.cover_path ? url.origin + "/api/books/" + encodeURIComponent(book.id) + "/cover?v=" + encodeURIComponent(book.updated_at || book.published_at || "") : "";
+  const imageMeta = imageUrl ? '<meta property="og:image" content="' + escapeHtml(imageUrl) + '"><meta property="og:image:alt" content="Kulit buku ' + title + '">' : "";
+  const html = '<!doctype html><html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + ' | ILMU 365</title><meta name="description" content="' + description + '"><link rel="canonical" href="' + escapeHtml(shareUrl) + '"><meta property="og:type" content="book"><meta property="og:site_name" content="ILMU 365"><meta property="og:title" content="' + title + '"><meta property="og:description" content="' + description + '">' + imageMeta + '<meta property="og:url" content="' + escapeHtml(shareUrl) + '"><meta name="twitter:card" content="' + (imageUrl ? "summary_large_image" : "summary") + '"><meta name="twitter:title" content="' + title + '"><meta name="twitter:description" content="' + description + '">' + (imageUrl ? '<meta name="twitter:image" content="' + escapeHtml(imageUrl) + '">' : "") + '<meta name="author" content="' + author + '"><script>location.replace("/?book=" + encodeURIComponent(' + JSON.stringify(book.slug) + '));</script></head><body><main><h1>' + title + '</h1><p>Oleh ' + author + '</p><p>' + description + '</p><a href="/?book=' + encodeURIComponent(book.slug) + '">Buka buku di ILMU 365</a></main></body></html>';
+  return new Response(html, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=60, s-maxage=300", "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin" } });
+}
+
 async function publicBookCover(id, env) {
   if (!env.EBOOKS_BUCKET) return json({ error: "Storan imej belum tersedia." }, 503);
   const book = await env.DB.prepare("SELECT cover_path FROM books WHERE id = ?").bind(id).first();
@@ -419,6 +435,8 @@ export default {
       }
       if (path.startsWith("/api/admin/auth/")) { const result = await adminAuthRoute(request, url, env); if (result) return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } }); }
       if (path.startsWith("/api/customer/auth/")) { const result = await customerAuthRoute(request, url, env); if (result) return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } }); }
+      const shareMatch = path.match(/^\/b\/([a-z0-9-]{1,180})$/i);
+      if (shareMatch && request.method === "GET") return publicBookShare(shareMatch[1], url, env);
       const publicCoverMatch = path.match(/^\/api\/books\/([a-f0-9-]{36})\/cover$/i);
       if (publicCoverMatch && request.method === "GET") {
         const result = await publicBookCover(publicCoverMatch[1], env);
