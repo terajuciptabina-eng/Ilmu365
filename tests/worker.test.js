@@ -210,6 +210,14 @@ test("publishing console exposes a super-admin ToyyibPay category diagnostic con
   assert.ok(adminHtml.includes('/api/admin/payments/gateway-check'));
 });
 
+test("ToyyibPay diagnostic UI preserves structured provider errors instead of hiding them behind a generic alert", () => {
+  assert.match(adminHtml, /error\.data=data/);
+  assert.match(adminHtml, /const data=error\.data/);
+  assert.match(adminHtml, /data\.classification/);
+  assert.match(adminHtml, /data\.response_keys/);
+  assert.match(adminHtml, /data\.diagnostic\|\|data\.error/);
+});
+
 test("administrator payment reconciliation endpoint is protected by ILMU365 admin authentication", async () => {
   const response = await worker.fetch(new Request(api("/api/admin/orders/0123456789abcdef01234567/reconcile")), env);
   assert.equal(response.status, 401);
