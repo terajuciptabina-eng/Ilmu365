@@ -1,6 +1,15 @@
 name: Deploy ILMU365 Staging API
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'migrations/**'
+      - 'wrangler.staging.jsonc'
+      - 'scripts/bootstrap-staging.mjs'
+      - 'scripts/seed-staging.mjs'
+      - '.github/workflows/staging-api.yml'
 permissions:
   contents: read
   actions: read
