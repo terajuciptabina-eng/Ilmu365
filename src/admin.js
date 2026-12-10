@@ -185,7 +185,15 @@ async function reconcileOrder(orderId,button){
   const result=await api("/api/admin/orders/"+encodeURIComponent(orderId)+"/reconcile");
   const labels={matched:"Padan",gateway_paid_database_unsettled:"Gateway berjaya · rekod belum paid",database_paid_gateway_unconfirmed:"Rekod paid · gateway belum sah",reference_mismatch:"Rujukan tidak sepadan",no_successful_transaction:"Tiada transaksi berjaya"};
   const detail=(result.transactions||[]).map(item=>(item.status||"—")+" · "+(item.amount_minor==null?"jumlah tidak diketahui":money(item.amount_minor))+" · "+(item.reference||"tiada rujukan")).join("\\n")||"Tiada rekod transaksi daripada ToyyibPay.";
-  alert("Keputusan rekonsiliasi: "+(labels[result.reconciliation]||result.reconciliation)+"\\nJumlah pesanan: "+money(result.expected_amount_minor)+"\\nTransaksi berjaya sepadan: "+result.successful_matching_transactions+"\\n\\n"+detail+"\\n\\nSemakan ini tidak mengubah status pesanan atau entitlement.");
+  const summary="Keputusan rekonsiliasi: "+(labels[result.reconciliation]||result.reconciliation)+"\\nJumlah buku: "+money(result.expected_amount_minor)+"\\nTransaksi berjaya sepadan: "+result.successful_matching_transactions+"\\n\\n"+detail;
+  if(result.reconciliation==="gateway_paid_database_unsettled"&&window.confirm(summary+"\\n\\nToyyibPay mengesahkan bayaran berjaya. Sahkan pesanan ini dan aktifkan akses My Library? Sistem akan menyemak semula transaksi terus dengan ToyyibPay sebelum mengubah status.")){
+   button.textContent="Mengesahkan…";
+   const settled=await api("/api/admin/orders/"+encodeURIComponent(orderId)+"/settle",{method:"POST",body:"{}"});
+   if(settled.paid){toast("Bayaran disahkan. Entitlement My Library telah diproses.");await loadOrders();return}
+   alert("Pesanan belum dapat disahkan: "+(settled.error||"Transaksi tidak sepadan."));
+  }else{
+   alert(summary+"\\n\\nSemakan sahaja; tiada perubahan dibuat.");
+  }
  }catch(error){toast(error.message)}
  finally{button.disabled=false;button.textContent="Semak gateway"}
 }
