@@ -4,7 +4,7 @@ import worker from "../src/worker.js";
 import { adminHtml } from "../src/admin.js";
 import vm from "node:vm";
 import { readFileSync } from "node:fs";
-import { validatePdfUpload, inspectPdfQuality } from "../src/private-files.js";
+import { validatePdfUpload, inspectPdfQuality, validateCoverUpload } from "../src/private-files.js";
 import { validateBookInput } from "../src/validation.js";
 
 function database() {
@@ -34,7 +34,7 @@ const api = path => "https://api.example.com" + path;
 test("health endpoint confirms D1 connectivity", async () => {
   const response = await worker.fetch(new Request(api("/api/health")), env);
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { status: "ok", database: "connected" });
+  assert.deepEqual(await response.json(), { status: "ok", database: "connected", private_storage: "unavailable" });
 });
 
 test("public categories endpoint returns a structured collection", async () => {
@@ -185,6 +185,32 @@ test("private manuscript upload validates PDF signature and size", () => {
   assert.equal(validatePdfUpload(new Uint8Array(25 * 1024 * 1024 + 1)).status, 413);
 });
 
+test("book cover upload accepts only matching JPEG, PNG and WebP signatures under 8 MB", () => {
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0x00]);
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const webp = new TextEncoder().encode("RIFF0000WEBP");
+  assert.equal(validateCoverUpload(jpeg, "image/jpeg").ok, true);
+  assert.equal(validateCoverUpload(png, "image/png").ok, true);
+  assert.equal(validateCoverUpload(webp, "image/webp").ok, true);
+  assert.equal(validateCoverUpload(jpeg, "image/png").ok, false);
+  assert.equal(validateCoverUpload(new TextEncoder().encode("not image"), "image/jpeg").ok, false);
+  assert.equal(validateCoverUpload(new Uint8Array(8 * 1024 * 1024 + 1), "image/jpeg").status, 413);
+});
+
+test("book cover upload route requires ILMU365 admin authentication", async () => {
+  const response = await worker.fetch(new Request(api("/api/admin/books/00000000-0000-4000-8000-000000000000/cover"), {
+    method: "PUT",
+    headers: { "content-type": "image/png" },
+    body: new Uint8Array([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a])
+  }), env);
+  assert.equal(response.status, 401);
+});
+
+test("public cover delivery reports unavailable storage rather than exposing an object URL", async () => {
+  const response = await worker.fetch(new Request(api("/api/books/00000000-0000-4000-8000-000000000000/cover")));
+  assert.equal(response.status, 503);
+});
+
 test("editorial source register is protected by ILMU365 admin authentication", async () => {
   const response = await worker.fetch(new Request(api("/api/admin/books/00000000-0000-4000-8000-000000000009/sources")), env);
   assert.equal(response.status, 401);
@@ -323,6 +349,13 @@ test("admin readiness dashboard is protected by ILMU365 admin authentication", a
   const response = await worker.fetch(new Request(api("/api/admin/readiness")), env);
   assert.equal(response.status, 401);
 });
+test("publishing console exposes cover preview and combined cover/PDF upload controls", () => {
+  assert.match(adminHtml, /id="cover-file"/);
+  assert.match(adminHtml, /id="cover-preview"/);
+  assert.match(adminHtml, /if\(coverFile\)await api/);
+  assert.match(adminHtml, /if\(pdfFile\)await api/);
+});
+
 test("publishing console renders the readiness dashboard and refresh control", () => {
   assert.match(adminHtml, /Publishing readiness/);
   assert.match(adminHtml, /readiness-refresh/);
