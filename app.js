@@ -281,16 +281,23 @@ async function init(){
   }
   try{
     const catalogue=await loadCatalogue();
-    state.books=catalogue.books;state.categories=catalogue.categories;
-    renderHeroBooks();renderBooks();renderCategories();renderCart();
-    const requestedBook=params.get('book');
-    if(requestedBook){const sharedBook=state.books.find(book=>book.slug===requestedBook);if(sharedBook)openBook(sharedBook.id);else showToast('Buku daripada pautan ini tidak ditemui atau belum diterbitkan.');history.replaceState({},'',location.pathname);}
-    if(!hasAccountAction&&params.get('account')==='1'){$('#account-dialog').showModal();renderCustomerAccount();}
+    state.books=catalogue.books;
+    state.categories=catalogue.categories;
   }catch(error){
-    console.error(error);
+    console.error('[ILMU365] Katalog gagal dimuatkan:',error);
     $('#book-grid').hidden=true;
     $('#empty-state').hidden=false;
-    $('#empty-state').innerHTML='<span class="empty-symbol">!</span><h3>Koleksi belum dapat dimuatkan</h3><p>Sila muat semula halaman sebentar lagi.</p><button class="button button-outline" type="button" onclick="location.reload()">Muat semula</button>';
+    $('#empty-state').innerHTML='<span class="empty-symbol">!</span><h3>Koleksi belum dapat dimuatkan</h3><p>Sambungan katalog tidak berjaya. Sila cuba semula.</p><button class="button button-outline" type="button" onclick="location.reload()">Muat semula</button>';
+    return;
   }
+  // The book catalogue is the primary content. Render it before optional homepage
+  // decorations so a hero/category/cart error can never hide a successfully loaded list.
+  try{renderBooks();}catch(error){console.error('[ILMU365] Senarai buku gagal dipaparkan:',error);}
+  try{renderHeroBooks();}catch(error){console.error('[ILMU365] Hero buku gagal dipaparkan:',error);}
+  try{renderCategories();}catch(error){console.error('[ILMU365] Kategori gagal dipaparkan:',error);}
+  try{renderCart();}catch(error){console.error('[ILMU365] Troli gagal dipaparkan:',error);}
+  const requestedBook=params.get('book');
+  if(requestedBook){const sharedBook=state.books.find(book=>book.slug===requestedBook);if(sharedBook)openBook(sharedBook.id);else showToast('Buku daripada pautan ini tidak ditemui atau belum diterbitkan.');history.replaceState({},'',location.pathname);}
+  if(!hasAccountAction&&params.get('account')==='1'){$('#account-dialog').showModal();renderCustomerAccount();}
 }
 init();
