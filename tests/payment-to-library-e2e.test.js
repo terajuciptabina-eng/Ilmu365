@@ -10,7 +10,7 @@ const JWT_SECRET = "test-only-jwt-secret-at-least-32-characters-long";
 const PDF_BYTES = new TextEncoder().encode("%PDF-1.7\n% ILM009 TEST EBOOK\n%%EOF");
 
 const base64url = value => btoa(String.fromCharCode(...new Uint8Array(value)))
-  .replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  .replace(/=/g, "").replaceAll("+", "-").replaceAll("/", "_");
 
 async function customerToken() {
   const header = base64url(new TextEncoder().encode(JSON.stringify({ alg: "HS256", typ: "JWT" })));
@@ -121,7 +121,7 @@ test("simulated successful NGO payment grants one entitlement visible in My Libr
   const { env, state } = createHarness();
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url, init) => {
-    assert.match(String(url), /dev\\.toyyibpay\\.com\\/index\\.php\\/api\\/getBillTransactions$/);
+    assert.ok(String(url).includes("https://dev.toyyibpay.com/index.php/api/getBillTransactions"));
     const form = new URLSearchParams(init.body);
     assert.equal(form.get("billCode"), BILL_CODE);
     assert.equal(form.get("userSecretKey"), "test-only-toyyibpay-secret");
