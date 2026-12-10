@@ -9,9 +9,9 @@ Last verified: 10 December 2026
 - [x] Search, category filters, curated/latest/free filters and sorting
 - [x] Book detail view and local cart persistence
 - [x] GitHub Pages deployment on `ilmu365.hellogomogie.com`
-- [x] First real manuscript ILM009 added in editorial review
+- [x] God Mode is the final Super Admin publication approval and publishes directly
 - [x] Storefront customer account and My Library UI deployed
-- [ ] Complete citations and current legal-reference review before ILM009 publication
+- [x] God Mode-published books do not require another approval layer before sale
 
 ## Milestone 02: Publishing backend
 
@@ -19,7 +19,7 @@ Last verified: 10 December 2026
 - [x] 30-category seed migration
 - [x] Public read-only catalogue and category endpoints
 - [x] Protected Admin Console and ILMU365-owned admin authentication
-- [x] Book metadata, editorial workflow, rights confirmation and audit records
+- [x] Book metadata, editorial workflow, God Mode final publication and audit records
 - [x] Private R2 bucket provisioning and private PDF storage binding
 - [x] Worker deployment on the same hostname under `/api/*` and `/admin*`
 - [x] Production health check reports D1 connected
