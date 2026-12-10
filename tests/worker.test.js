@@ -60,18 +60,18 @@ test("public catalogue endpoint returns pagination metadata", async () => {
 
 test("public book shortlink returns crawler-readable metadata and redirects readers to the book detail", async () => {
   const shareEnv = { ...env, DB: { prepare(sql) { return { bind() { return this; }, async first() {
-    assert.match(sql, /WHERE slug = \\? AND status = 'published'/);
+    assert.ok(sql.includes("WHERE slug = ? AND status = 'published'"));
     return { id: "00000000-0000-4000-8000-000000000001", slug: "contoh-buku-00000000", title: "Buku & Ilmu", author: "Penulis Uji", description: "Sinopsis yang disahkan.", cover_path: "covers/book/cover.webp", updated_at: "2026-12-10T00:00:00.000Z" };
   } }; } } };
   const response = await worker.fetch(new Request(api("/b/contoh-buku-00000000")), shareEnv);
   assert.equal(response.status, 200);
-  assert.match(response.headers.get("content-type"), /text\\/html/);
+  assert.ok(response.headers.get("content-type").includes("text/html"));
   const html = await response.text();
-  assert.match(html, /property="og:title" content="Buku &amp; Ilmu"/);
-  assert.match(html, /property="og:description" content="Sinopsis yang disahkan\\."/);
-  assert.match(html, /property="og:image" content="https:\\/\\/api\\.example\\.com\\/api\\/books\\/00000000-0000-4000-8000-000000000001\\/cover/);
-  assert.match(html, /location\\.replace\\("\\/?book=/);
-  assert.match(html, /canonical/);
+  assert.ok(html.includes('property="og:title" content="Buku &amp; Ilmu"'));
+  assert.ok(html.includes('property="og:description" content="Sinopsis yang disahkan."'));
+  assert.ok(html.includes('property="og:image" content="https://api.example.com/api/books/00000000-0000-4000-8000-000000000001/cover'));
+  assert.ok(html.includes('location.replace("/?book='));
+  assert.ok(html.includes('rel="canonical"'));
 });
 test("public book shortlink does not reveal unpublished books", async () => {
   const missingEnv = { ...env, DB: { prepare() { return { bind() { return this; }, async first() { return null; } }; } } };
