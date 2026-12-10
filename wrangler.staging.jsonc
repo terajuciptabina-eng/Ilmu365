@@ -8,7 +8,8 @@
     "ALLOWED_ORIGINS": "http://localhost:4173,http://127.0.0.1:4173",
     "CUSTOMER_EMAIL_VERIFICATION": "false",
     "CUSTOMER_EMAIL_FROM": "",
-    "ILMU365_ENVIRONMENT": "staging"
+    "ILMU365_ENVIRONMENT": "staging",
+    "STAGING_PAYMENT_MODE": "mock"
   },
   "d1_databases": [
     {
