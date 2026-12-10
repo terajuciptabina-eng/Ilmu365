@@ -73,8 +73,7 @@ function createHarness() {
           return null;
         },
         async all() {
-          if (sql.includes("SELECT b.id, b.slug") &&
-              sql.includes("FROM commerce_entitlements e")) {
+          if (sql.includes("FROM commerce_entitlements e")) {
             if (!state.entitlement || state.order.status !== "paid") return { results: [] };
             return { results: [{
               id: state.book.id, slug: state.book.slug, title: state.book.title,
