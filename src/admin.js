@@ -184,8 +184,8 @@ async function reconcileOrder(orderId,button){
  try{
   const result=await api("/api/admin/orders/"+encodeURIComponent(orderId)+"/reconcile");
   const labels={matched:"Padan",gateway_paid_database_unsettled:"Gateway berjaya · rekod belum paid",database_paid_gateway_unconfirmed:"Rekod paid · gateway belum sah",reference_mismatch:"Rujukan tidak sepadan",no_successful_transaction:"Tiada transaksi berjaya"};
-  const detail=(result.transactions||[]).map(item=>(item.status||"—")+" · "+(item.amount_minor==null?"jumlah tidak diketahui":money(item.amount_minor))+" · "+(item.reference||"tiada rujukan")).join("\\n")||"Tiada rekod transaksi daripada ToyyibPay.";
-  const summary="Keputusan rekonsiliasi: "+(labels[result.reconciliation]||result.reconciliation)+"\\nJumlah buku: "+money(result.expected_amount_minor)+"\\nTransaksi berjaya sepadan: "+result.successful_matching_transactions+"\\n\\n"+detail;
+  const detail=(result.transactions||[]).map(item=>(item.status||"—")+" · Amaun "+(item.amount_minor==null?"tidak diketahui":money(item.amount_minor))+" · Caj "+(item.transaction_fee_minor==null?"tidak dipulangkan":money(item.transaction_fee_minor))+" · chargeOn "+(item.charge_on||"tiada") +" · Amaun sepadan "+(item.amount_matches?"YA":"TIDAK")+" · Rujukan "+(item.external_reference||item.reference||"tiada")).join("\n")||"Tiada rekod transaksi daripada ToyyibPay.";
+  const summary="Keputusan rekonsiliasi: "+(labels[result.reconciliation]||result.reconciliation)+"\nStatus database: "+(result.database_status||"—")+"\nJumlah buku: "+money(result.expected_amount_minor)+"\nTransaksi berjaya sepadan: "+result.successful_matching_transactions+"\n\nButiran transaksi ToyyibPay:\n"+detail;
   if(result.reconciliation==="gateway_paid_database_unsettled"&&window.confirm(summary+"\\n\\nToyyibPay mengesahkan bayaran berjaya. Sahkan pesanan ini dan aktifkan akses My Library? Sistem akan menyemak semula transaksi terus dengan ToyyibPay sebelum mengubah status.")){
    button.textContent="Mengesahkan…";
    const settled=await api("/api/admin/orders/"+encodeURIComponent(orderId)+"/settle",{method:"POST",body:"{}"});
