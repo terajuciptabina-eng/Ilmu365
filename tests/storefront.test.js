@@ -109,9 +109,10 @@ test("live catalogue does not depend on an unused demo catalogue fetch", () => {
 });
 test("storefront cache keys invalidate the stale pre-fix JavaScript and CSS assets", () => {
   const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.match(page, /styles\\.css\\?v=20261210-catalogue-first-load/);
-  assert.match(page, /app\\.js\\?v=20261210-catalogue-first-load/);
-  assert.doesNotMatch(page, /20261210-(?:hero-cover-sizing|latest-three-covers)/);
+  assert.ok(page.includes("styles.css?v=20261210-catalogue-first-load"));
+  assert.ok(page.includes("app.js?v=20261210-catalogue-first-load"));
+  assert.ok(!page.includes("20261210-hero-cover-sizing"));
+  assert.ok(!page.includes("20261210-latest-three-covers"));
 });
 
 test("catalogue list renders before optional hero, categories and cart components", () => {
