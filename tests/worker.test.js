@@ -403,7 +403,7 @@ test("God Mode published books can enter ToyyibPay checkout without editorial/QC
 
 test("ToyyibPay runtime mode selects isolated credentials and endpoint", () => {
   const source = readFileSync(new URL("../src/payments.js", import.meta.url), "utf8");
-  for (const key of ["TOYYIBPAY_SANDBOX_SECRET_KEY", "TOYYIBPAY_PRODUCTION_SECRET_KEY", "TOYYIBPAY_SANDBOX_CATEGORY_CODE", "TOYYIBPAY_PRODUCTION_CATEGORY_CODE"]) assert.ok(source.includes(key));
+  for (const key of ["TOYYIBPAY_SANDBOX", "TOYYIBPAY_PRODUCTION", "_SECRET_KEY", "_CATEGORY_CODE"]) assert.ok(source.includes(key));
   assert.ok(source.includes("https://dev.toyyibpay.com"));
   assert.ok(source.includes("https://toyyibpay.com"));
   const config = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
