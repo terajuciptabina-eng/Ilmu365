@@ -172,7 +172,7 @@ export async function adminCommerceOrders(url, env) {
 }
 
 async function customerLibrary(customer, env) {
-  const result = await env.DB.prepare("SELECT DISTINCT b.id, b.slug, b.title, b.author, b.description, b.cover_path, b.currency, b.price_minor, e.created_at AS purchased_at, o.id AS order_id FROM commerce_entitlements e JOIN commerce_orders o ON o.id = e.order_id AND o.status = 'paid' JOIN books b ON b.id = e.book_id WHERE e.customer_id = ? AND o.customer_id = ? ORDER BY e.created_at DESC")
+  const result = await env.DB.prepare("SELECT b.id, b.slug, b.title, b.author, b.description, b.cover_path, b.currency, b.price_minor, e.created_at AS purchased_at, o.id AS order_id FROM commerce_entitlements e JOIN commerce_orders o ON o.id = e.order_id AND o.status = 'paid' JOIN books b ON b.id = e.book_id WHERE e.customer_id = ? AND o.customer_id = ? ORDER BY e.created_at DESC")
     .bind(customer.id, customer.id).all();
   return json({ books: result.results });
 }
