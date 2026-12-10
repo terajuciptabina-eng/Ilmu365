@@ -73,7 +73,7 @@ function createHarness() {
           return null;
         },
         async all() {
-          if (sql.includes("SELECT DISTINCT b.id") &&
+          if (sql.includes("SELECT b.id, b.slug") &&
               sql.includes("FROM commerce_entitlements e")) {
             if (!state.entitlement || state.order.status !== "paid") return { results: [] };
             return { results: [{
