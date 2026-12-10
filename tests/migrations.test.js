@@ -34,6 +34,11 @@ test("admin and commerce migration creates dedicated roles, orders and entitleme
   assert.match(sql, /CREATE TABLE IF NOT EXISTS admin_login_attempts/);
 });
 
+test("customer phone migration adds an optional profile phone without affecting existing accounts", () => {
+  const sql = readFileSync(new URL("../migrations/0012_customer_phone.sql", import.meta.url), "utf8");
+  assert.match(sql, /ALTER TABLE customers ADD COLUMN phone TEXT/);
+});
+
 test("customer email security migration stores verification state and single-use token digests", () => {
   const sql = readFileSync(new URL("../migrations/0011_customer_email_security.sql", import.meta.url), "utf8");
   assert.match(sql, /email_verified_at/);

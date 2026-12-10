@@ -51,7 +51,7 @@ export async function authenticateCustomer(request, env) {
         claims.exp - claims.iat > 604800) return null;
     const key = await crypto.subtle.importKey("raw", enc.encode(env.JWT_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
     if (!await crypto.subtle.verify("HMAC", key, un64(signature), enc.encode(headerPart + "." + payloadPart))) return null;
-    const user = await env.DB.prepare("SELECT id,email,display_name,is_active,session_version,email_verified_at FROM customers WHERE id=?").bind(claims.sub).first();
+    const user = await env.DB.prepare("SELECT id,email,display_name,phone,is_active,session_version,email_verified_at FROM customers WHERE id=?").bind(claims.sub).first();
     if (!user || !user.is_active || Number(user.session_version) !== Number(claims.ver)) return null;
     if (emailVerificationEnabled(env) && !user.email_verified_at) return null;
     return user;
@@ -123,7 +123,7 @@ async function consumeToken(env, token, purpose) {
   return row || null;
 }
 function customerPayload(user) {
-  return { id: user.id, email: user.email, name: user.display_name, role: "customer" };
+  return { id: user.id, email: user.email, name: user.display_name, phone: user.phone || "", role: "customer" };
 }
 export async function customerAuthRoute(request, url, env) {
   const path = url.pathname;
