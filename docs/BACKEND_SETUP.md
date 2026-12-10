@@ -69,7 +69,9 @@ Endpoints:
 - `GET /api/categories`
 - `GET /api/books?q=...&category=...&limit=24&offset=0`
 - `GET /api/admin/books` — JWT-authenticated administrator protected.
-- `GET /api/admin/orders?limit=50&offset=0&status=paid&q=...` — super-admin-only, read-only commerce order monitoring with status summaries, customer/order search and pagination.\n- `GET /api/admin/orders/:id/reconcile` — super-admin-only read-only ToyyibPay transaction lookup for an order; reports payment/amount/reference mismatches without changing order status or entitlements.
+- `GET /api/admin/orders?limit=50&offset=0&status=paid&q=...` — super-admin-only, read-only commerce order monitoring with status summaries, customer/order search and pagination.
+- `GET /api/admin/orders/:id/reconcile` — super-admin-only read-only ToyyibPay transaction lookup for an order; reports payment/amount/reference mismatches without changing order status or entitlements.
+- `GET /api/admin/payments/gateway-check` — super-admin-only read-only live credential/category check using ToyyibPay `getCategoryDetails`; never returns credential values.
 - `POST /api/admin/books` — protected.
 - `PUT /api/admin/books/:uuid` — protected.
 - `DELETE /api/admin/books/:uuid` — protected, unpublished records only.
@@ -180,8 +182,18 @@ Migration `0007_manuscript_version_history.sql` creates the `ebook_versions` tab
 
 Apply migration 0007 to the intended D1 database before deploying the updated Worker. Verify that the R2 bucket remains private. This feature is source-complete but is not active in production until the Cloudflare D1 migration and Worker deployment succeed.
 
-\n\n## 9. Manuscript Quality Control\n\nMigration `0008_manuscript_quality_control.sql` adds persisted QC status, report JSON and page count to each manuscript version. Uploads are checked for PDF header, terminal EOF marker, startxref, detectable page objects and file-size limit. Missing title/author metadata is recorded as a warning. JavaScript, automatic-open actions, Launch actions and embedded-file markers trigger manual review; they are not treated as proof of malware. Structural failures are marked failed. Only versions with QC status `passed` can move a book to approved or published. Existing versions are marked `not_checked` and must be uploaded/assessed again before a new approval or publication transition. Automated checks are not a full PDF parser, malware scan, content review or rights verification.\n
-\n\n## 10. Editorial Approval & Publishing Readiness\n\nThe protected `GET /api/admin/readiness` endpoint powers the Publishing Readiness dashboard. It reports five independent gates per book: rights confirmation, at least one verified editorial source, an active manuscript version with QC status `passed`, editorial approval, and an explicitly set price (including an explicit free price of RM0). The Worker enforces verified-source, QC and price gates on new transitions to Approved or Published; existing rights/editorial transition checks remain in force. Dashboard readiness is operational guidance and does not replace legal review or editorial judgment.\n
+
+
+## 9. Manuscript Quality Control
+
+Migration `0008_manuscript_quality_control.sql` adds persisted QC status, report JSON and page count to each manuscript version. Uploads are checked for PDF header, terminal EOF marker, startxref, detectable page objects and file-size limit. Missing title/author metadata is recorded as a warning. JavaScript, automatic-open actions, Launch actions and embedded-file markers trigger manual review; they are not treated as proof of malware. Structural failures are marked failed. Only versions with QC status `passed` can move a book to approved or published. Existing versions are marked `not_checked` and must be uploaded/assessed again before a new approval or publication transition. Automated checks are not a full PDF parser, malware scan, content review or rights verification.
+
+
+
+## 10. Editorial Approval & Publishing Readiness
+
+The protected `GET /api/admin/readiness` endpoint powers the Publishing Readiness dashboard. It reports five independent gates per book: rights confirmation, at least one verified editorial source, an active manuscript version with QC status `passed`, editorial approval, and an explicitly set price (including an explicit free price of RM0). The Worker enforces verified-source, QC and price gates on new transitions to Approved or Published; existing rights/editorial transition checks remain in force. Dashboard readiness is operational guidance and does not replace legal review or editorial judgment.
+
 
 ## 11. Single-host routing (ILMU365)
 

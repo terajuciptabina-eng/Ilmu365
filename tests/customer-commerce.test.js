@@ -64,6 +64,15 @@ test("ToyyibPay createBill diagnostics inspect HTTP 200 error bodies", () => {
   assert.match(payments, /diagnostic:clean\(error\?\.message/);
 });
 
+test("ToyyibPay category diagnostics use getCategoryDetails and classify account/category errors", () => {
+  assert.match(payments, /getCategoryDetails/);
+  assert.match(payments, /CATEGORY-NOT-MATCH/);
+  assert.match(payments, /CATEGORY-IS-INACTIVE/);
+  assert.match(payments, /category\?\.status === "error"/);
+  assert.match(payments, /KEY-DID-NOT-EXIST/);
+  assert.match(payments, /TOYYIBPAY_TEXT_RESPONSE/);
+});
+
 test("customer account schema links orders and entitlements to the account", () => {
   assert.match(migration, /CREATE TABLE IF NOT EXISTS customers/);
   assert.match(migration, /ALTER TABLE commerce_orders ADD COLUMN customer_id/);

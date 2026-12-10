@@ -191,6 +191,16 @@ test("editorial source register is protected by ILMU365 admin authentication", a
 });
 
 // Regression: the audit route must verify Access before reading any audit rows.
+test("ToyyibPay gateway diagnostics endpoint is protected by super-admin authentication", async () => {
+  const response = await worker.fetch(new Request(api("/api/admin/payments/gateway-check")), env);
+  assert.equal(response.status, 401);
+});
+
+test("publishing console exposes a super-admin ToyyibPay category diagnostic control", () => {
+  assert.match(adminHtml, /id="gateway-diagnostic"/);
+  assert.ok(adminHtml.includes('/api/admin/payments/gateway-check'));
+});
+
 test("administrator payment reconciliation endpoint is protected by ILMU365 admin authentication", async () => {
   const response = await worker.fetch(new Request(api("/api/admin/orders/0123456789abcdef01234567/reconcile")), env);
   assert.equal(response.status, 401);
