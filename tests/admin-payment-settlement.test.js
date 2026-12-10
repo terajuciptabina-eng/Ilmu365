@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { settleAdminPaymentOrder } from "../src/payments.js";
 
 function harness(transaction, expectedBase="dev.toyyibpay.com") {
-  const order = { id:"a1b2c3d4e5f60718293a4b5c", bill_code:"bill-123", status:"pending", customer_id:"customer-1", subtotal_minor:990, payment_mode:"sandbox" };
+  const order = { id:"a1b2c3d4e5f60718293a4b5c", bill_code:"bill-123", status:"pending", customer_id:"customer-1", subtotal_minor:990, payment_mode:expectedBase==="toyyibpay.com"?"production":"sandbox" };
   const audit = [];
   let status = order.status;
   const DB = {
