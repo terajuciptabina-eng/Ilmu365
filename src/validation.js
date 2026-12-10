@@ -44,7 +44,7 @@ export function validateBookInput(input, { partial = false } = {}) {
     if (!ALLOWED_STATUSES.has(input.status)) return { ok: false, error: "Status penerbitan tidak sah." };
     output.status = input.status;
   }
-  if (output.god_mode_override === true && (!output.status || !["approved", "published"].includes(output.status) || !output.override_reason)) return { ok: false, error: "God Mode memerlukan status diluluskan/diterbitkan dan sebab override." };
+  if (output.god_mode_override === true && (output.status !== "published" || !output.override_reason)) return { ok: false, error: "God Mode menerbitkan buku terus sebagai kelulusan muktamad dan memerlukan sebab audit." };
   if (output.override_reason && output.god_mode_override !== true) return { ok: false, error: "Sebab override hanya dibenarkan bersama God Mode." };
   for (const field of ["rights_confirmed", "editorial_approved"]) {
     if (Object.hasOwn(input, field)) {

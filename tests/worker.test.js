@@ -333,8 +333,9 @@ test("storefront API configuration uses the same ILMU365 hostname", () => {
 
 test("God Mode override requires a valid target status and an explicit reason", () => {
   const base = { status: "approved", god_mode_override: true, override_reason: "Manual owner review approved." };
-  assert.equal(validateBookInput(base, { partial: true }).ok, true);
-  assert.equal(validateBookInput({ ...base, override_reason: "short" }, { partial: true }).ok, false);
+  assert.equal(validateBookInput({ ...base, status: "published" }, { partial: true }).ok, true);
+  assert.equal(validateBookInput(base, { partial: true }).ok, false);
+  assert.equal(validateBookInput({ ...base, status: "published", override_reason: "short" }, { partial: true }).ok, false);
   assert.equal(validateBookInput({ ...base, status: "archived" }, { partial: true }).ok, false);
   assert.equal(validateBookInput({ status: "approved", god_mode_override: true }, { partial: true }).ok, false);
   assert.equal(validateBookInput({ status: "approved", override_reason: "Not an override reason" }, { partial: true }).ok, false);
@@ -342,15 +343,16 @@ test("God Mode override requires a valid target status and an explicit reason", 
 
 test("God Mode UI requires a reason, explicit confirmation and sends a distinct override payload", () => {
   assert.match(adminHtml, /data-god-mode=/);
-  assert.match(adminHtml, /minimum 10 aksara/);
-  assert.match(adminHtml, /Tindakan ini memintas readiness gates dan direkodkan dalam audit log/);
-  assert.match(adminHtml, /god_mode_override:true/);
-  assert.match(adminHtml, /override_reason:reason\.trim\(\)/);
+  assert.match(adminHtml, /GOD MODE — kelulusan muktamad/);
+  assert.match(adminHtml, /status:"published",god_mode_override:true/);
+  assert.match(adminHtml, /Kelulusan muktamad oleh Super Admin melalui God Mode/);
 });
 
 test("God Mode backend skips publication gates only for explicit validated override and audits bypass context", () => {
   const source = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
   assert.match(source, /!godModeOverride && !canTransitionStatus/);
+  assert.match(source, /validated\.value\.rights_confirmed = 1/);
+  assert.match(source, /validated\.value\.editorial_approved = 1/);
   assert.match(source, /&& !godModeOverride/);
   assert.match(source, /book\.god_mode_override/);
   assert.match(source, /bypassed_checks/);
@@ -367,7 +369,8 @@ test("public book API exposes a safe availability flag without exposing private 
           bind() { return this; },
           async first() { return { total: 1 }; },
           async all() {
-            assert.ok(sql.includes("CASE WHEN b.price_set = 1 AND b.price_minor > 0 AND b.private_ebook_key IS NOT NULL AND b.private_ebook_key != '' AND b.rights_confirmed = 1 THEN 'available' ELSE 'unavailable' END AS availability"));
+            assert.ok(sql.includes("CASE WHEN b.price_set = 1 AND b.price_minor > 0 AND b.private_ebook_key IS NOT NULL AND b.private_ebook_key != ''"));
+    assert.ok(sql.includes("aa.action = 'book.god_mode_override'"));
             return { results: [{ id: "book-1", title: "Test book", price_minor: 990, price_set: 1, availability: "unavailable" }] };
           }
         };
@@ -390,6 +393,7 @@ test("God Mode published books can enter ToyyibPay checkout without editorial/QC
   assert.match(source, /Number\(b\.price_minor\)<=0/);
   assert.doesNotMatch(source, /active_qc_status!=="passed"/);
   assert.match(source, /Number\(b\.rights_confirmed\)!==1/);
+  assert.ok(source.includes("aa.action='book.god_mode_override'"));
   assert.doesNotMatch(source, /Number\(b\.editorial_approved\)!==1/);
   assert.doesNotMatch(source, /Number\(b\.verified_source_count\)<=0/);
   assert.match(source, /if\(!env\.EBOOKS_BUCKET\)/);

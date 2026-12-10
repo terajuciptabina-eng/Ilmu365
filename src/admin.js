@@ -262,12 +262,8 @@ closeEditor();await load();toast("Rekod buku berjaya disimpan.");
 }
 async function godModeTransition(id){
 const book=state.books.find(item=>item.id===id);if(!book)return;
-const next=window.prompt("God Mode: masukkan status sasaran (approved atau published).","approved");if(!next)return;
-if(!["approved","published"].includes(next.trim())){toast("Status God Mode hanya approved atau published.");return}
-const reason=window.prompt("Wajib: nyatakan sebab override (minimum 10 aksara).");if(reason===null)return;
-if(reason.trim().length<10||reason.trim().length>1000){toast("Sebab override mesti antara 10 hingga 1000 aksara.");return}
-if(!window.confirm("Sahkan GOD MODE untuk "+book.title+"? Tindakan ini memintas readiness gates dan direkodkan dalam audit log."))return;
-try{await api("/api/admin/books/"+id,{method:"PUT",body:JSON.stringify({status:next.trim(),god_mode_override:true,override_reason:reason.trim()})});await load();toast("God Mode berjaya: "+statusNames[next.trim()])}catch(error){toast(error.message)}
+if(!window.confirm("GOD MODE — kelulusan muktamad. Terbitkan "+book.title+" sekarang? Tindakan ini meluluskan penerbitan dan direkodkan dalam audit log."))return;
+try{await api("/api/admin/books/"+id,{method:"PUT",body:JSON.stringify({status:"published",god_mode_override:true,override_reason:"Kelulusan muktamad oleh Super Admin melalui God Mode."})});await load();toast("God Mode berjaya: buku diterbitkan.")}catch(error){toast(error.message)}
 }
 async function transition(id,next){
 const book=state.books.find(item=>item.id===id);if(!book)return;

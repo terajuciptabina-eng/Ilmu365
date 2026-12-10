@@ -13,7 +13,7 @@ ILMU 365 is a Malaysian digital publishing platform focused on discovering, publ
 - Search, category filters, latest/curated/free filters and sorting.
 - Book details and shopping cart.
 - Custom domain: [ilmu365.hellogomogie.com](https://ilmu365.hellogomogie.com), deployed through GitHub Pages.
-- First real ILMU 365 title is listed as **Dalam Semakan** at RM9.90. It remains non-purchasable until editorial/source review is complete. Other sample catalogue entries remain demonstration content.
+- God Mode is the Super Admin’s final publication approval. A book published through God Mode is treated as finally approved; no additional editorial, source-register, manuscript-QC or rights-confirmation approval gate may block its sale. A paid book still needs an explicit price and a private PDF object in R2. Other sample catalogue entries remain demonstration content.
 
 ### Publishing backend
 - Cloudflare Worker API and D1 production database.
@@ -47,7 +47,7 @@ ILMU 365 is a Malaysian digital publishing platform focused on discovering, publ
 - Verified-purchase reviews and moderation.
 - Bundles, subscriptions, affiliate attribution and publisher revenue sharing.
 - Publisher onboarding, royalty accounting, audiobooks and multilingual editions.
-- Complete legal-reference and citation review for each manuscript before publication.
+- Legal-reference and citation review may be handled separately; it is not an additional approval gate after God Mode publication.
 
 Existing historic email-only entitlements are preserved but are not automatically assigned to new customer accounts. Do not publish private e-book files or payment credentials in this public repository. Access to paid content must be enforced server-side.
 
