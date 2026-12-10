@@ -41,14 +41,21 @@ These rules are mandatory for every code change, bug fix, UI adjustment, API cha
 - Do not change production data, payment records, secrets, access controls or unrelated features as part of an unrelated bug fix.
 - Use a focused branch and pull request. Do not bypass the repository's required checks.
 
-## 6. Deploy and verify honestly
+## 6. Asset cache invalidation
+
+- Whenever a deployed JavaScript or CSS source file changes, update its versioned asset URL in the HTML entry point in the same change.
+- Use a new release/build identifier for the changed asset so browsers and CDNs cannot keep serving a stale copy under the old URL.
+- Add or update a regression check for the asset reference when the change fixes a cache-sensitive production issue.
+- Do not ask users to repeatedly refresh as a substitute for shipping a correctly versioned asset.
+
+## 7. Deploy and verify honestly
 
 - Merge and deploy only after the relevant checks pass.
 - Verify the deployment/workflow result and, where possible, the actual production behavior.
 - A successful commit or CI run is not proof that the live UI or user journey works.
 - Clearly distinguish **code merged**, **deployment succeeded**, **production behavior tested**, and **not yet verified**. Never claim completion without evidence.
 
-## 7. Non-negotiable working principle
+## 8. Non-negotiable working principle
 
 > **Trace the root cause. Fix the original source. Remove the obsolete patch. Add a regression test. Verify the result.**
 >
