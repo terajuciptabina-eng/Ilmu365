@@ -80,7 +80,7 @@ Endpoints:
 - `PUT /api/admin/books/:uuid` — protected.
 - `DELETE /api/admin/books/:uuid` — protected, unpublished records only.
 - `GET /api/admin/books/:uuid/versions` — protected manuscript version history.
-- `PUT /api/admin/books/:uuid/cover` — protected JPEG/PNG/WebP cover upload (maximum 8 MB) to private R2.\n- `PUT /api/admin/books/:uuid/ebook` — protected PDF upload (maximum 25 MB); each accepted PDF becomes a new private R2 version. Upload is blocked for published/archived books through the basic replacement route.
+- `PUT /api/admin/books/:uuid/cover` — protected JPEG/PNG/WebP cover upload (maximum 8 MB) to private R2.\n- `PUT /api/admin/books/:uuid/ebook` — protected PDF upload (maximum 25 MB); each accepted PDF becomes a new private R2 version. Replacing an existing manuscript is blocked for published books; archived books reject uploads. A published book with no manuscript may receive its first PDF so it can become sale-ready.
 - `POST /api/admin/books/:uuid/versions/:versionId/restore` — protected restore; switches the active version without deleting other objects.
 
 A book can only be published when both rights confirmation and editorial approval are true. Admin changes are written to the audit table. Published books must be archived rather than deleted.
@@ -144,7 +144,7 @@ PDF manuscripts are uploaded to `PUT /api/admin/books/:uuid/ebook`. The route:
 - writes to the `EBOOKS_BUCKET` R2 binding with private/no-store metadata;
 - records only the private object key and upload timestamp in D1;
 - never returns a public object URL;
-- refuses replacement of published/archived files through the basic upload flow.
+- refuses replacement of an existing manuscript on a published book and rejects all uploads to archived books; a published book that has no manuscript may receive its first PDF.
 
 The Admin Console now lets an administrator create or edit a book and select its cover and PDF in the same save action. The book metadata is saved first to obtain its ID, then each selected asset is uploaded through its separately authenticated endpoint. If an asset upload fails, the error is shown and the book record remains saved so the administrator can retry the asset upload without recreating the book.
 
