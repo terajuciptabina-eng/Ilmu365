@@ -6,7 +6,7 @@ function makeHarness({ transaction, initialStatus = "pending" } = {}) {
   const order = {
     id: "order-123", bill_code: "bill-123", status: initialStatus,
     customer_id: "customer-123", customer_email: "buyer@example.com",
-    subtotal_minor: 1990
+    subtotal_minor: 1990, payment_mode: "sandbox"
   };
   let batchCalls = 0;
   let gatewayCalls = 0;
