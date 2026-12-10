@@ -48,3 +48,11 @@ test("customer email security migration stores verification state and single-use
   assert.match(sql, /expires_at TEXT NOT NULL/);
   assert.match(sql, /consumed_at TEXT/);
 });
+
+test("ToyyibPay payment mode migration pins each order to its environment", () => {
+  const sql = readFileSync(new URL("../migrations/0013_toyyibpay_payment_mode.sql", import.meta.url), "utf8");
+  assert.match(sql, /ALTER TABLE commerce_orders ADD COLUMN payment_mode TEXT/);
+  assert.match(sql, /CHECK\(payment_mode IN \('sandbox','production'\)\)/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS system_settings/);
+  assert.match(sql, /VALUES \('toyyibpay_mode', 'sandbox'\)/);
+});

@@ -57,7 +57,7 @@ test("checkout requires an authenticated account and binds each order to custome
 test("ToyyibPay createBill description uses only the documented safe character set", () => {
   assert.match(payments, /billName:clean\(found\.results\.length===1\?found\.results\[0\]\.title/);
   assert.match(payments, /billDescription:clean\("Pembelian: "\+found\.results\.map\(book=>book\.title\)\.join\(", "\),100\)/);
-  assert.ok(payments.includes("const mode = String(env.TOYYIBPAY_MODE || '').trim().toLowerCase()"));
+  assert.match(payments, /function gatewayConfig\(env, modeOverride\)/);
   assert.ok(payments.includes('!["sandbox","production"].includes(paymentMode)'));
 });
 
@@ -78,7 +78,7 @@ test("ToyyibPay category diagnostics distinguish empty results and expose only n
   assert.match(payments, /normalizedStatus === "active"/);
   assert.match(payments, /response_shape/);
   assert.match(payments, /response_keys/);
-  assert.match(payments, /clean\(gatewayConfig\(env\)\.categoryCode, 32\)/);
+  assert.match(payments, /clean\(config\.categoryCode, 32\)/);
 });
 
 test("ToyyibPay category diagnostics use getCategoryDetails and classify account/category errors", () => {

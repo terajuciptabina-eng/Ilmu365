@@ -13,9 +13,9 @@ async function runDiagnostic(payload, categoryCode = "test-category-code") {
   };
   try {
     const response = await checkToyyibPayGateway({
-      TOYYIBPAY_SECRET_KEY: "diagnostic-test-secret",
-      TOYYIBPAY_CATEGORY_CODE: categoryCode,
-      TOYYIBPAY_MODE: "production"
+      TOYYIBPAY_PRODUCTION_SECRET_KEY: "diagnostic-test-secret",
+      TOYYIBPAY_PRODUCTION_CATEGORY_CODE: categoryCode,
+      DB: { prepare() { return { async first() { return { setting_value: "production" }; } }; } }
     });
     return { status: response.status, body: await response.json() };
   } finally {

@@ -1,11 +1,10 @@
 import { authenticateAdmin, adminAuthRoute } from "./auth.js";
 import { authenticateCustomer, customerAuthRoute } from "./customer-auth.js";
-import { paymentRoute, reconcilePaymentOrder, checkToyyibPayGateway } from "./payments.js";
+import { paymentRoute, reconcilePaymentOrder, checkToyyibPayGateway, getPaymentModeSettings, updatePaymentModeSettings } from "./payments.js";
 import { validateEditorialSource } from "./editorial-sources.js";
 import { adminHtml } from "./admin.js";
 import { canTransitionStatus, slugify, validateBookInput } from "./validation.js";
 import { validatePdfUpload, inspectPdfQuality, MAX_EBOOK_BYTES } from "./private-files.js";
-import { stagingTestHtml } from "./staging.js";
 
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" };
 const MAX_BODY_BYTES = 64 * 1024;
@@ -155,7 +154,7 @@ export async function adminCommerceOrders(url, env) {
   const where = conditions.length ? " WHERE " + conditions.join(" AND ") : "";
   const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM commerce_orders o" + where).bind(...bindings).first();
   const result = await env.DB.prepare(
-    "SELECT o.id, o.customer_id, o.customer_name, o.customer_email, o.customer_phone, o.subtotal_minor, o.currency, o.status, o.bill_code, o.payment_reference, o.paid_at, o.created_at, o.updated_at, COUNT(oi.id) AS item_count, GROUP_CONCAT(oi.title_snapshot, ' · ') AS item_titles FROM commerce_orders o LEFT JOIN commerce_order_items oi ON oi.order_id = o.id" + where + " GROUP BY o.id ORDER BY o.created_at DESC LIMIT ? OFFSET ?"
+    "SELECT o.id, o.customer_id, o.customer_name, o.customer_email, o.customer_phone, o.subtotal_minor, o.currency, o.status, o.payment_mode, o.bill_code, o.payment_reference, o.paid_at, o.created_at, o.updated_at, COUNT(oi.id) AS item_count, GROUP_CONCAT(oi.title_snapshot, ' · ') AS item_titles FROM commerce_orders o LEFT JOIN commerce_order_items oi ON oi.order_id = o.id" + where + " GROUP BY o.id ORDER BY o.created_at DESC LIMIT ? OFFSET ?"
   ).bind(...bindings, limit, offset).all();
   const grouped = await env.DB.prepare("SELECT status, COUNT(*) AS order_count, COALESCE(SUM(subtotal_minor), 0) AS amount_minor FROM commerce_orders GROUP BY status").all();
   const summary = { total_orders: 0, total_amount_minor: 0, paid_orders: 0, paid_amount_minor: 0, pending_orders: 0, pending_amount_minor: 0, failed_orders: 0, cancelled_orders: 0, refunded_orders: 0 };
@@ -369,9 +368,6 @@ export default {
     const path = url.pathname.replace(/\/$/, "") || "/";
     const headers = cors || {};
     try {
-      if (env.ILMU365_ENVIRONMENT === "staging" && path === "/__staging" && request.method === "GET") {
-        return new Response(stagingTestHtml, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow", "x-content-type-options": "nosniff", ...headers } });
-      }
       if (path === "/admin" && request.method === "GET") {
         return new Response(adminHtml, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...headers } });
       }
@@ -407,6 +403,14 @@ export default {
         const identity = await authenticateAdmin(request, env);
         if (!identity) return json({ error: "Pengesahan pentadbir diperlukan." }, 401, headers);
         if (identity.role !== "super_admin") return json({ error: "Peranan ini belum diberi kebenaran untuk operasi pentadbiran." }, 403, headers);
+        if (path === "/api/admin/payments/mode" && request.method === "GET") {
+          const result = await getPaymentModeSettings(env);
+          return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+        }
+        if (path === "/api/admin/payments/mode" && request.method === "PUT") {
+          const result = await updatePaymentModeSettings(request, env, identity.email);
+          return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+        }
         if (path === "/api/admin/payments/gateway-check" && request.method === "GET") {
           const result = await checkToyyibPayGateway(env);
           return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
