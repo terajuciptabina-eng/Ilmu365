@@ -64,6 +64,15 @@ test("ToyyibPay createBill diagnostics inspect HTTP 200 error bodies", () => {
   assert.match(payments, /diagnostic:clean\(error\?\.message/);
 });
 
+test("ToyyibPay category diagnostics distinguish empty results and expose only non-secret category metadata", () => {
+  assert.match(payments, /category_code_not_found_or_wrong_environment/);
+  assert.match(payments, /returned_category_code_mismatch/);
+  assert.match(payments, /normalizedStatus === "active"/);
+  assert.match(payments, /response_shape/);
+  assert.match(payments, /response_keys/);
+  assert.match(payments, /clean\(env\.TOYYIBPAY_CATEGORY_CODE, 32\)/);
+});
+
 test("ToyyibPay category diagnostics use getCategoryDetails and classify account/category errors", () => {
   assert.match(payments, /getCategoryDetails/);
   assert.match(payments, /CATEGORY-NOT-MATCH/);
