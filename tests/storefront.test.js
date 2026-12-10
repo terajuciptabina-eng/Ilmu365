@@ -104,6 +104,22 @@ test("production seed stages ILM009 at RM9.90 without bypassing editorial approv
   assert.match(migration, /Sukhairi bin Napiah/);
 });
 
+test("homepage hero renders the three latest published books from real catalogue covers", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.ok(app.includes("function renderHeroBooks()"));
+  assert.ok(app.includes(".filter(book=>book.published_at)"));
+  assert.ok(app.includes(".slice(0,3)"));
+  assert.ok(app.includes("book.cover_image"));
+  assert.ok(app.includes("data-hero-book"));
+  assert.ok(app.includes("renderHeroBooks();renderBooks();"));
+  assert.ok(page.includes('id="hero-book-stack"'));
+  assert.ok(!page.includes("Fikir.<br>Faham.<br>Bertindak."));
+  const styles = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.ok(styles.includes(".hero-real-book img"));
+  assert.ok(styles.includes(".hero-book-back"));
+});
+
 test("book detail supports sharing and copying its canonical shortlink", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   assert.ok(app.includes("function bookShareUrl(book)"));
