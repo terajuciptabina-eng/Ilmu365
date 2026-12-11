@@ -122,7 +122,7 @@ test("storefront typography raises undersized body and interface text at the sou
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.ok(css.includes("font:15px/1.65 var(--sans)"));
   assert.ok(!/font-size:\s*[1-7]px/.test(css));
-  assert.ok(!/font:\s*[^;{}]*?\s*[1-7]px(?=\/|;)/.test(css));
+  assert.ok(!/font:\s*[^;{}]*?\s\b[1-7]px(?=\/|\s|;)/.test(css));
 });
 
 test("catalogue list renders before optional hero, categories and cart components", () => {
