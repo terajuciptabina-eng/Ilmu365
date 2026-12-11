@@ -25,10 +25,56 @@ async function syncCustomerNavigation(){
 function showAccountError(message){$('#account-error').textContent=message||'';}
 function showAccountMode(mode){const forms={login:'#customer-login-form',register:'#customer-register-form',verify:'#customer-verification-form',forgot:'#customer-forgot-form',reset:'#customer-reset-form'};for(const [key,selector] of Object.entries(forms))$(selector).hidden=key!==mode;$('#customer-forgot-open').hidden=mode!=='login';const toggle=$('#account-mode-toggle');if(toggle){toggle.hidden=!['login','register'].includes(mode);toggle.textContent=mode==='login'?'Belum ada akaun? Daftar akaun':'Sudah ada akaun? Log masuk';}showAccountError('');}
 let pendingPasswordResetToken='';
-let activeReaderUrl=null;
+let activePdfDocument=null;
+let activePdfPage=1;
+let activePdfRenderTask=null;
+let activePdfLibraryPromise=null;
 async function fetchCustomerPdf(bookId){const response=await customerRequest('/api/customer/books/'+encodeURIComponent(bookId)+'/pdf',{raw:true});if(!response.headers.get('content-type')?.includes('application/pdf'))throw new Error('Fail bacaan tidak sah.');return response.blob();}
-function releaseReaderUrl(){if(activeReaderUrl){URL.revokeObjectURL(activeReaderUrl);activeReaderUrl=null;}$('#reader-frame').removeAttribute('src');}
-async function openCustomerReader(bookId,title,button){button.disabled=true;const previous=button.textContent;button.textContent='Membuka buku…';try{const blob=await fetchCustomerPdf(bookId);releaseReaderUrl();activeReaderUrl=URL.createObjectURL(blob);$('#reader-title').textContent=title;$('#reader-frame').src=activeReaderUrl;$('#reader-dialog').showModal();}catch(error){showToast(error.message)}finally{button.disabled=false;button.textContent=previous;}}
+async function loadPdfLibrary(){
+  if(!activePdfLibraryPromise)activePdfLibraryPromise=import('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs').then(pdfjs=>{
+    pdfjs.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
+    return pdfjs;
+  }).catch(error=>{activePdfLibraryPromise=null;throw new Error('Enjin pembaca PDF tidak dapat dimuatkan. Semak sambungan internet dan cuba lagi.');});
+  return activePdfLibraryPromise;
+}
+function releaseReaderDocument(){
+  if(activePdfRenderTask){activePdfRenderTask.cancel();activePdfRenderTask=null;}
+  if(activePdfDocument){activePdfDocument.destroy();activePdfDocument=null;}
+  const canvas=$('#reader-canvas');if(canvas){const context=canvas.getContext('2d');context?.clearRect(0,0,canvas.width,canvas.height);canvas.width=0;canvas.height=0;}
+  $('#reader-page').value='1';$('#reader-page-count').textContent=' / —';$('#reader-prev').disabled=true;$('#reader-next').disabled=true;
+}
+async function renderReaderPage(pageNumber=activePdfPage){
+  if(!activePdfDocument)return;
+  const target=Math.min(activePdfDocument.numPages,Math.max(1,Number(pageNumber)||1));
+  if(activePdfRenderTask){activePdfRenderTask.cancel();activePdfRenderTask=null;}
+  activePdfPage=target;
+  const page=await activePdfDocument.getPage(activePdfPage);
+  const canvas=$('#reader-canvas'),host=$('#reader-page-host'),context=canvas.getContext('2d');
+  const baseViewport=page.getViewport({scale:1});
+  const availableWidth=Math.max(280,host.clientWidth-28);
+  const scale=Math.min(2.2,Math.max(.5,availableWidth/baseViewport.width));
+  const viewport=page.getViewport({scale});
+  const outputScale=Math.min(2,window.devicePixelRatio||1);
+  canvas.width=Math.floor(viewport.width*outputScale);canvas.height=Math.floor(viewport.height*outputScale);
+  canvas.style.width=Math.floor(viewport.width)+'px';canvas.style.height=Math.floor(viewport.height)+'px';
+  $('#reader-page').value=String(activePdfPage);$('#reader-page-count').textContent=' / '+activePdfDocument.numPages;
+  $('#reader-prev').disabled=activePdfPage<=1;$('#reader-next').disabled=activePdfPage>=activePdfDocument.numPages;
+  activePdfRenderTask=page.render({canvasContext:context,viewport,transform:outputScale!==1?[outputScale,0,0,outputScale,0,0]:null});
+  try{await activePdfRenderTask.promise;}catch(error){if(error?.name!=='RenderingCancelledException')throw error;}finally{activePdfRenderTask=null;}
+}
+async function openCustomerReader(bookId,title,button){
+  button.disabled=true;const previous=button.textContent;button.textContent='Membuka buku…';
+  try{
+    const [blob,pdfjs]=await Promise.all([fetchCustomerPdf(bookId),loadPdfLibrary()]);
+    releaseReaderDocument();
+    const bytes=new Uint8Array(await blob.arrayBuffer());
+    const loadingTask=pdfjs.getDocument({data:bytes,isEvalSupported:false});
+    activePdfDocument=await loadingTask.promise;
+    activePdfPage=1;$('#reader-title').textContent=title;$('#reader-dialog').showModal();
+    await renderReaderPage(1);
+  }catch(error){releaseReaderDocument();showToast(error.message||'Buku tidak dapat dibuka.')}
+  finally{button.disabled=false;button.textContent=previous;}
+}
 async function downloadCustomerPdf(bookId,button){button.disabled=true;const previous=button.textContent;button.textContent='Menyediakan PDF…';try{const blob=await fetchCustomerPdf(bookId);const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='ILMU365-'+bookId+'.pdf';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}catch(error){showToast(error.message)}finally{button.disabled=false;button.textContent=previous;}}
 async function loadCustomerLibrary(){const data=await customerRequest('/api/customer/library');const list=$('#customer-library-list');if(!data.books?.length){list.innerHTML='<p>Belum ada buku yang dibeli. Buku yang berjaya dibayar akan muncul di sini.</p>';return;}list.innerHTML=data.books.map(book=>'<article class="library-book"><b>'+safe(book.title)+'</b><small>'+safe(book.author||'')+'</small><div class="library-book-actions"><button class="button button-dark" type="button" data-library-read="'+safe(book.id)+'">Baca buku</button><button class="button button-outline" type="button" data-library-download="'+safe(book.id)+'">Muat turun PDF</button></div></article>').join('');$$('[data-library-read]').forEach(button=>button.addEventListener('click',()=>{const book=data.books.find(item=>item.id===button.dataset.libraryRead);openCustomerReader(button.dataset.libraryRead,book?.title||'ILMU 365',button);}));$$('[data-library-download]').forEach(button=>button.addEventListener('click',()=>downloadCustomerPdf(button.dataset.libraryDownload,button)));}
 async function renderCustomerAccount(){showAccountError('');if(!customerToken){updateCustomerNavigation(false);$('#account-auth-panel').hidden=false;$('#customer-library-panel').hidden=true;showAccountMode('login');return;}try{const me=await customerRequest('/api/customer/auth/me');updateCustomerNavigation(true);$('#account-auth-panel').hidden=true;$('#customer-library-panel').hidden=false;$('#customer-greeting').textContent='Hai, '+me.user.name+' ('+me.user.email+')';await loadCustomerLibrary();}catch(error){setCustomerToken('');updateCustomerNavigation(false);$('#account-auth-panel').hidden=false;$('#customer-library-panel').hidden=true;showAccountMode('login');showAccountError('Sesi telah tamat. Sila log masuk semula.');}}
@@ -220,7 +266,10 @@ function setup(){
   $('.search-open').addEventListener('click',openSearch);
   $('.account-open').addEventListener('click',()=>{ $('#account-dialog').showModal();renderCustomerAccount(); });
   $('#reader-close').addEventListener('click',()=>$('#reader-dialog').close());
-  $('#reader-dialog').addEventListener('close',releaseReaderUrl);
+  $('#reader-dialog').addEventListener('close',releaseReaderDocument);
+  $('#reader-prev').addEventListener('click',()=>{void renderReaderPage(activePdfPage-1).catch(error=>showToast(error.message));});
+  $('#reader-next').addEventListener('click',()=>{void renderReaderPage(activePdfPage+1).catch(error=>showToast(error.message));});
+  $('#reader-page').addEventListener('change',event=>{void renderReaderPage(event.target.value).catch(error=>showToast(error.message));});
 $('#account-mode-toggle').addEventListener('click',()=>showAccountMode($('#customer-login-form').hidden?'login':'register'));$('#customer-forgot-open').addEventListener('click',()=>showAccountMode('forgot'));$$('[data-account-back]').forEach(button=>button.addEventListener('click',()=>showAccountMode('login')));$('#customer-login-form').addEventListener('submit',async event=>{event.preventDefault();const form=new FormData(event.currentTarget);const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;showAccountError('');try{const response=await fetch(apiBase()+'/api/customer/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:form.get('email'),password:form.get('password')})});const data=await response.json();if(!response.ok){if(data.verification_required){$('#customer-verification-form [name="email"]').value=form.get('email');showAccountMode('verify');showAccountError(data.error);return;}throw new Error(data.error||'Log masuk gagal.');}setCustomerToken(data.token);await renderCustomerAccount();}catch(error){showAccountError(error.message)}finally{button.disabled=false;}});
 $('#customer-register-form').addEventListener('submit',async event=>{event.preventDefault();const form=new FormData(event.currentTarget);const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;showAccountError('');try{const response=await fetch(apiBase()+'/api/customer/auth/register',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:form.get('name'),email:form.get('email'),password:form.get('password')})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Pendaftaran gagal.');if(data.verification_required){$('#customer-verification-form [name="email"]').value=form.get('email');showAccountMode('verify');showAccountError(data.message||'Akaun diwujudkan. Sila sahkan e-mel anda.');return;}setCustomerToken(data.token);await renderCustomerAccount();}catch(error){showAccountError(error.message)}finally{button.disabled=false;}});
 $('#customer-verification-form').addEventListener('submit',async event=>{event.preventDefault();const form=new FormData(event.currentTarget);const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;try{const response=await fetch(apiBase()+'/api/customer/auth/resend-verification',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:form.get('email')})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Permintaan gagal.');showAccountError(data.message||'Jika akaun memerlukan pengesahan, pautan akan dihantar.');}catch(error){showAccountError(error.message)}finally{button.disabled=false;}});
