@@ -24,6 +24,7 @@ jobs:
           node --check src/worker.js
           node --check src/auth.js
           node --check src/payments.js
+          node --check src/transactional-email.js
           node --check scripts/bootstrap-cloudflare.mjs
       - name: Automated tests
         run: npm test
