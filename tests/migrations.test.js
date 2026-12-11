@@ -78,3 +78,14 @@ test("transactional email outbox migration is idempotent and retryable", () => {
   assert.match(sql, /provider_message_id TEXT/);
   assert.match(sql, /idx_commerce_email_outbox_delivery/);
 });
+
+
+test("publisher commission migration snapshots ownership and split on order items", () => {
+  const sql = readFileSync(new URL("../migrations/0016_publisher_commission_accounting.sql", import.meta.url), "utf8");
+  assert.match(sql, /ALTER TABLE books ADD COLUMN publisher_email TEXT/);
+  assert.match(sql, /ALTER TABLE commerce_order_items ADD COLUMN publisher_email TEXT/);
+  assert.match(sql, /platform_rate_bps INTEGER NOT NULL DEFAULT 3000/);
+  assert.match(sql, /publisher_share_minor INTEGER NOT NULL DEFAULT 0/);
+  assert.match(sql, /platform_share_minor INTEGER NOT NULL DEFAULT 0/);
+  assert.match(sql, /platform_commission_bps', '3000'/);
+});
