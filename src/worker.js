@@ -598,7 +598,7 @@ export default {
           const result = await env.DB.prepare("SELECT id,email,display_name,status FROM author_profiles ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'active' THEN 1 ELSE 2 END, display_name COLLATE NOCASE").all();
           return json({ authors: result.results || [] }, 200, headers);
         }
-        const authorStatusMatch = path.match(/^\\/api\\/admin\\/authors\\/([a-f0-9-]{36})\\/status$/i);
+        const authorStatusMatch = path.match(/^\/api\/admin\/authors\/([a-f0-9-]{36})\/status$/i);
         if (authorStatusMatch && request.method === "PUT") {
           const body = await readJson(request);
           if (!body.ok) return json({ error: body.error }, body.status, headers);
