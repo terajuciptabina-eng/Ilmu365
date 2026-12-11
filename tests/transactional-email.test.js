@@ -54,7 +54,7 @@ test("Zoho Mail API refreshes OAuth token and sends HTML from the configured mai
   }
 });
 
-test("paid order queues one buyer receipt and aggregated notices for assigned authors and active super admins", async () => {
+test("paid order queues one buyer receipt and aggregated notices for assigned authors and active platform publishers", async () => {
   const order = {
     id: "order-123",
     customer_name: "Buyer Example",
@@ -81,7 +81,7 @@ test("paid order queues one buyer receipt and aggregated notices for assigned au
         },
         async all() {
           if (sql.includes("FROM commerce_order_items oi JOIN books b")) return { results: rows };
-          if (sql.includes("FROM admin_users WHERE role='super_admin'")) return { results: [{ email: "admin@example.com", display_name: "Admin" }] };
+          if (sql.includes("FROM admin_users WHERE role IN ('super_admin','publisher')")) return { results: [{ email: "admin@example.com", display_name: "Admin" }, { email: "publisher@example.com", display_name: "Publisher" }] };
           return { results: [] };
         }
       };
@@ -92,15 +92,17 @@ test("paid order queues one buyer receipt and aggregated notices for assigned au
     }
   };
   const result = await queuePaidOrderNotifications(order.id, { DB }, { paid_total_minor: 3090, payment_fee_minor: 100 });
-  assert.deepEqual(result, { queued: 3 });
-  assert.equal(inserts.length, 3);
+  assert.deepEqual(result, { queued: 4 });
+  assert.equal(inserts.length, 4);
   assert.ok(inserts.every(row => row.sql.includes("INSERT OR IGNORE INTO commerce_email_outbox")));
   const buyer = inserts.find(row => row.args[2] === "buyer_receipt");
   const author = inserts.find(row => row.args[2] === "author_sale");
-  const admin = inserts.find(row => row.args[2] === "admin_sale");
+  const admin = inserts.find(row => row.args[2] === "admin_sale" && row.args[3] === "admin@example.com");
+  const publisher = inserts.find(row => row.args[2] === "admin_sale" && row.args[3] === "publisher@example.com");
   assert.equal(buyer.args[3], "buyer@example.com");
   assert.equal(author.args[3], "author@example.com");
   assert.equal(admin.args[3], "admin@example.com");
+  assert.equal(publisher.args[3], "publisher@example.com");
   const buyerPayload = JSON.parse(buyer.args[4]);
   const authorPayload = JSON.parse(author.args[4]);
   assert.equal(buyerPayload.items.length, 3);
