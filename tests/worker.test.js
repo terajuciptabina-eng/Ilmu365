@@ -567,11 +567,11 @@ test("ToyyibPay runtime mode selects isolated credentials and endpoint", () => {
 
 test("admin catalogue renders stored book cover thumbnails with a missing-cover fallback", () => {
   assert.match(adminHtml, /class="book-cover" data-cover-thumbnail/);
-  assert.match(adminHtml, /book\\.cover_path/);
+  assert.ok(adminHtml.includes("book.cover_path"));
   assert.match(adminHtml, /size=thumbnail/);
   assert.match(adminHtml, /book-cover-placeholder/);
   assert.match(adminHtml, /data-cover-thumbnail/);
-  assert.match(adminHtml, /image\\.replaceWith\\(placeholder\\)/);
+  assert.ok(adminHtml.includes("image.replaceWith(placeholder)"));
 });
 
 test("admin catalogue typography uses readable sizes across desktop and mobile", () => {
