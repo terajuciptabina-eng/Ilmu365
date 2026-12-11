@@ -92,7 +92,7 @@ async function loadCustomerLibrary(){
   }));
   $$('[data-library-download]').forEach(button=>button.addEventListener('click',()=>downloadCustomerPdf(button.dataset.libraryDownload,button)));
 }
-async function renderCustomerAccount(){showAccountError('');try{const me=await customerRequest('/api/customer/auth/me');updateCustomerNavigation(true);$('#account-auth-panel').hidden=true;$('#customer-library-panel').hidden=false;$('#customer-greeting').textContent='Hai, '+me.user.name+' ('+me.user.email+')';await loadCustomerLibrary();}catch(error){updateCustomerNavigation(false);$('#account-auth-panel').hidden=false;$('#customer-library-panel').hidden=true;showAccountMode('login');showAccountError('Sila log masuk untuk mengakses My Library.');}}
+async function renderCustomerAccount(){showAccountError('');try{const me=await customerRequest('/api/customer/auth/me');updateCustomerNavigation(true);$('#account-auth-panel').hidden=true;$('#customer-library-panel').hidden=false;$('#customer-greeting').textContent='Hai, '+me.user.name+' ('+me.user.email+')';await loadCustomerLibrary();}catch(error){updateCustomerNavigation(false);$('#account-auth-panel').hidden=false;$('#customer-library-panel').hidden=true;showAccountMode(new URLSearchParams(location.search).get('mode')==='register'?'register':'login');showAccountError('Sila log masuk atau daftar akaun ILMU 365 untuk meneruskan.');}}
 
 try{const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');state.cart=Array.isArray(saved)?saved.filter(item=>item&&typeof item.id==='string').map(item=>({id:item.id,qty:1})):[]}catch{state.cart=[]}
 
