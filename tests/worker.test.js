@@ -511,7 +511,7 @@ test("public book API exposes a safe availability flag without exposing private 
           bind() { return this; },
           async first() { return { total: 1 }; },
           async all() {
-            assert.ok(sql.includes("CASE WHEN b.price_set = 1 AND b.price_minor > 0 AND b.private_ebook_key IS NOT NULL AND b.private_ebook_key != ''"));
+            assert.ok(sql.includes("CASE WHEN b.price_set = 1 AND b.price_minor >= 0 AND b.private_ebook_key IS NOT NULL AND b.private_ebook_key != ''"));
     assert.ok(sql.includes("aa.action = 'book.god_mode_override'"));
             return { results: [{ id: "book-1", title: "Test book", price_minor: 990, price_set: 1, cover_path: "covers/book-1/cover.png", updated_at: "2026-12-10T00:00:00.000Z", availability: "unavailable" }] };
           }
