@@ -15,6 +15,10 @@
       "zone_name": "hellogomogie.com"
     },
     {
+      "pattern": "ilmu365.hellogomogie.com/author",
+      "zone_name": "hellogomogie.com"
+    },
+    {
       "pattern": "ilmu365.hellogomogie.com/api/*",
       "zone_name": "hellogomogie.com"
     },
