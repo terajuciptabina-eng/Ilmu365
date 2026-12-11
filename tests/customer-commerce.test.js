@@ -175,6 +175,8 @@ test("ToyyibPay return sends paid customers to their account library", () => {
 test("My Library renders the original book cover through the optimized public thumbnail endpoint", () => {
   assert.match(app, /cover\?size=thumbnail/);
   assert.match(app, /library-book-cover/);
+  assert.ok(app.includes("$('.library-book-cover img',list)"));
+  assert.ok(app.includes("$('[data-library-read]')"));
   assert.match(app, /loading="lazy"/);
   assert.match(worker, /url\.searchParams\.get\("size"\) === "thumbnail"/);
   assert.match(worker, /\.output\(\{ format: "image\/webp", quality: 78 \}\)/);
