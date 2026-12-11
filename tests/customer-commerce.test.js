@@ -129,7 +129,7 @@ test("mobile account navigation reflects the authenticated customer session", ()
   assert.ok(app.includes("function updateCustomerNavigation(isAuthenticated)"));
   assert.ok(app.includes("isAuthenticated?'My Library':'Log masuk / Daftar akaun'"));
   assert.ok(app.includes("async function syncCustomerNavigation()"));
-  assert.ok(app.includes("await syncCustomerNavigation()"));
+  assert.ok(app.includes("void syncCustomerNavigation()"));
   assert.ok(app.includes("updateCustomerNavigation(true)"));
   assert.ok(app.includes("updateCustomerNavigation(false)"));
   assert.ok(html.includes('class="mobile-account-link"'));
