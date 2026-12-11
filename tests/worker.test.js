@@ -394,11 +394,14 @@ test("manuscript version endpoints require ILMU365 admin authentication", async 
   assert.equal(list.status, 401);
   const restore = await worker.fetch(new Request(api("/api/admin/books/" + bookId + "/versions/00000000000040008000000000000001/restore"), { method: "POST", body: "{}" }), env);
   assert.equal(restore.status, 401);
+  const upload = await worker.fetch(new Request(api("/api/admin/books/" + bookId + "/versions"), { method: "PUT", headers: { "content-type": "application/pdf" }, body: "%PDF-1.7" }), env);
+  assert.equal(upload.status, 401);
 });
 test("publishing console includes manuscript version history and restore flow", () => {
   assert.match(adminHtml, /Sejarah versi manuskrip/);
   assert.match(adminHtml, /loadEbookVersions/);
   assert.match(adminHtml, /restoreEbookVersion/);
+  assert.ok(adminHtml.includes('uploadPath=book?.status==="published"?"/versions":"/ebook"'));
 });
 
 test("PDF quality control detects structure, pages and metadata", () => {
