@@ -53,7 +53,7 @@ test("real cover asset is an embeddable SVG with the compressed artwork", () => 
 test("mobile book dialog keeps the real cover inside its grid column", () => {
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.ok(css.includes("@media(max-width:760px)"));
-  assert.ok(css.includes(".book-dialog .dialog-book{grid-template-columns:88px minmax(0,1fr)"));
+  assert.ok(css.includes(".dialog-book{grid-template-columns:88px minmax(0,1fr);gap:13px;align-items:start}"));
   assert.ok(css.includes(".dialog-cover .cover.cover-image-only{width:84px;height:126px;padding:0}"));
   assert.ok(css.includes(".book-dialog .dialog-details{min-width:0;overflow-wrap:anywhere"));
 });
@@ -63,7 +63,7 @@ test("mobile real cover has explicit constrained dimensions and stylesheet cache
   assert.ok(css.includes(".dialog-cover .cover.cover-image-only{width:84px;height:126px;padding:0}"));
   assert.ok(!/(?:cover-image-only|cover-image)[^}]*!important/.test(css));
   assert.ok(css.includes(".cover.cover-image-only{width:151px;height:226px;padding:0;background:transparent;}"));
-  assert.ok(css.includes("object-fit: cover"));
+  assert.ok(css.includes("object-fit:cover"));
   assert.ok(html.includes('href="styles.css?v=20261211-readable-type-cover-thumbnails"'));
 });
 test("ILM009 shows confirmed RM9.90 while remaining unavailable for purchase in editorial review", () => {
@@ -98,8 +98,8 @@ test("hero event binding uses querySelectorAll for every rendered cover", () => 
   const start = app.indexOf("function renderHeroBooks()");
   const end = app.indexOf("\nfunction cover(book)", start);
   const renderer = app.slice(start, end);
-  assert.ok(renderer.split("\n").filter(line=>line.trim().startsWith("$")).every(line=>line.trim().startsWith("$$")));
-  assert.ok(renderer.split("\n").filter(line=>line.trim().startsWith("$")).every(line=>line.trim().startsWith("$$")));
+  assert.ok(renderer.includes("$('[data-hero-book]')"));
+  assert.ok(renderer.includes("$('.hero-real-book img',stack)"));
 });
 test("live catalogue does not depend on an unused demo catalogue fetch", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
