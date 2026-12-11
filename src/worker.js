@@ -594,6 +594,23 @@ export default {
           const result = await adminBooks(request, url, env, identity.email);
           return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
         }
+        const authorAssignmentMatch = path.match(/^\\/api\\/admin\\/books\\/([a-f0-9-]{36})\\/author$/i);
+        if (authorAssignmentMatch && request.method === "PUT") {
+          const book = await env.DB.prepare("SELECT id,title FROM books WHERE id=?").bind(authorAssignmentMatch[1]).first();
+          if (!book) return json({ error: "Buku tidak ditemui." }, 404, headers);
+          const body = await readJson(request);
+          if (!body.ok) return json({ error: body.error }, body.status, headers);
+          const authorProfileId = body.value.author_profile_id === null || body.value.author_profile_id === "" ? null : String(body.value.author_profile_id);
+          if (authorProfileId) {
+            const profile = await env.DB.prepare("SELECT id,display_name,email,status FROM author_profiles WHERE id=?").bind(authorProfileId).first();
+            if (!profile) return json({ error: "Profil penulis tidak ditemui." }, 404, headers);
+            if (profile.status !== "active") return json({ error: "Buku hanya boleh diberikan kepada profil penulis yang aktif." }, 422, headers);
+          }
+          await env.DB.prepare("UPDATE books SET author_profile_id=?,updated_at=? WHERE id=?")
+            .bind(authorProfileId, new Date().toISOString(), book.id).run();
+          await audit(env, identity.email, authorProfileId ? "book.author_assigned" : "book.author_unassigned", "book", book.id, { author_profile_id: authorProfileId });
+          return json({ id: book.id, author_profile_id: authorProfileId, assigned: Boolean(authorProfileId) }, 200, headers);
+        }
         const match = path.match(/^\/api\/admin\/books\/([a-f0-9-]{36})$/i);
         if (match) {
           const result = await adminBookById(request, match[1], env, identity.email);
