@@ -134,7 +134,7 @@ test("cart rows render the real book thumbnail when available and keep a fallbac
   assert.match(renderer, /book\.cover_thumbnail_image\|\|book\.cover_image/);
   assert.match(renderer, /class="cart-mini-cover"/);
   assert.match(renderer, /aria-hidden="true">365/);
-  assert.match(css, /\.cart-mini-cover\\{[^}]*object-fit:cover/);
+  assert.match(css, /\.cart-mini-cover\{[^}]*object-fit:cover/);
 });
 
 test("storefront typography raises undersized body and interface text at the source", () => {
