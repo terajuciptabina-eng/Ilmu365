@@ -4,6 +4,8 @@ import { paymentRoute, reconcilePaymentOrder, settleAdminPaymentOrder, checkToyy
 import { deliverPendingOrderNotifications } from "./transactional-email.js";
 import { validateEditorialSource } from "./editorial-sources.js";
 import { adminHtml } from "./admin.js";
+import { authorHtml } from "./author-dashboard.js";
+import { authorRoute } from "./author.js";
 import { canTransitionStatus, slugify, validateBookInput } from "./validation.js";
 import { validatePdfUpload, inspectPdfQuality, MAX_EBOOK_BYTES, validateCoverUpload, MAX_COVER_BYTES, canUploadManuscript } from "./private-files.js";
 
@@ -469,11 +471,18 @@ export default {
     const path = url.pathname.replace(/\/$/, "") || "/";
     const headers = cors || {};
     try {
+      if (path === "/author" && request.method === "GET") {
+        return new Response(authorHtml, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...headers } });
+      }
       if (path === "/admin" && request.method === "GET") {
         return new Response(adminHtml, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...headers } });
       }
       if (path.startsWith("/api/admin/auth/")) { const result = await adminAuthRoute(request, url, env); if (result) return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } }); }
       if (path.startsWith("/api/customer/auth/")) { const result = await customerAuthRoute(request, url, env); if (result) return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } }); }
+      if (path.startsWith("/api/author/")) {
+        const result = await authorRoute(request, url, env);
+        return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+      }
       const shareMatch = path.match(/^\/b\/([a-z0-9-]{1,180})$/i);
       if (shareMatch && request.method === "GET") return publicBookShare(shareMatch[1], url, env);
       const publicShareImageMatch = path.match(/^\/api\/books\/([a-f0-9-]{36})\/share-image$/i);
