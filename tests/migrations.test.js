@@ -67,3 +67,14 @@ test("multiple-purchase migration preserves entitlements while allowing same boo
   assert.ok(sql.includes("INSERT OR IGNORE INTO commerce_entitlements"));
   assert.ok(sql.includes("WHERE o.status='paid' AND o.customer_id IS NOT NULL"));
 });
+
+test("transactional email outbox migration is idempotent and retryable", () => {
+  const sql = readFileSync(new URL("../migrations/0015_transactional_email_outbox.sql", import.meta.url), "utf8");
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS commerce_email_outbox/);
+  assert.match(sql, /UNIQUE\(order_id, notification_type, recipient_email\)/);
+  assert.match(sql, /notification_type IN \('buyer_receipt','seller_sale'\)/);
+  assert.match(sql, /status IN \('pending','sending','sent','failed'\)/);
+  assert.match(sql, /attempt_count INTEGER NOT NULL DEFAULT 0/);
+  assert.match(sql, /provider_message_id TEXT/);
+  assert.match(sql, /idx_commerce_email_outbox_delivery/);
+});

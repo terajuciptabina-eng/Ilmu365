@@ -42,5 +42,10 @@
   },
   "cache": {
     "enabled": true
+  },
+  "triggers": {
+    "crons": [
+      "*/5 * * * *"
+    ]
   }
 }

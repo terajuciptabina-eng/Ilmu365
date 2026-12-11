@@ -1,0 +1,38 @@
+# ILMU 365 transactional email setup
+
+## What the application sends
+
+- Buyer receipt / My Library availability confirmation after an order is confirmed as paid.
+- Seller sale notice for each active publisher account whose email matches the book's `created_by` identity.
+- Free-only orders receive a buyer library confirmation. They do not generate a seller-sale notice.
+- Seller recipients are intentionally limited to `admin_users.role='publisher'` and `is_active=1`. A book created by a super admin, editor, or another identity without a matching publisher account has no seller recipient; the system does not guess one.
+
+## Delivery provider
+
+Transactional messages use the Zoho Mail REST API. This is separate from the existing Resend-based customer email verification/password-reset code. The confirmed Zoho primary mailbox is `admin@hellogomogie.com`.
+
+Zoho Mail API requires an OAuth client, a refresh token with `ZohoMail.messages.CREATE` scope, and the Mail Account ID. The sender address must belong to the authenticated Zoho account. Zoho's API endpoint is data-center-specific; set the matching `ZOHO_MAIL_API_BASE` and `ZOHO_ACCOUNTS_BASE_URL` values. The default code endpoints are the `.com` data center.
+
+## Cloudflare Worker secrets
+
+Add these GitHub repository Actions secrets. The production deploy workflow copies them to the Worker as secrets when present:
+
+- `ILMU365_ZOHO_CLIENT_ID`
+- `ILMU365_ZOHO_CLIENT_SECRET`
+- `ILMU365_ZOHO_REFRESH_TOKEN`
+- `ILMU365_ZOHO_ACCOUNT_ID`
+
+Optional Worker variables:
+- `ZOHO_FROM_ADDRESS` (defaults to `admin@hellogomogie.com`)
+- `ZOHO_MAIL_API_BASE` (defaults to `https://mail.zoho.com`)
+- `ZOHO_ACCOUNTS_BASE_URL` (defaults to `https://accounts.zoho.com`)
+
+Do not commit credentials or place them in `wrangler.jsonc`. The outbox continues to queue notifications while credentials are absent. Delivery retries every five minutes after configuration, with exponential backoff and a bounded number of attempts.
+
+## Operational notes
+
+- The outbox is idempotent per order, notification type, and recipient.
+- Payment settlement and entitlement creation do not fail because an email provider is temporarily unavailable.
+- Email delivery status and provider message ID are persisted in `commerce_email_outbox`.
+- A `sent` status means Zoho accepted the message, not that the recipient's inbox placement or reading has been confirmed.
+- Production email sending remains inactive until the OAuth credentials and account ID are configured in GitHub Actions secrets and a deployment succeeds.

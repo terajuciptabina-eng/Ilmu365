@@ -31,6 +31,7 @@ jobs:
           node --check src/auth.js
           node --check src/customer-auth.js
           node --check src/payments.js
+          node --check src/transactional-email.js
           node --check scripts/bootstrap-cloudflare.mjs
           npm test
       - name: Bootstrap Cloudflare D1 and private R2
@@ -49,12 +50,20 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           JWT_SECRET: ${{ secrets.ILMU365_JWT_SECRET }}
           ILMU365_ADMIN_BOOTSTRAP_SECRET: ${{ secrets.ILMU365_ADMIN_BOOTSTRAP_SECRET }}
+          ZOHO_CLIENT_ID: ${{ secrets.ILMU365_ZOHO_CLIENT_ID }}
+          ZOHO_CLIENT_SECRET: ${{ secrets.ILMU365_ZOHO_CLIENT_SECRET }}
+          ZOHO_REFRESH_TOKEN: ${{ secrets.ILMU365_ZOHO_REFRESH_TOKEN }}
+          ZOHO_ACCOUNT_ID: ${{ secrets.ILMU365_ZOHO_ACCOUNT_ID }}
         run: |
           set -euo pipefail
           for key in JWT_SECRET ILMU365_ADMIN_BOOTSTRAP_SECRET; do
             value="${!key}"
             if [ -z "$value" ]; then echo "::error::Required GitHub secret for $key is not configured."; exit 1; fi
             printf '%s' "$value" | npx wrangler secret put "$key"
+          done
+          for key in ZOHO_CLIENT_ID ZOHO_CLIENT_SECRET ZOHO_REFRESH_TOKEN ZOHO_ACCOUNT_ID; do
+            value="${!key}"
+            if [ -n "$value" ]; then printf '%s' "$value" | npx wrangler secret put "$key"; fi
           done
       - name: Deploy Worker routes on the ILMU365 storefront hostname
         env:

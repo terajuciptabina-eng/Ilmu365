@@ -94,3 +94,20 @@ Last verified: 10 December 2026
 - Production D1 migration: passed
 - Cloudflare Worker deployment and same-host route verification: passed
 - GitHub Pages deployment: passed after retrying a transient GitHub Pages artifact lookup failure
+
+
+## Milestone 06: Transactional email notifications
+
+- [x] Zoho Mail REST API sender with OAuth refresh-token support
+- [x] Idempotent D1 outbox for buyer receipts and publisher sale notices
+- [x] Buyer receipt queued only after a paid order is confirmed and entitlements are created
+- [x] Free-only order sends a library-availability confirmation to the buyer
+- [x] Seller routing only to active publisher admin accounts matching the book creator email; no guessed seller recipient
+- [x] Bounded retries with exponential backoff and five-minute Worker cron
+- [x] Delivery status and Zoho message ID persisted in the outbox
+- [ ] Configure Zoho OAuth client ID, client secret, refresh token and Mail Account ID as GitHub Actions secrets
+- [ ] Confirm Zoho data-center API base URL and sender address against the active Zoho Mail account
+- [ ] Controlled buyer and publisher test transactions; verify receipt and sale notice delivery
+- [ ] Seller onboarding/ownership mapping for books not created by an active publisher account
+
+**Activation boundary:** The notification code can queue messages now, but live delivery remains inactive until Zoho OAuth credentials and account ID are added to GitHub Actions secrets and the production Worker is redeployed. Existing customer verification/password-reset mail remains on the separate Resend integration.

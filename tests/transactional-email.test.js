@@ -1,0 +1,135 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { queuePaidOrderNotifications, sendZohoEmail, zohoMailConfigured } from "../src/transactional-email.js";
+
+test("Zoho Mail sender requires all OAuth and account credentials", () => {
+  assert.equal(zohoMailConfigured({}), false);
+  assert.equal(zohoMailConfigured({
+    ZOHO_CLIENT_ID: "client",
+    ZOHO_CLIENT_SECRET: "secret",
+    ZOHO_REFRESH_TOKEN: "refresh",
+    ZOHO_ACCOUNT_ID: "123456"
+  }), true);
+});
+
+test("Zoho Mail API refreshes OAuth token and sends HTML from the configured mailbox", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), init });
+    if (String(url).includes("/oauth/v2/token")) {
+      return Response.json({ access_token: "zoho-access-token", expires_in: 3600 });
+    }
+    return Response.json({
+      status: { code: 200, description: "success" },
+      data: { messageId: "zoho-message-123" }
+    });
+  };
+  try {
+    const messageId = await sendZohoEmail({
+      ZOHO_CLIENT_ID: "client-id",
+      ZOHO_CLIENT_SECRET: "client-secret",
+      ZOHO_REFRESH_TOKEN: "refresh-token",
+      ZOHO_ACCOUNT_ID: "987654321",
+      ZOHO_FROM_ADDRESS: "admin@hellogomogie.com",
+      ZOHO_ACCOUNTS_BASE_URL: "https://accounts.zoho.com",
+      ZOHO_MAIL_API_BASE: "https://mail.zoho.com"
+    }, {
+      to: "buyer@example.com",
+      subject: "Pembayaran disahkan",
+      html: "<p>Terima kasih</p>"
+    });
+    assert.equal(messageId, "zoho-message-123");
+    assert.equal(calls.length, 2);
+    assert.match(calls[0].url, /accounts\.zoho\.com\/oauth\/v2\/token/);
+    assert.equal(calls[0].init.method, "POST");
+    assert.match(calls[1].url, /mail\.zoho\.com\/api\/accounts\/987654321\/messages/);
+    assert.equal(calls[1].init.headers.authorization, "Zoho-oauthtoken zoho-access-token");
+    const body = JSON.parse(calls[1].init.body);
+    assert.equal(body.fromAddress, "admin@hellogomogie.com");
+    assert.equal(body.toAddress, "buyer@example.com");
+    assert.equal(body.mailFormat, "html");
+    assert.equal(body.askReceipt, "no");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("paid order queues one buyer receipt and one aggregated notice per registered publisher", async () => {
+  const order = {
+    id: "order-123",
+    customer_name: "Buyer Example",
+    customer_email: "buyer@example.com",
+    subtotal_minor: 2990,
+    currency: "MYR",
+    payment_reference: "invoice-123",
+    paid_at: "2026-12-12T10:00:00.000Z",
+    status: "paid"
+  };
+  const rows = [
+    { title_snapshot: "Buku A", unit_price_minor: 1000, quantity: 1, seller_email: "publisher@example.com", seller_name: "Publisher A" },
+    { title_snapshot: "Buku B", unit_price_minor: 1990, quantity: 1, seller_email: "publisher@example.com", seller_name: "Publisher A" },
+    { title_snapshot: "Buku C", unit_price_minor: 0, quantity: 1, seller_email: null, seller_name: null }
+  ];
+  const inserts = [];
+  const DB = {
+    prepare(sql) {
+      return {
+        sql, args: [],
+        bind(...args) { this.args = args; return this; },
+        async first() {
+          return sql.includes("FROM commerce_orders WHERE id=?") ? order : null;
+        },
+        async all() {
+          return sql.includes("FROM commerce_order_items oi JOIN books b") ? { results: rows } : { results: [] };
+        }
+      };
+    },
+    async batch(statements) {
+      inserts.push(...statements.map(statement => ({ sql: statement.sql, args: statement.args })));
+      return statements.map(() => ({ success: true }));
+    }
+  };
+  const result = await queuePaidOrderNotifications(order.id, { DB });
+  assert.deepEqual(result, { queued: 2 });
+  assert.equal(inserts.length, 2);
+  assert.ok(inserts.every(row => row.sql.includes("INSERT OR IGNORE INTO commerce_email_outbox")));
+  const buyer = inserts.find(row => row.args[2] === "buyer_receipt");
+  const seller = inserts.find(row => row.args[2] === "seller_sale");
+  assert.equal(buyer.args[3], "buyer@example.com");
+  assert.equal(seller.args[3], "publisher@example.com");
+  const buyerPayload = JSON.parse(buyer.args[4]);
+  const sellerPayload = JSON.parse(seller.args[4]);
+  assert.equal(buyerPayload.items.length, 3);
+  assert.equal(sellerPayload.items.length, 2);
+  assert.equal(sellerPayload.total_minor, 2990);
+  assert.equal(sellerPayload.customer_name, "Buyer Example");
+});
+
+test("free order queues buyer library confirmation but does not report a seller sale", async () => {
+  const inserts = [];
+  const DB = {
+    prepare(sql) {
+      return {
+        sql, args: [],
+        bind(...args) { this.args = args; return this; },
+        async first() {
+          return sql.includes("FROM commerce_orders WHERE id=?")
+            ? { id: "free-order", customer_name: "Free Buyer", customer_email: "free@example.com", subtotal_minor: 0, currency: "MYR", status: "paid" }
+            : null;
+        },
+        async all() {
+          return { results: [{ title_snapshot: "Buku Percuma", unit_price_minor: 0, quantity: 1, seller_email: "publisher@example.com", seller_name: "Publisher" }] };
+        }
+      };
+    },
+    async batch(statements) {
+      inserts.push(...statements.map(statement => statement.args));
+      return statements.map(() => ({ success: true }));
+    }
+  };
+  const result = await queuePaidOrderNotifications("free-order", { DB });
+  assert.deepEqual(result, { queued: 1 });
+  assert.equal(inserts[0][2], "buyer_receipt");
+  assert.equal(inserts.length, 1);
+});
