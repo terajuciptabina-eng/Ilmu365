@@ -4,6 +4,8 @@ import { paymentRoute, reconcilePaymentOrder, settleAdminPaymentOrder, checkToyy
 import { deliverPendingOrderNotifications } from "./transactional-email.js";
 import { validateEditorialSource } from "./editorial-sources.js";
 import { adminHtml } from "./admin.js";
+import { authorHtml } from "./author-dashboard.js";
+import { authorRoute } from "./author.js";
 import { canTransitionStatus, slugify, validateBookInput } from "./validation.js";
 import { validatePdfUpload, inspectPdfQuality, MAX_EBOOK_BYTES, validateCoverUpload, MAX_COVER_BYTES, canUploadManuscript } from "./private-files.js";
 
@@ -469,11 +471,18 @@ export default {
     const path = url.pathname.replace(/\/$/, "") || "/";
     const headers = cors || {};
     try {
+      if (path === "/author" && request.method === "GET") {
+        return new Response(authorHtml, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...headers } });
+      }
       if (path === "/admin" && request.method === "GET") {
         return new Response(adminHtml, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...headers } });
       }
       if (path.startsWith("/api/admin/auth/")) { const result = await adminAuthRoute(request, url, env); if (result) return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } }); }
       if (path.startsWith("/api/customer/auth/")) { const result = await customerAuthRoute(request, url, env); if (result) return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } }); }
+      if (path.startsWith("/api/author/")) {
+        const result = await authorRoute(request, url, env);
+        return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+      }
       const shareMatch = path.match(/^\/b\/([a-z0-9-]{1,180})$/i);
       if (shareMatch && request.method === "GET") return publicBookShare(shareMatch[1], url, env);
       const publicShareImageMatch = path.match(/^\/api\/books\/([a-f0-9-]{36})\/share-image$/i);
@@ -584,6 +593,27 @@ export default {
         if (path === "/api/admin/books") {
           const result = await adminBooks(request, url, env, identity.email);
           return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+        }
+        if (path === "/api/admin/authors" && request.method === "GET") {
+          const result = await env.DB.prepare("SELECT id,email,display_name,status FROM author_profiles WHERE status = 'active' ORDER BY display_name COLLATE NOCASE").all();
+          return json({ authors: result.results || [] }, 200, headers);
+        }
+        const authorAssignmentMatch = path.match(/^\/api\/admin\/books\/([a-f0-9-]{36})\/author$/i);
+        if (authorAssignmentMatch && request.method === "PUT") {
+          const book = await env.DB.prepare("SELECT id,title FROM books WHERE id=?").bind(authorAssignmentMatch[1]).first();
+          if (!book) return json({ error: "Buku tidak ditemui." }, 404, headers);
+          const body = await readJson(request);
+          if (!body.ok) return json({ error: body.error }, body.status, headers);
+          const authorProfileId = body.value.author_profile_id === null || body.value.author_profile_id === "" ? null : String(body.value.author_profile_id);
+          if (authorProfileId) {
+            const profile = await env.DB.prepare("SELECT id,display_name,email,status FROM author_profiles WHERE id=?").bind(authorProfileId).first();
+            if (!profile) return json({ error: "Profil penulis tidak ditemui." }, 404, headers);
+            if (profile.status !== "active") return json({ error: "Buku hanya boleh diberikan kepada profil penulis yang aktif." }, 422, headers);
+          }
+          await env.DB.prepare("UPDATE books SET author_profile_id=?,updated_at=? WHERE id=?")
+            .bind(authorProfileId, new Date().toISOString(), book.id).run();
+          await audit(env, identity.email, authorProfileId ? "book.author_assigned" : "book.author_unassigned", "book", book.id, { author_profile_id: authorProfileId });
+          return json({ id: book.id, author_profile_id: authorProfileId, assigned: Boolean(authorProfileId) }, 200, headers);
         }
         const match = path.match(/^\/api\/admin\/books\/([a-f0-9-]{36})$/i);
         if (match) {

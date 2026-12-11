@@ -78,3 +78,22 @@ test("transactional email outbox migration is idempotent and retryable", () => {
   assert.match(sql, /provider_message_id TEXT/);
   assert.match(sql, /idx_commerce_email_outbox_delivery/);
 });
+
+test("author identity migration separates author profiles from system admin roles", () => {
+  const sql = readFileSync(new URL("../migrations/0016_author_identity.sql", import.meta.url), "utf8");
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS author_profiles/);
+  assert.match(sql, /customer_id TEXT UNIQUE REFERENCES customers/);
+  assert.match(sql, /admin_user_id TEXT UNIQUE REFERENCES admin_users/);
+  assert.match(sql, /CHECK \(\(customer_id IS NOT NULL AND admin_user_id IS NULL\) OR \(customer_id IS NULL AND admin_user_id IS NOT NULL\)\)/);
+  assert.match(sql, /ALTER TABLE books ADD COLUMN author_profile_id/);
+  assert.match(sql, /status IN \('pending','active','rejected','suspended'\)/);
+});
+
+test("author and admin sale notification migration preserves the outbox and expands supported notification types", () => {
+  const sql = readFileSync(new URL("../migrations/0017_author_admin_sale_notifications.sql", import.meta.url), "utf8");
+  assert.match(sql, /ALTER TABLE commerce_email_outbox RENAME TO commerce_email_outbox_legacy/);
+  assert.match(sql, /'buyer_receipt','seller_sale','author_sale','admin_sale'/);
+  assert.match(sql, /INSERT INTO commerce_email_outbox/);
+  assert.match(sql, /DROP TABLE commerce_email_outbox_legacy/);
+  assert.match(sql, /UNIQUE\(order_id, notification_type, recipient_email\)/);
+});

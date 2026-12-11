@@ -126,7 +126,7 @@ function notificationContent(row) {
       html: buyerEmailHtml(payload)
     };
   }
-  return { subject: "Jualan buku baharu — ILMU 365", html: sellerEmailHtml(payload) };
+  return { subject: row.notification_type === "admin_sale" ? "Notifikasi jualan baharu — ILMU 365" : "Jualan buku baharu — ILMU 365", html: sellerEmailHtml(payload) };
 }
 
 export async function queuePaidOrderNotifications(orderId, env, paymentDetails = {}) {
@@ -135,9 +135,9 @@ export async function queuePaidOrderNotifications(orderId, env, paymentDetails =
   ).bind(orderId).first();
   if (!order || order.status !== "paid" || !order.customer_email) return { queued: 0 };
   const itemResult = await env.DB.prepare(
-    "SELECT oi.title_snapshot, oi.unit_price_minor, oi.quantity, au.email AS seller_email, au.display_name AS seller_name " +
+    "SELECT oi.title_snapshot, oi.unit_price_minor, oi.quantity, ap.email AS author_email, ap.display_name AS author_name " +
     "FROM commerce_order_items oi JOIN books b ON b.id=oi.book_id " +
-    "LEFT JOIN admin_users au ON lower(au.email)=lower(b.created_by) AND au.role='publisher' AND au.is_active=1 " +
+    "LEFT JOIN author_profiles ap ON ap.id=b.author_profile_id AND ap.status='active' " +
     "WHERE oi.order_id=? ORDER BY oi.id"
   ).bind(orderId).all();
   const items = (itemResult.results || []).map(item => ({
@@ -145,8 +145,8 @@ export async function queuePaidOrderNotifications(orderId, env, paymentDetails =
     unit_price_minor: Number(item.unit_price_minor || 0),
     quantity: Number(item.quantity || 1),
     line_total_minor: Number(item.unit_price_minor || 0) * Number(item.quantity || 1),
-    seller_email: item.seller_email || "",
-    seller_name: item.seller_name || ""
+    author_email: item.author_email || "",
+    author_name: item.author_name || ""
   }));
   if (!items.length) return { queued: 0 };
   const now = new Date().toISOString();
@@ -167,33 +167,27 @@ export async function queuePaidOrderNotifications(orderId, env, paymentDetails =
     ).bind(crypto.randomUUID(), order.id, "buyer_receipt", order.customer_email, JSON.stringify(buyerPayload), now, now, now)
   ];
   if (Number(order.subtotal_minor || 0) > 0) {
-    const sellers = new Map();
+    const authors = new Map();
     for (const item of items) {
-      if (!item.seller_email) continue;
-      const current = sellers.get(item.seller_email) || {
-        seller_name: item.seller_name,
-        items: [],
-        total_minor: 0
-      };
-      current.items.push({
-        title: item.title,
-        quantity: item.quantity,
-        line_total_minor: item.line_total_minor
-      });
+      if (!item.author_email) continue;
+      const current = authors.get(item.author_email) || { seller_name: item.author_name, items: [], total_minor: 0 };
+      current.items.push({ title: item.title, quantity: item.quantity, line_total_minor: item.line_total_minor });
       current.total_minor += item.line_total_minor;
-      sellers.set(item.seller_email, current);
+      authors.set(item.author_email, current);
     }
-    for (const [email, seller] of sellers) {
-      const payload = {
-        order_id: order.id,
-        customer_name: order.customer_name,
-        seller_name: seller.seller_name,
-        total_minor: seller.total_minor,
-        items: seller.items
-      };
+    for (const [email, author] of authors) {
+      const payload = { order_id: order.id, customer_name: order.customer_name, seller_name: author.seller_name, total_minor: author.total_minor, items: author.items };
       statements.push(env.DB.prepare(
         "INSERT OR IGNORE INTO commerce_email_outbox(id,order_id,notification_type,recipient_email,payload_json,status,attempt_count,next_attempt_at,created_at,updated_at) VALUES(?,?,?,?,?,'pending',0,?,?,?)"
-      ).bind(crypto.randomUUID(), order.id, "seller_sale", email, JSON.stringify(payload), now, now, now));
+      ).bind(crypto.randomUUID(), order.id, "author_sale", email, JSON.stringify(payload), now, now, now));
+    }
+    const adminResult = await env.DB.prepare("SELECT email,display_name FROM admin_users WHERE role='super_admin' AND is_active=1 ORDER BY email").all();
+    const adminPayload = { order_id: order.id, customer_name: order.customer_name, seller_name: "Pasukan ILMU 365", total_minor: Number(order.subtotal_minor || 0), items: items.map(({title,quantity,line_total_minor})=>({title,quantity,line_total_minor})) };
+    for (const admin of adminResult.results || []) {
+      if (!admin.email) continue;
+      statements.push(env.DB.prepare(
+        "INSERT OR IGNORE INTO commerce_email_outbox(id,order_id,notification_type,recipient_email,payload_json,status,attempt_count,next_attempt_at,created_at,updated_at) VALUES(?,?,?,?,?,'pending',0,?,?,?)"
+      ).bind(crypto.randomUUID(), order.id, "admin_sale", admin.email, JSON.stringify(adminPayload), now, now, now));
     }
   }
   await env.DB.batch(statements);

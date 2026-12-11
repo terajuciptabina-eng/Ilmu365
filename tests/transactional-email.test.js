@@ -54,7 +54,7 @@ test("Zoho Mail API refreshes OAuth token and sends HTML from the configured mai
   }
 });
 
-test("paid order queues one buyer receipt and one aggregated notice per registered publisher", async () => {
+test("paid order queues one buyer receipt and aggregated notices for assigned authors and active super admins", async () => {
   const order = {
     id: "order-123",
     customer_name: "Buyer Example",
@@ -66,9 +66,9 @@ test("paid order queues one buyer receipt and one aggregated notice per register
     status: "paid"
   };
   const rows = [
-    { title_snapshot: "Buku A", unit_price_minor: 1000, quantity: 1, seller_email: "publisher@example.com", seller_name: "Publisher A" },
-    { title_snapshot: "Buku B", unit_price_minor: 1990, quantity: 1, seller_email: "publisher@example.com", seller_name: "Publisher A" },
-    { title_snapshot: "Buku C", unit_price_minor: 0, quantity: 1, seller_email: null, seller_name: null }
+    { title_snapshot: "Buku A", unit_price_minor: 1000, quantity: 1, author_email: "author@example.com", author_name: "Author A" },
+    { title_snapshot: "Buku B", unit_price_minor: 1990, quantity: 1, author_email: "author@example.com", author_name: "Author A" },
+    { title_snapshot: "Buku C", unit_price_minor: 0, quantity: 1, author_email: null, author_name: null }
   ];
   const inserts = [];
   const DB = {
@@ -80,7 +80,9 @@ test("paid order queues one buyer receipt and one aggregated notice per register
           return sql.includes("FROM commerce_orders WHERE id=?") ? order : null;
         },
         async all() {
-          return sql.includes("FROM commerce_order_items oi JOIN books b") ? { results: rows } : { results: [] };
+          if (sql.includes("FROM commerce_order_items oi JOIN books b")) return { results: rows };
+          if (sql.includes("FROM admin_users WHERE role='super_admin'")) return { results: [{ email: "admin@example.com", display_name: "Admin" }] };
+          return { results: [] };
         }
       };
     },
@@ -90,22 +92,24 @@ test("paid order queues one buyer receipt and one aggregated notice per register
     }
   };
   const result = await queuePaidOrderNotifications(order.id, { DB }, { paid_total_minor: 3090, payment_fee_minor: 100 });
-  assert.deepEqual(result, { queued: 2 });
-  assert.equal(inserts.length, 2);
+  assert.deepEqual(result, { queued: 3 });
+  assert.equal(inserts.length, 3);
   assert.ok(inserts.every(row => row.sql.includes("INSERT OR IGNORE INTO commerce_email_outbox")));
   const buyer = inserts.find(row => row.args[2] === "buyer_receipt");
-  const seller = inserts.find(row => row.args[2] === "seller_sale");
+  const author = inserts.find(row => row.args[2] === "author_sale");
+  const admin = inserts.find(row => row.args[2] === "admin_sale");
   assert.equal(buyer.args[3], "buyer@example.com");
-  assert.equal(seller.args[3], "publisher@example.com");
+  assert.equal(author.args[3], "author@example.com");
+  assert.equal(admin.args[3], "admin@example.com");
   const buyerPayload = JSON.parse(buyer.args[4]);
-  const sellerPayload = JSON.parse(seller.args[4]);
+  const authorPayload = JSON.parse(author.args[4]);
   assert.equal(buyerPayload.items.length, 3);
   assert.equal(buyerPayload.total_minor, 3090);
   assert.equal(buyerPayload.book_subtotal_minor, 2990);
   assert.equal(buyerPayload.payment_fee_minor, 100);
-  assert.equal(sellerPayload.items.length, 2);
-  assert.equal(sellerPayload.total_minor, 2990);
-  assert.equal(sellerPayload.customer_name, "Buyer Example");
+  assert.equal(authorPayload.items.length, 2);
+  assert.equal(authorPayload.total_minor, 2990);
+  assert.equal(authorPayload.customer_name, "Buyer Example");
 });
 
 test("free order queues buyer library confirmation but does not report a seller sale", async () => {
@@ -121,7 +125,7 @@ test("free order queues buyer library confirmation but does not report a seller 
             : null;
         },
         async all() {
-          return { results: [{ title_snapshot: "Buku Percuma", unit_price_minor: 0, quantity: 1, seller_email: "publisher@example.com", seller_name: "Publisher" }] };
+          return { results: [{ title_snapshot: "Buku Percuma", unit_price_minor: 0, quantity: 1, author_email: "author@example.com", author_name: "Author" }] };
         }
       };
     },
