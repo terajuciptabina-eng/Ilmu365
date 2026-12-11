@@ -136,8 +136,8 @@ test("mobile account navigation reflects the authenticated customer session", ()
 });
 
 test("My Library opens the authenticated PDF in a paginated canvas reader on mobile browsers", () => {
-  assert.ok(app.includes("$('[data-library-read]').forEach"));
-  assert.ok(app.includes("$('[data-library-download]').forEach"));
+  assert.ok(app.includes(String.fromCharCode(36,36)+"('[data-library-read]')"));
+  assert.ok(app.includes(String.fromCharCode(36,36)+"('[data-library-download]')"));
   assert.ok(app.includes("customerRequest('/api/customer/books/'"));
   assert.ok(app.includes("pdfjs.getDocument({data:bytes,isEvalSupported:false})"));
   assert.ok(app.includes("activePdfDocument.numPages"));
