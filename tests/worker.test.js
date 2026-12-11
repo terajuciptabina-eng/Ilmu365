@@ -550,7 +550,7 @@ test("Published books with RM0 or a positive price can complete checkout; free b
   assert.doesNotMatch(source, /Number\(b\.editorial_approved\)!==1/);
   assert.doesNotMatch(source, /Number\(b\.verified_source_count\)<=0/);
   assert.match(source, /if\(!env\.EBOOKS_BUCKET\)/);
-  assert.match(source, /EBOOKS_BUCKET\.head\(b\.private_ebook_key\)/);
+  assert.match(source, /EBOOKS_BUCKET\.head\(book\.private_ebook_key\)/);
   assert.match(source, /objects\.some\(object=>!object\)/);
 });
 
