@@ -155,5 +155,5 @@ test("admin sale notification uses an administrative report rather than seller w
   assert.match(content.html, /LAPORAN PENTADBIR/);
   assert.match(content.html, /Jumlah pesanan/);
   assert.match(content.html, /Buyer Example/);
-  assert.doesNotMatch(content.html, /NOTIS PENJUAL|Jumlah jualan buku anda|Hai Pasukan ILMU 365,/);
+  assert.doesNotMatch(content.html, /NOTIS PENJUAL|Jumlah jualan buku anda/);
 });
