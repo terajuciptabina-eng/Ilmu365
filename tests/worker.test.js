@@ -213,8 +213,7 @@ test("admin password hashing uses the Cloudflare Workers Web Crypto PBKDF2 limit
 
 test("admin console uses collection selectors for delegated action button lists", () => {
   const source = readFileSync(new URL("../src/admin.js", import.meta.url), "utf8");
-  const lines = source.split(/\r?
-/).map(line => line.trimStart());
+  const lines = source.split(/\r?\n/).map(line => line.trimStart());
   for (const selector of ["[data-readiness-edit]", "[data-edit]", "[data-sources]", "[data-transition]", "[data-verify]", "[data-restore-version]", "[data-view-qc]"]) {
     assert.ok(source.includes('$$("' + selector + '").forEach'), selector + " must use querySelectorAll collection helper");
     assert.ok(!lines.some(line => line.startsWith('$("' + selector + '").forEach')), selector + " must not call forEach on querySelector result");
@@ -258,8 +257,7 @@ test("private manuscript upload route requires ILMU365 admin authentication", as
 });
 
 test("private manuscript upload validates PDF signature and size", () => {
-  assert.equal(validatePdfUpload(new TextEncoder().encode("%PDF-1.7
-body")).ok, true);
+  assert.equal(validatePdfUpload(new TextEncoder().encode("%PDF-1.7\nbody")).ok, true);
   assert.equal(validatePdfUpload(new TextEncoder().encode("not a pdf")).ok, false);
   assert.equal(validatePdfUpload(new Uint8Array(25 * 1024 * 1024 + 1)).status, 413);
 });
@@ -404,12 +402,7 @@ test("publishing console includes manuscript version history and restore flow", 
 });
 
 test("PDF quality control detects structure, pages and metadata", () => {
-  const good = new TextEncoder().encode("%PDF-1.7
-1 0 obj << /Type /Page >> endobj
-2 0 obj << /Title (Ilmu365 Test) /Author (Penulis) >> endobj
-startxref
-123
-%%EOF");
+  const good = new TextEncoder().encode("%PDF-1.7\n1 0 obj << /Type /Page >> endobj\n2 0 obj << /Title (Ilmu365 Test) /Author (Penulis) >> endobj\nstartxref\n123\n%%EOF");
   const report = inspectPdfQuality(good);
   assert.equal(report.status, "passed");
   assert.equal(report.page_count, 1);
@@ -418,19 +411,14 @@ startxref
   assert.ok(report.checks.every(item => item.status === "passed"));
 });
 test("PDF quality control flags incomplete PDF structures", () => {
-  const broken = new TextEncoder().encode("%PDF-1.7
-1 0 obj << /Type /Catalog >> endobj");
+  const broken = new TextEncoder().encode("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj");
   const report = inspectPdfQuality(broken);
   assert.equal(report.status, "failed");
   assert.ok(report.checks.some(item => item.key === "eof" && item.status === "failed"));
   assert.ok(report.checks.some(item => item.key === "pages" && item.status === "failed"));
 });
 test("PDF quality control sends active PDF features to manual review", () => {
-  const suspicious = new TextEncoder().encode("%PDF-1.7
-1 0 obj << /Type /Page /OpenAction 2 0 R >> endobj
-startxref
-1
-%%EOF");
+  const suspicious = new TextEncoder().encode("%PDF-1.7\n1 0 obj << /Type /Page /OpenAction 2 0 R >> endobj\nstartxref\n1\n%%EOF");
   const report = inspectPdfQuality(suspicious);
   assert.equal(report.status, "review");
   assert.ok(report.warnings.some(item => item.includes("tindakan automatik")));
