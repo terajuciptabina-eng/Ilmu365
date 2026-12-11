@@ -2,6 +2,7 @@ import { authenticateAdmin, adminAuthRoute } from "./auth.js";
 import { authenticateCustomer, customerAuthRoute } from "./customer-auth.js";
 import { paymentRoute, reconcilePaymentOrder, settleAdminPaymentOrder, checkToyyibPayGateway, getPaymentModeSettings, updatePaymentModeSettings } from "./payments.js";
 import { deliverPendingOrderNotifications } from "./transactional-email.js";
+import { getCommissionSettings, updateCommissionSettings, ownerFinanceReport, publisherFinanceReport } from "./finance.js";
 import { validateEditorialSource } from "./editorial-sources.js";
 import { adminHtml } from "./admin.js";
 import { canTransitionStatus, slugify, validateBookInput } from "./validation.js";
@@ -509,10 +510,44 @@ export default {
         const result = await publicBooks(url, env);
         return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
       }
+      if (path === "/api/publisher/finance" && request.method === "GET") {
+        const identity = await authenticateAdmin(request, env);
+        if (!identity) return json({ error: "Pengesahan Publisher diperlukan." }, 401, headers);
+        if (identity.role !== "publisher") return json({ error: "Laporan ini khusus untuk akaun Publisher." }, 403, headers);
+        const result = await publisherFinanceReport(url, env, identity.email);
+        return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+      }
       if (path.startsWith("/api/admin/")) {
         const identity = await authenticateAdmin(request, env);
         if (!identity) return json({ error: "Pengesahan pentadbir diperlukan." }, 401, headers);
         if (identity.role !== "super_admin") return json({ error: "Peranan ini belum diberi kebenaran untuk operasi pentadbiran." }, 403, headers);
+        if (path === "/api/admin/finance" && request.method === "GET") {
+          const result = await ownerFinanceReport(url, env);
+          return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+        }
+        if (path === "/api/admin/finance/commission" && request.method === "GET") {
+          const result = await getCommissionSettings(env);
+          return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+        }
+        if (path === "/api/admin/finance/commission" && request.method === "PUT") {
+          const result = await updateCommissionSettings(request, env, identity.email);
+          return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+        }
+        const publisherAssignmentMatch = path.match(/^\/api\/admin\/books\/([a-f0-9-]{36})\/publisher$/i);
+        if (publisherAssignmentMatch && request.method === "PUT") {
+          const body = await readJson(request);
+          if (!body.ok) return json({ error: body.error }, body.status, headers);
+          const email = String(body.value.publisher_email || "").trim().toLowerCase();
+          if (email) {
+            const publisher = await env.DB.prepare("SELECT email FROM admin_users WHERE lower(email)=? AND role='publisher' AND is_active=1").bind(email).first();
+            if (!publisher) return json({ error: "Akaun Publisher aktif tidak ditemui." }, 404, headers);
+          }
+          const book = await env.DB.prepare("SELECT id,publisher_email FROM books WHERE id=?").bind(publisherAssignmentMatch[1]).first();
+          if (!book) return json({ error: "Buku tidak ditemui." }, 404, headers);
+          await env.DB.prepare("UPDATE books SET publisher_email=?,updated_at=? WHERE id=?").bind(email || null, new Date().toISOString(), book.id).run();
+          await audit(env, identity.email, "book.publisher_assigned", "book", book.id, { previous_publisher_email: book.publisher_email || null, publisher_email: email || null });
+          return json({ id: book.id, publisher_email: email || null, assigned: Boolean(email) });
+        }
         if (path === "/api/admin/payments/mode" && request.method === "GET") {
           const result = await getPaymentModeSettings(env);
           return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
