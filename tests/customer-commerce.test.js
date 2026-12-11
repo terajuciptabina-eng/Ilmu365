@@ -173,7 +173,7 @@ test("ToyyibPay return sends paid customers to their account library", () => {
 });
 
 test("My Library renders the original book cover through the optimized public thumbnail endpoint", () => {
-  assert.match(app, /cover\\?size=thumbnail/);
+  assert.match(app, /cover\?size=thumbnail/);
   assert.match(app, /library-book-cover/);
   assert.match(app, /loading="lazy"/);
   assert.match(worker, /url\.searchParams\.get\("size"\) === "thumbnail"/);
@@ -186,6 +186,6 @@ test("payment return uses responsive branded confirmation layout without inline 
   assert.match(paymentReturn, /payment-result-card/);
   assert.match(paymentReturn, /styles\.css\?v=20261212-library-cover-payment-layout/);
   assert.doesNotMatch(paymentReturn, /style="/);
-  assert.match(paymentReturn, /dataset\\.state="success"/);
+  assert.match(paymentReturn, /dataset\.state="success"/);
   assert.match(paymentReturn, /api\/payments\/verify/);
 });
