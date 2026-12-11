@@ -1,4 +1,4 @@
-const DEFAULT_FROM = "admin@hellogomogie.com";
+const DEFAULT_FROM = "ilmu365@hellogomogie.com";
 const MAX_ATTEMPTS = 8;
 let cachedAccessToken = "";
 let cachedAccessTokenExpiresAt = 0;
@@ -129,7 +129,7 @@ function notificationContent(row) {
   return { subject: "Jualan buku baharu — ILMU 365", html: sellerEmailHtml(payload) };
 }
 
-export async function queuePaidOrderNotifications(orderId, env) {
+export async function queuePaidOrderNotifications(orderId, env, paymentDetails = {}) {
   const order = await env.DB.prepare(
     "SELECT id, customer_name, customer_email, subtotal_minor, currency, payment_reference, paid_at, status FROM commerce_orders WHERE id=?"
   ).bind(orderId).first();
@@ -153,7 +153,9 @@ export async function queuePaidOrderNotifications(orderId, env) {
   const buyerPayload = {
     order_id: order.id,
     customer_name: order.customer_name,
-    total_minor: Number(order.subtotal_minor || 0),
+    total_minor: Number(paymentDetails.paid_total_minor ?? order.subtotal_minor ?? 0),
+    book_subtotal_minor: Number(order.subtotal_minor || 0),
+    payment_fee_minor: Number(paymentDetails.payment_fee_minor || 0),
     currency: order.currency || "MYR",
     payment_reference: order.payment_reference || "",
     paid_at: order.paid_at || now,
