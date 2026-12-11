@@ -454,11 +454,12 @@ test("publishing console wires transition buttons to their book IDs", () => {
 });
 
  
-test("sandbox Worker routes Admin and API paths on the ILMU365 storefront hostname", () => {
+test("sandbox Worker routes Admin, Author and API paths on the ILMU365 storefront hostname", () => {
   const config = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
   assert.deepEqual(config.routes, [
     { pattern: "ilmu365.hellogomogie.com/admin", zone_name: "hellogomogie.com" },
     { pattern: "ilmu365.hellogomogie.com/admin/*", zone_name: "hellogomogie.com" },
+    { pattern: "ilmu365.hellogomogie.com/author", zone_name: "hellogomogie.com" },
     { pattern: "ilmu365.hellogomogie.com/api/*", zone_name: "hellogomogie.com" },
     { pattern: "ilmu365.hellogomogie.com/b/*", zone_name: "hellogomogie.com" }
   ]);
