@@ -26,7 +26,8 @@
   "vars": {
     "ALLOWED_ORIGINS": "https://ilmu365.hellogomogie.com,https://hellogomogie.com,https://terajuciptabina-eng.github.io,http://localhost:4173,http://127.0.0.1:4173",
     "CUSTOMER_EMAIL_VERIFICATION": "false",
-    "CUSTOMER_EMAIL_FROM": ""
+    "CUSTOMER_EMAIL_FROM": "",
+    "ZOHO_FROM_ADDRESS": "ilmu365@hellogomogie.com"
   },
   "d1_databases": [
     {
