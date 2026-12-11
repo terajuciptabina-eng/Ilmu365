@@ -220,7 +220,7 @@ export async function paymentRoute(request,url,env){
     const ids=submittedIds.slice(0,20);
     if(name.length<2||!ids.length||submittedIds.length>20||ids.some(id=>!id)||new Set(ids).size!==ids.length)return reply({error:"Senarai buku tidak sah. Setiap judul hanya boleh dimasukkan sekali."},400);
     const marks=ids.map(()=>"?").join(",");
-    const found=await env.DB.prepare("SELECT b.id,b.title,b.price_minor,b.price_set,b.status,CASE WHEN b.rights_confirmed=1 OR EXISTS (SELECT 1 FROM admin_audit aa WHERE aa.resource_type='book' AND aa.resource_id=b.id AND aa.action='book.god_mode_override' AND aa.details_json LIKE '%to_status%published%') THEN 1 ELSE 0 END AS rights_confirmed,b.private_ebook_key FROM books b WHERE b.id IN ("+marks+")").bind(...ids).all();
+    const found=await env.DB.prepare("SELECT b.id,b.title,b.price_minor,b.price_set,b.status,b.publisher_email,CASE WHEN b.rights_confirmed=1 OR EXISTS (SELECT 1 FROM admin_audit aa WHERE aa.resource_type='book' AND aa.resource_id=b.id AND aa.action='book.god_mode_override' AND aa.details_json LIKE '%to_status%published%') THEN 1 ELSE 0 END AS rights_confirmed,b.private_ebook_key FROM books b WHERE b.id IN ("+marks+")").bind(...ids).all();
     if(found.results.length!==ids.length)return reply({error:"Satu atau lebih buku tidak ditemui."},404);
     if(found.results.some(b=>b.status!=="published"||Number(b.rights_confirmed)!==1||!b.private_ebook_key||Number(b.price_set)!==1||!Number.isSafeInteger(Number(b.price_minor))||Number(b.price_minor)<0))return reply({error:"Satu atau lebih buku tidak tersedia."},422);
     const freeBooks=found.results.filter(book=>Number(book.price_minor)===0);
@@ -251,7 +251,21 @@ export async function paymentRoute(request,url,env){
       return reply({success:true,free:true,free_books_granted:freeBooks.length,free_order_id:freeOrderId,amount_minor:0,currency:"MYR",message:"Pesanan percuma berjaya. Buku anda kini tersedia dalam My Library."});
     }
     const orderId=crypto.randomUUID().replace(/-/g,"").slice(0,24);
-    const itemStatements=paidBooks.map(book=>env.DB.prepare("INSERT INTO commerce_order_items(id,order_id,book_id,title_snapshot,unit_price_minor) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),orderId,book.id,book.title,book.price_minor));
+    const commissionRow=await env.DB.prepare("SELECT setting_value FROM system_settings WHERE setting_key='platform_commission_bps'").first();
+    const platformRateBps=Number.isInteger(Number(commissionRow?.setting_value))&&Number(commissionRow.setting_value)>=0&&Number(commissionRow.setting_value)<=10000?Number(commissionRow.setting_value):3000;
+    const publisherEmails=[...new Set(paidBooks.map(book=>String(book.publisher_email||"").trim().toLowerCase()).filter(Boolean))];
+    if(publisherEmails.length){
+      const marks=publisherEmails.map(()=>"?").join(",");
+      const active=await env.DB.prepare("SELECT lower(email) AS email FROM admin_users WHERE role='publisher' AND is_active=1 AND lower(email) IN ("+marks+")").bind(...publisherEmails).all();
+      const activeSet=new Set((active.results||[]).map(row=>row.email));
+      if(publisherEmails.some(email=>!activeSet.has(email)))return reply({error:"Buku mempunyai Publisher yang tidak aktif atau tidak sah. Sila semak pemilik buku sebelum checkout."},409);
+    }
+    const itemStatements=paidBooks.map(book=>{
+      const publisherEmail=String(book.publisher_email||"").trim().toLowerCase()||null;
+      const publisherShare=publisherEmail?Math.round(Number(book.price_minor)*(10000-platformRateBps)/10000):0;
+      const platformShare=Number(book.price_minor)-publisherShare;
+      return env.DB.prepare("INSERT INTO commerce_order_items(id,order_id,book_id,title_snapshot,unit_price_minor,publisher_email,platform_rate_bps,publisher_share_minor,platform_share_minor) VALUES(?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),orderId,book.id,book.title,book.price_minor,publisherEmail,platformRateBps,publisherShare,platformShare);
+    });
     const activeConfig=await activePaymentConfig(env);
     const paymentMode=activeConfig.mode;
     if(!["sandbox","production"].includes(paymentMode)||!activeConfig.secretKey||!activeConfig.categoryCode){
