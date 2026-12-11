@@ -1,6 +1,7 @@
 import { authenticateAdmin, adminAuthRoute } from "./auth.js";
 import { authenticateCustomer, customerAuthRoute } from "./customer-auth.js";
 import { paymentRoute, reconcilePaymentOrder, settleAdminPaymentOrder, checkToyyibPayGateway, getPaymentModeSettings, updatePaymentModeSettings } from "./payments.js";
+import { deliverPendingOrderNotifications } from "./transactional-email.js";
 import { validateEditorialSource } from "./editorial-sources.js";
 import { adminHtml } from "./admin.js";
 import { canTransitionStatus, slugify, validateBookInput } from "./validation.js";
@@ -595,5 +596,10 @@ export default {
       console.error("ILMU365 API error", error);
       return json({ error: "Ralat dalaman. Sila cuba lagi." }, 500, headers);
     }
+  },
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(deliverPendingOrderNotifications(env, 25).catch(error => {
+      console.error("ILMU365 scheduled email outbox delivery failed", error?.message || "unknown");
+    }));
   }
 };
