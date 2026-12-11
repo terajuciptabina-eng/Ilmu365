@@ -213,8 +213,11 @@ export async function paymentRoute(request,url,env){
     const itemStatements=paidBooks.map(book=>env.DB.prepare("INSERT INTO commerce_order_items(id,order_id,book_id,title_snapshot,unit_price_minor) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),orderId,book.id,book.title,book.price_minor));
     const activeConfig=await activePaymentConfig(env);
     const paymentMode=activeConfig.mode;
-    if(!["sandbox","production"].includes(paymentMode))return reply({error:"Mod pembayaran ToyyibPay belum ditetapkan."},503);
-    if(!activeConfig.secretKey||!activeConfig.categoryCode)return reply({error:"Gateway bagi mod "+paymentMode+" belum dikonfigurasi. Checkout dinyahaktifkan."},503);
+    if(!["sandbox","production"].includes(paymentMode)||!activeConfig.secretKey||!activeConfig.categoryCode){
+      const message="Buku percuma telah dimasukkan ke My Library. Pembayaran buku berbayar belum dapat dimulakan kerana konfigurasi ToyyibPay belum tersedia.";
+      if(freeBooks.length)return reply({success:true,partial:true,free_books_granted:freeBooks.length,free_order_id:freeOrderId,message});
+      return reply({error:"Gateway ToyyibPay belum dikonfigurasi. Checkout dinyahaktifkan."},503);
+    }
     await env.DB.prepare("INSERT INTO commerce_orders(id,customer_id,customer_name,customer_email,customer_phone,subtotal_minor,status,payment_mode,created_at,updated_at) VALUES(?,?,?,?,?,?,'pending',?,?,?)").bind(orderId,customer.id,name,email,phone,paidTotal,paymentMode,now,now).run();
     for(const statement of itemStatements)await statement.run();
     try{
@@ -231,6 +234,7 @@ export async function paymentRoute(request,url,env){
     }catch(error){
       await env.DB.prepare("UPDATE commerce_orders SET status='failed',updated_at=? WHERE id=? AND status='pending'").bind(new Date().toISOString(),orderId).run();
       console.error("ILMU365 ToyyibPay create bill failed",{diagnostic:clean(error?.message??"UNKNOWN",220)});
+      if(freeBooks.length)return reply({success:true,partial:true,free_books_granted:freeBooks.length,free_order_id:freeOrderId,message:"Buku percuma telah dimasukkan ke My Library. Bil buku berbayar tidak dapat dijana; anda boleh cuba semula untuk buku berbayar."});
       return reply({error:"Bil pembayaran tidak dapat dijana. Sila cuba lagi."},502);
     }
   }
