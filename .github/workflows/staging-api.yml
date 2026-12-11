@@ -35,6 +35,7 @@ jobs:
         run: |
           node --check src/worker.js
           node --check src/payments.js
+          node --check src/transactional-email.js
           node --check scripts/bootstrap-staging.mjs
           node --check scripts/seed-staging.mjs
           npm test
