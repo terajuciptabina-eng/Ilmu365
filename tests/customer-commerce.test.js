@@ -108,8 +108,8 @@ test("account dialog shows only one primary login or registration action", () =>
   assert.ok(html.includes('id="account-mode-toggle"'));
   assert.ok(!html.includes('id="account-show-login"'));
   assert.ok(!html.includes('id="account-show-register"'));
-  assert.match(app, /Belum ada akaun\\? Daftar akaun/);
-  assert.match(app, /Sudah ada akaun\\? Log masuk/);
+  assert.ok(app.includes("Belum ada akaun? Daftar akaun"));
+  assert.ok(app.includes("Sudah ada akaun? Log masuk"));
   assert.ok(app.includes("$('#account-mode-toggle').addEventListener"));
 });
 
