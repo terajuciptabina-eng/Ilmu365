@@ -120,7 +120,7 @@ test("live catalogue does not depend on an unused demo catalogue fetch", () => {
 test("storefront cache keys invalidate the stale pre-fix JavaScript and CSS assets", () => {
   const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.ok(page.includes("styles.css?v=20261211-readable-type-cover-thumbnails"));
-  assert.ok(page.includes("app.js?v=20261211-latest-book-front"));
+  assert.ok(page.includes("app.js?v=20261211-free-book-checkout"));
   assert.ok(!page.includes("20261210-hero-cover-sizing"));
   assert.ok(!page.includes("20261210-latest-three-covers"));
 });
@@ -192,6 +192,13 @@ test("payment return page inline JavaScript parses and uses server-side verifica
   assert.doesNotThrow(() => new vm.Script(page.slice(start + 8, end)));
   assert.match(page, /api\/payments\/verify/);
 });
+test("free checkout bypasses ToyyibPay and refreshes the customer library after entitlement creation", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(app, /if\(data\.free\)/);
+  assert.match(app, /await renderCustomerAccount\(\)/);
+  assert.match(app, /Dapatkan buku percuma/);
+});
+
 test("storefront only enables cart and checkout for API-confirmed available books", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   assert.match(app, /const purchasable=book\.availability==='available'/);

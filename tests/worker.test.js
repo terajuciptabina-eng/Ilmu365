@@ -529,12 +529,16 @@ test("public book API exposes a safe availability flag without exposing private 
 });
 
 
-test("God Mode published books can enter ToyyibPay checkout without editorial/QC readiness gates while private file and price remain mandatory", () => {
+test("Published books with RM0 or a positive price can complete checkout; free books bypass ToyyibPay", () => {
   const source = readFileSync(new URL("../src/payments.js", import.meta.url), "utf8");
   assert.match(source, /b\.status!=="published"/);
   assert.match(source, /!b\.private_ebook_key/);
   assert.match(source, /Number\(b\.price_set\)!==1/);
-  assert.match(source, /Number\(b\.price_minor\)<=0/);
+  assert.match(source, /Number\(b\.price_minor\)<0/);
+  assert.match(source, /if\(total===0\)/);
+  assert.match(source, /free:true/);
+  assert.match(source, /commerce_entitlements/);
+  assert.match(source, /activePaymentConfig\(env\)/);
   assert.doesNotMatch(source, /active_qc_status!=="passed"/);
   assert.match(source, /Number\(b\.rights_confirmed\)!==1/);
   assert.ok(source.includes("aa.action='book.god_mode_override'"));
