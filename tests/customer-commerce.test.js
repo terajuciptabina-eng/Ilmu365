@@ -126,12 +126,12 @@ test("storefront exposes registration, login, logout and My Library", () => {
 });
 
 test("mobile account navigation reflects the authenticated customer session", () => {
-  assert.match(app, /function updateCustomerNavigation\\(isAuthenticated\\)/);
-  assert.match(app, /isAuthenticated\\?'My Library':'Log masuk \\/ Daftar akaun'/);
-  assert.match(app, /async function syncCustomerNavigation\\(\\)/);
-  assert.match(app, /await syncCustomerNavigation\\(\\)/);
-  assert.match(app, /updateCustomerNavigation\\(true\\)/);
-  assert.match(app, /updateCustomerNavigation\\(false\\)/);
+  assert.ok(app.includes("function updateCustomerNavigation(isAuthenticated)"));
+  assert.ok(app.includes("isAuthenticated?'My Library':'Log masuk / Daftar akaun'"));
+  assert.ok(app.includes("async function syncCustomerNavigation()"));
+  assert.ok(app.includes("await syncCustomerNavigation()"));
+  assert.ok(app.includes("updateCustomerNavigation(true)"));
+  assert.ok(app.includes("updateCustomerNavigation(false)"));
   assert.ok(html.includes('class="mobile-account-link"'));
 });
 
