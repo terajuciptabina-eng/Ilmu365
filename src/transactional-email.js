@@ -137,7 +137,7 @@ export async function queuePaidOrderNotifications(orderId, env, paymentDetails =
   const itemResult = await env.DB.prepare(
     "SELECT oi.title_snapshot, oi.unit_price_minor, oi.quantity, au.email AS seller_email, au.display_name AS seller_name " +
     "FROM commerce_order_items oi JOIN books b ON b.id=oi.book_id " +
-    "LEFT JOIN admin_users au ON lower(au.email)=lower(b.created_by) AND au.role='publisher' AND au.is_active=1 " +
+    "LEFT JOIN admin_users au ON lower(au.email)=lower(oi.publisher_email) AND au.role='publisher' AND au.is_active=1 " +
     "WHERE oi.order_id=? ORDER BY oi.id"
   ).bind(orderId).all();
   const items = (itemResult.results || []).map(item => ({
