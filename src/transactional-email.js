@@ -137,7 +137,8 @@ function adminEmailHtml(payload) {
     '<p style="font-size:12px;color:#7b8490">Notis ini untuk pemantauan jualan sahaja. Ia bukan arahan pembayaran royalti atau pengesahan pindahan kepada penulis.</p>' +
     '</div></div>';
 }
-\nexport function notificationContent(row) {
+
+export function notificationContent(row) {
   const payload = JSON.parse(row.payload_json || "{}");
   if (row.notification_type === "buyer_receipt") {
     return {
