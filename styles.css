@@ -62,7 +62,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .hero-book-back{left:155px;top:0;transform:rotate(9deg);z-index:1}
 .hero-book-mid{left:91px;top:23px;transform:rotate(3deg);z-index:2}
 .hero-book-front{left:18px;top:51px;transform:rotate(-7deg);z-index:3}
-.hero-book-title{position:absolute;left:0;right:0;bottom:-29px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d9c9a7;font:italic 10px var(--serif);text-align:center;text-shadow:0 1px 4px #07101b}
+.hero-book-title{position:absolute;left:0;right:0;bottom:-29px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d9c9a7;font:italic 12px var(--serif);text-align:center;text-shadow:0 1px 4px #07101b}
 .hero-book-missing{display:flex;width:100%;height:100%;padding:18px;align-items:center;justify-content:center;text-align:center;background:linear-gradient(145deg,#263e56,#101c2b);color:#e6d3aa;font:600 19px/1.25 var(--serif)}
 .hero-books-loading,.hero-books-empty{position:absolute;inset:45% 0 auto;text-align:center;color:#d9c9a7;font-size:13px;letter-spacing:.5px}
 .art-caption{position:absolute;right:-3px;bottom:14px;display:flex;align-items:center;gap:10px;color:#d8c9a9;font:italic 13px/1.5 var(--serif)}
@@ -174,7 +174,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .drawer-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:17px}
 .drawer-head small{font-size:9px;letter-spacing:1.6px;color:#a18453}
 .drawer-head h3{font:600 25px var(--serif);margin:4px 0 0}
-.drawer-head h3 span{font:400 11px var(--sans);color:#9299a0}
+.drawer-head h3 span{font:400 13px var(--sans);color:#9299a0}
 .cart-items{flex:1;overflow:auto;padding:12px 0}
 .cart-empty{text-align:center;color:#89919a;padding:55px 15px;line-height:1.8;font-size:13px}
 .cart-row{display:flex;align-items:center;gap:13px;padding:13px 0;border-bottom:1px solid var(--line)}
@@ -301,6 +301,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   .footer-bottom{font-size:9px;line-height:1.5}
   .cart-drawer{padding:22px 19px}
   .dialog-book{grid-template-columns:88px minmax(0,1fr);gap:13px;align-items:start}
+  .dialog-book{grid-template-columns:88px minmax(0,1fr);gap:13px;align-items:start}
   .dialog-cover .cover{width:84px;height:120px;padding:10px 8px}
   .dialog-cover .cover.cover-image-only{width:84px;height:126px;padding:0}
   .dialog-cover .cover b{font-size:14px}
@@ -336,7 +337,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 #checkout-dialog{width:min(660px,calc(100% - 28px));padding:36px;}
 #checkout-dialog .checkout-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;margin-top:18px;}
 #checkout-dialog .checkout-form label{display:flex;flex-direction:column;gap:7px;min-width:0;color:var(--ink);font-size:12px;font-weight:600;}
-#checkout-dialog .checkout-form input{display:block;width:100%;min-width:0;height:43px;padding:0 12px;border:1px solid var(--line);background:#fff;color:var(--ink);font:400 11px var(--sans);outline:none;}
+#checkout-dialog .checkout-form input{display:block;width:100%;min-width:0;height:43px;padding:0 12px;border:1px solid var(--line);background:#fff;color:var(--ink);font:400 13px var(--sans);outline:none;}
 #checkout-dialog .checkout-form input:focus{border-color:var(--gold);}
 #checkout-dialog .checkout-form label:nth-of-type(3),#checkout-dialog .checkout-note,#checkout-dialog #checkout-error,#checkout-dialog #checkout-submit{grid-column:1/-1;}
 #checkout-dialog .checkout-note{margin:2px 0 0;color:#78838e;font-size:12px;line-height:1.7;}
