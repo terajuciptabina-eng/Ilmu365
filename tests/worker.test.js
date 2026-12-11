@@ -590,3 +590,16 @@ test("admin catalogue typography uses readable sizes across desktop and mobile",
   assert.match(adminHtml, /@media\(max-width:520px\)/);
   assert.doesNotMatch(adminHtml, /font-size:\s*(?:[1-9]|10|11)px/);
 });
+
+
+test("author onboarding reuses the existing customer account and provides login or registration entry points", () => {
+  const dashboard = readFileSync(new URL("../src/author-dashboard.js", import.meta.url), "utf8");
+  const storefront = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(dashboard, /Log masuk untuk menjadi penulis/);
+  assert.match(dashboard, /account=1&mode=login&returnTo=%2Fauthor/);
+  assert.match(dashboard, /account=1&mode=register&returnTo=%2Fauthor/);
+  assert.match(storefront, /Jadi Penulis \/ Dashboard Penulis/);
+  assert.match(app, /continueToRequestedPage/);
+  assert.match(app, /params.get\('mode'\)==='register'/);
+});
