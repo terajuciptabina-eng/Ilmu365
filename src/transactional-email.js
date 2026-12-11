@@ -1,4 +1,4 @@
-const DEFAULT_FROM = "admin@hellogomogie.com";
+const DEFAULT_FROM = "ilmu365@hellogomogie.com";
 const MAX_ATTEMPTS = 8;
 let cachedAccessToken = "";
 let cachedAccessTokenExpiresAt = 0;
@@ -87,7 +87,7 @@ function buyerEmailHtml(payload) {
     (free ? "Pendaftaran buku percuma anda berjaya." : "Terima kasih. Pembayaran anda telah disahkan oleh ToyyibPay.") +
     ' Buku yang disenaraikan di bawah kini tersedia dalam My Library.</p>' +
     '<table style="width:100%;border-collapse:collapse;margin:22px 0"><thead><tr><th style="text-align:left;padding:10px 0;border-bottom:1px solid #dcd5c8">Buku</th><th style="text-align:right;padding:10px 0;border-bottom:1px solid #dcd5c8">Jumlah</th></tr></thead><tbody>' +
-    items + '</tbody><tfoot><tr><td style="padding:14px 0;font-weight:bold">Jumlah pesanan</td><td style="padding:14px 0;text-align:right;font-weight:bold">' +
+    items + (Number(payload.payment_fee_minor) > 0 ? '<tr><td style="padding:10px 0;border-bottom:1px solid #e9e5dc">Caj pembayaran ToyyibPay</td><td style="padding:10px 0;border-bottom:1px solid #e9e5dc;text-align:right">' + money(payload.payment_fee_minor) + '</td></tr>' : '') + '</tbody><tfoot><tr><td style="padding:14px 0;font-weight:bold">Jumlah dibayar</td><td style="padding:14px 0;text-align:right;font-weight:bold">' +
     money(payload.total_minor) + '</td></tr></tfoot></table>' +
     '<p style="font-size:13px;color:#667181">Rujukan pesanan: ' + escapeHtml(payload.order_id) + '</p>' +
     (payload.payment_reference ? '<p style="font-size:13px;color:#667181">Rujukan pembayaran: ' + escapeHtml(payload.payment_reference) + '</p>' : '') +
@@ -129,7 +129,7 @@ function notificationContent(row) {
   return { subject: "Jualan buku baharu — ILMU 365", html: sellerEmailHtml(payload) };
 }
 
-export async function queuePaidOrderNotifications(orderId, env) {
+export async function queuePaidOrderNotifications(orderId, env, paymentDetails = {}) {
   const order = await env.DB.prepare(
     "SELECT id, customer_name, customer_email, subtotal_minor, currency, payment_reference, paid_at, status FROM commerce_orders WHERE id=?"
   ).bind(orderId).first();
@@ -153,7 +153,9 @@ export async function queuePaidOrderNotifications(orderId, env) {
   const buyerPayload = {
     order_id: order.id,
     customer_name: order.customer_name,
-    total_minor: Number(order.subtotal_minor || 0),
+    total_minor: Number(paymentDetails.paid_total_minor ?? order.subtotal_minor ?? 0),
+    book_subtotal_minor: Number(order.subtotal_minor || 0),
+    payment_fee_minor: Number(paymentDetails.payment_fee_minor || 0),
     currency: order.currency || "MYR",
     payment_reference: order.payment_reference || "",
     paid_at: order.paid_at || now,

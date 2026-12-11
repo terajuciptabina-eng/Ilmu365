@@ -31,7 +31,6 @@ test("Zoho Mail API refreshes OAuth token and sends HTML from the configured mai
       ZOHO_CLIENT_SECRET: "client-secret",
       ZOHO_REFRESH_TOKEN: "refresh-token",
       ZOHO_ACCOUNT_ID: "987654321",
-      ZOHO_FROM_ADDRESS: "admin@hellogomogie.com",
       ZOHO_ACCOUNTS_BASE_URL: "https://accounts.zoho.com",
       ZOHO_MAIL_API_BASE: "https://mail.zoho.com"
     }, {
@@ -46,7 +45,7 @@ test("Zoho Mail API refreshes OAuth token and sends HTML from the configured mai
     assert.match(calls[1].url, /mail\.zoho\.com\/api\/accounts\/987654321\/messages/);
     assert.equal(calls[1].init.headers.authorization, "Zoho-oauthtoken zoho-access-token");
     const body = JSON.parse(calls[1].init.body);
-    assert.equal(body.fromAddress, "admin@hellogomogie.com");
+    assert.equal(body.fromAddress, "ilmu365@hellogomogie.com");
     assert.equal(body.toAddress, "buyer@example.com");
     assert.equal(body.mailFormat, "html");
     assert.equal(body.askReceipt, "no");
@@ -90,7 +89,7 @@ test("paid order queues one buyer receipt and one aggregated notice per register
       return statements.map(() => ({ success: true }));
     }
   };
-  const result = await queuePaidOrderNotifications(order.id, { DB });
+  const result = await queuePaidOrderNotifications(order.id, { DB }, { paid_total_minor: 3090, payment_fee_minor: 100 });
   assert.deepEqual(result, { queued: 2 });
   assert.equal(inserts.length, 2);
   assert.ok(inserts.every(row => row.sql.includes("INSERT OR IGNORE INTO commerce_email_outbox")));
@@ -101,6 +100,9 @@ test("paid order queues one buyer receipt and one aggregated notice per register
   const buyerPayload = JSON.parse(buyer.args[4]);
   const sellerPayload = JSON.parse(seller.args[4]);
   assert.equal(buyerPayload.items.length, 3);
+  assert.equal(buyerPayload.total_minor, 3090);
+  assert.equal(buyerPayload.book_subtotal_minor, 2990);
+  assert.equal(buyerPayload.payment_fee_minor, 100);
   assert.equal(sellerPayload.items.length, 2);
   assert.equal(sellerPayload.total_minor, 2990);
   assert.equal(sellerPayload.customer_name, "Buyer Example");

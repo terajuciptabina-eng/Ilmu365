@@ -90,7 +90,20 @@ async function settle(orderId,billCode,env){
   ]);
   const confirmed=await env.DB.prepare("SELECT status FROM commerce_orders WHERE id=? AND bill_code=?").bind(orderId,billCode).first();
   if(confirmed?.status==="paid"){
-    try{await queuePaidOrderNotifications(orderId,env);}catch(error){console.error("ILMU365 email notification enqueue failed",orderId,error?.message||"unknown");}
+    try {
+      const rawPaidAmount = Number(success.billpaymentAmount ?? success.amount ?? NaN);
+      const paidTotalMinor = Number.isFinite(rawPaidAmount)
+        ? (Number.isInteger(rawPaidAmount) && rawPaidAmount >= 100 ? rawPaidAmount : Math.round(rawPaidAmount * 100))
+        : Number(order.subtotal_minor || 0);
+      const rawFee = Number(success.transactionCharge ?? NaN);
+      const paymentFeeMinor = Number.isFinite(rawFee) && rawFee >= 0 ? Math.round(rawFee * 100) : 0;
+      await queuePaidOrderNotifications(orderId, env, {
+        paid_total_minor: paidTotalMinor,
+        payment_fee_minor: paymentFeeMinor
+      });
+    } catch(error) {
+      console.error("ILMU365 email notification enqueue failed",orderId,error?.message||"unknown");
+    }
   }
   return {paid:confirmed?.status==="paid",orderId,billCode};
 }
