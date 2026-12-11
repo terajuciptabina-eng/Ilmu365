@@ -130,7 +130,7 @@ test("live catalogue does not depend on an unused demo catalogue fetch", () => {
 test("storefront cache keys invalidate the stale pre-fix JavaScript and CSS assets", () => {
   const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.ok(page.includes("styles.css?v=20261211-mobile-account-navigation"));
-  assert.ok(page.includes("app.js?v=20261211-mobile-account-navigation"));
+  assert.ok(page.includes("app.js?v=20261211-storefront-init-fix"));
   assert.ok(!page.includes("20261210-hero-cover-sizing"));
   assert.ok(!page.includes("20261210-latest-three-covers"));
 });
