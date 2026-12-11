@@ -187,7 +187,7 @@ export async function paymentRoute(request,url,env){
     const paidBooks=found.results.filter(book=>Number(book.price_minor)>0);
     const paidTotal=paidBooks.reduce((sum,book)=>sum+Number(book.price_minor),0);
     if(!Number.isSafeInteger(paidTotal)||paidTotal<0)return reply({error:"Jumlah pesanan tidak sah."},422);
-    if(paidTotal>0&&!/^\\+?[0-9 ()-]{8,32}$/.test(phone))return reply({error:"Nombor telefon yang sah diperlukan untuk pembayaran."},400);
+    if(paidTotal>0&&!/^\+?[0-9 ()-]{8,32}$/.test(phone))return reply({error:"Nombor telefon yang sah diperlukan untuk pembayaran."},400);
     if(!env.EBOOKS_BUCKET)return reply({error:"Storan e-buku peribadi belum tersedia."},503);
     const objects=await Promise.all(found.results.map(book=>env.EBOOKS_BUCKET.head(book.private_ebook_key)));
     if(objects.some(object=>!object))return reply({error:"Fail e-buku tidak ditemui dalam storan peribadi. Sila hubungi penerbit."},422);
