@@ -176,42 +176,50 @@ export async function paymentRoute(request,url,env){
     const email=clean(customer.email,180).toLowerCase();
     const submittedPhone=clean(body.phone,32);
     const phone=clean(customer.phone||submittedPhone,32);
-    const ids=Array.isArray(body.book_ids)?[...new Set(body.book_ids.map(v=>clean(v,80)))].slice(0,20):[];
-    if(name.length<2||!ids.length)return reply({error:"Senarai buku yang sah diperlukan."},400);
+    const submittedIds=Array.isArray(body.book_ids)?body.book_ids.map(v=>clean(v,80)):[];
+    const ids=submittedIds.slice(0,20);
+    if(name.length<2||!ids.length||submittedIds.length>20||ids.some(id=>!id)||new Set(ids).size!==ids.length)return reply({error:"Senarai buku tidak sah. Setiap judul hanya boleh dimasukkan sekali."},400);
     const marks=ids.map(()=>"?").join(",");
     const found=await env.DB.prepare("SELECT b.id,b.title,b.price_minor,b.price_set,b.status,CASE WHEN b.rights_confirmed=1 OR EXISTS (SELECT 1 FROM admin_audit aa WHERE aa.resource_type='book' AND aa.resource_id=b.id AND aa.action='book.god_mode_override' AND aa.details_json LIKE '%to_status%published%') THEN 1 ELSE 0 END AS rights_confirmed,b.private_ebook_key FROM books b WHERE b.id IN ("+marks+")").bind(...ids).all();
     if(found.results.length!==ids.length)return reply({error:"Satu atau lebih buku tidak ditemui."},404);
     if(found.results.some(b=>b.status!=="published"||Number(b.rights_confirmed)!==1||!b.private_ebook_key||Number(b.price_set)!==1||!Number.isSafeInteger(Number(b.price_minor))||Number(b.price_minor)<0))return reply({error:"Satu atau lebih buku tidak tersedia."},422);
-    const total=found.results.reduce((sum,b)=>sum+Number(b.price_minor),0);
-    if(!Number.isSafeInteger(total)||total<0)return reply({error:"Jumlah pesanan tidak sah."},422);
-    if(total>0&&!/^\\+?[0-9 ()-]{8,32}$/.test(phone))return reply({error:"Nombor telefon yang sah diperlukan untuk pembayaran."},400);
+    const freeBooks=found.results.filter(book=>Number(book.price_minor)===0);
+    const paidBooks=found.results.filter(book=>Number(book.price_minor)>0);
+    const paidTotal=paidBooks.reduce((sum,book)=>sum+Number(book.price_minor),0);
+    if(!Number.isSafeInteger(paidTotal)||paidTotal<0)return reply({error:"Jumlah pesanan tidak sah."},422);
+    if(paidTotal>0&&!/^\\+?[0-9 ()-]{8,32}$/.test(phone))return reply({error:"Nombor telefon yang sah diperlukan untuk pembayaran."},400);
     if(!env.EBOOKS_BUCKET)return reply({error:"Storan e-buku peribadi belum tersedia."},503);
-    const objects=await Promise.all(found.results.map(b=>env.EBOOKS_BUCKET.head(b.private_ebook_key)));
+    const objects=await Promise.all(found.results.map(book=>env.EBOOKS_BUCKET.head(book.private_ebook_key)));
     if(objects.some(object=>!object))return reply({error:"Fail e-buku tidak ditemui dalam storan peribadi. Sila hubungi penerbit."},422);
     if(phone&&!customer.phone){
       await env.DB.prepare("UPDATE customers SET phone=? WHERE id=? AND (phone IS NULL OR phone='')").bind(phone,customer.id).run();
     }
-    const orderId=crypto.randomUUID().replace(/-/g,"").slice(0,24);
     const now=new Date().toISOString();
-    const itemStatements=found.results.map(book=>env.DB.prepare("INSERT INTO commerce_order_items(id,order_id,book_id,title_snapshot,unit_price_minor) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),orderId,book.id,book.title,book.price_minor));
-    if(total===0){
-      const statements=[
-        env.DB.prepare("INSERT INTO commerce_orders(id,customer_id,customer_name,customer_email,customer_phone,subtotal_minor,status,payment_mode,paid_at,created_at,updated_at) VALUES(?,?,?,?,?,0,'paid',NULL,?,?,?)").bind(orderId,customer.id,name,email,phone,now,now,now),
-        ...itemStatements,
-        env.DB.prepare("INSERT OR IGNORE INTO commerce_entitlements(id,order_id,customer_email,book_id,customer_id) SELECT lower(hex(randomblob(16))),oi.order_id,o.customer_email,oi.book_id,o.customer_id FROM commerce_order_items oi JOIN commerce_orders o ON o.id=oi.order_id WHERE oi.order_id=? AND o.status='paid' AND o.customer_id IS NOT NULL").bind(orderId)
+    let freeOrderId=null;
+    if(freeBooks.length){
+      freeOrderId=crypto.randomUUID().replace(/-/g,"").slice(0,24);
+      const freeItems=freeBooks.map(book=>env.DB.prepare("INSERT INTO commerce_order_items(id,order_id,book_id,title_snapshot,unit_price_minor) VALUES(?,?,?,?,0)").bind(crypto.randomUUID(),freeOrderId,book.id,book.title));
+      const freeStatements=[
+        env.DB.prepare("INSERT INTO commerce_orders(id,customer_id,customer_name,customer_email,customer_phone,subtotal_minor,status,payment_mode,paid_at,created_at,updated_at) VALUES(?,?,?,?,?,0,'paid',NULL,?,?,?)").bind(freeOrderId,customer.id,name,email,phone,now,now,now),
+        ...freeItems,
+        env.DB.prepare("INSERT OR IGNORE INTO commerce_entitlements(id,order_id,customer_email,book_id,customer_id) SELECT lower(hex(randomblob(16))),oi.order_id,o.customer_email,oi.book_id,o.customer_id FROM commerce_order_items oi JOIN commerce_orders o ON o.id=oi.order_id WHERE oi.order_id=? AND o.status='paid' AND o.customer_id IS NOT NULL").bind(freeOrderId)
       ];
-      await env.DB.batch(statements);
-      return reply({success:true,free:true,order_id:orderId,amount_minor:0,currency:"MYR",message:"Pesanan percuma berjaya. Buku anda kini tersedia dalam My Library."});
+      await env.DB.batch(freeStatements);
     }
+    if(!paidBooks.length){
+      return reply({success:true,free:true,free_books_granted:freeBooks.length,free_order_id:freeOrderId,amount_minor:0,currency:"MYR",message:"Pesanan percuma berjaya. Buku anda kini tersedia dalam My Library."});
+    }
+    const orderId=crypto.randomUUID().replace(/-/g,"").slice(0,24);
+    const itemStatements=paidBooks.map(book=>env.DB.prepare("INSERT INTO commerce_order_items(id,order_id,book_id,title_snapshot,unit_price_minor) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),orderId,book.id,book.title,book.price_minor));
     const activeConfig=await activePaymentConfig(env);
     const paymentMode=activeConfig.mode;
     if(!["sandbox","production"].includes(paymentMode))return reply({error:"Mod pembayaran ToyyibPay belum ditetapkan."},503);
     if(!activeConfig.secretKey||!activeConfig.categoryCode)return reply({error:"Gateway bagi mod "+paymentMode+" belum dikonfigurasi. Checkout dinyahaktifkan."},503);
-    await env.DB.prepare("INSERT INTO commerce_orders(id,customer_id,customer_name,customer_email,customer_phone,subtotal_minor,status,payment_mode,created_at,updated_at) VALUES(?,?,?,?,?,?,'pending',?,?,?)").bind(orderId,customer.id,name,email,phone,total,paymentMode,now,now).run();
+    await env.DB.prepare("INSERT INTO commerce_orders(id,customer_id,customer_name,customer_email,customer_phone,subtotal_minor,status,payment_mode,created_at,updated_at) VALUES(?,?,?,?,?,?,'pending',?,?,?)").bind(orderId,customer.id,name,email,phone,paidTotal,paymentMode,now,now).run();
     for(const statement of itemStatements)await statement.run();
     try{
       const base=activeConfig.base;
-      const result=await toyPost("createBill",{userSecretKey:activeConfig.secretKey,categoryCode:activeConfig.categoryCode,billName:clean(found.results.length===1?found.results[0].title:"Pembelian "+found.results.length+" e-buku ILMU365",30),billDescription:clean("Pembelian: "+found.results.map(book=>book.title).join(", "),100),billPriceSetting:"1",billPayorInfo:"1",billAmount:String(total),billReturnUrl:"https://ilmu365.hellogomogie.com/payment-return.html?order_id="+orderId,billCallbackUrl:url.origin+"/api/payments/callback",billExternalReferenceNo:orderId,billTo:name,billEmail:email,billPhone:phone,billContentEmail:"0",billChargeToCustomer:"0",billExpiryDays:"3"},env,activeConfig);
+      const result=await toyPost("createBill",{userSecretKey:activeConfig.secretKey,categoryCode:activeConfig.categoryCode,billName:clean(paidBooks.length===1?paidBooks[0].title:"Pembelian "+paidBooks.length+" e-buku ILMU365",30),billDescription:clean("Pembelian: "+paidBooks.map(book=>book.title).join(", "),100),billPriceSetting:"1",billPayorInfo:"1",billAmount:String(paidTotal),billReturnUrl:"https://ilmu365.hellogomogie.com/payment-return.html?order_id="+orderId,billCallbackUrl:url.origin+"/api/payments/callback",billExternalReferenceNo:orderId,billTo:name,billEmail:email,billPhone:phone,billContentEmail:"0",billChargeToCustomer:"0",billExpiryDays:"3"},env,activeConfig);
       if(!Array.isArray(result)||!result[0]?.BillCode){
         const providerMessage=Array.isArray(result)?result[0]?.msg:result?.msg??result?.result??result;
         const diagnostic=typeof providerMessage==="string"?providerMessage:"INVALID_CREATE_BILL_RESPONSE";
@@ -219,7 +227,7 @@ export async function paymentRoute(request,url,env){
       }
       const billCode=String(result[0].BillCode);
       await env.DB.prepare("UPDATE commerce_orders SET bill_code=?,updated_at=? WHERE id=? AND status='pending'").bind(billCode,new Date().toISOString(),orderId).run();
-      return reply({success:true,order_id:orderId,bill_code:billCode,payment_url:base+"/"+encodeURIComponent(billCode),amount_minor:total,currency:"MYR"});
+      return reply({success:true,order_id:orderId,bill_code:billCode,payment_url:base+"/"+encodeURIComponent(billCode),amount_minor:paidTotal,currency:"MYR",free_books_granted:freeBooks.length,free_order_id:freeOrderId,free_books_message:freeBooks.length?"Buku percuma telah dimasukkan ke My Library dan tidak bergantung pada pembayaran buku berbayar.":null});
     }catch(error){
       await env.DB.prepare("UPDATE commerce_orders SET status='failed',updated_at=? WHERE id=? AND status='pending'").bind(new Date().toISOString(),orderId).run();
       console.error("ILMU365 ToyyibPay create bill failed",{diagnostic:clean(error?.message??"UNKNOWN",220)});
