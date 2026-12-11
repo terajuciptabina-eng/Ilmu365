@@ -93,6 +93,23 @@ test("public share image is normalized to a crawler-friendly 1200x630 JPEG", asy
   assert.deepEqual(transformOptions, { width: 1200, height: 630, fit: "pad", background: "#ffffff" });
   assert.deepEqual(outputOptions, { format: "image/jpeg", quality: 80 });
 });
+
+test("public cover thumbnail is transformed to cached WebP without changing the original endpoint", async () => {
+  let transformOptions;
+  let outputOptions;
+  const imageEnv = {
+    ...env,
+    EBOOKS_BUCKET: { async get(key) { assert.equal(key, "covers/book/cover.webp"); return { body: new ReadableStream({ start(controller) { controller.enqueue(new Uint8Array([1, 2, 3])); controller.close(); } }), httpMetadata: { contentType: "image/webp" } }; } },
+    IMAGES: { input(stream) { assert.ok(stream); return { transform(options) { transformOptions = options; return this; }, output(options) { outputOptions = options; return { async response({ headers }) { return new Response(new Uint8Array([0x52, 0x49, 0x46, 0x46]), { headers: { ...headers, "content-type": "image/webp" } }); } }; } }; } },
+    DB: { prepare(sql) { return { bind(id) { assert.equal(id, "00000000-0000-4000-8000-000000000001"); return this; }, async first() { assert.ok(sql.includes("SELECT cover_path")); return { cover_path: "covers/book/cover.webp" }; } }; } }
+  };
+  const response = await worker.fetch(new Request(api("/api/books/00000000-0000-4000-8000-000000000001/cover?v=2026&size=thumbnail")), imageEnv);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-type"), "image/webp");
+  assert.equal(response.headers.get("cache-control"), "public, max-age=86400, s-maxage=2592000, stale-while-revalidate=604800");
+  assert.deepEqual(transformOptions, { width: 360, height: 540, fit: "contain", background: "#ffffff" });
+  assert.deepEqual(outputOptions, { format: "image/webp", quality: 78 });
+});
 test("public book shortlink does not reveal unpublished books", async () => {
   const missingEnv = { ...env, DB: { prepare() { return { bind() { return this; }, async first() { return null; } }; } } };
   const response = await worker.fetch(new Request(api("/b/draf-buku-12345678")), missingEnv);
@@ -105,6 +122,8 @@ test("public catalogue includes canonical book shortlinks without exposing priva
   const response = await worker.fetch(new Request(api("/api/books")), catalogueEnv);
   const body = await response.json();
   assert.equal(body.books[0].share_url, "https://api.example.com/b/buku-uji-00000000?v=2");
+  assert.equal(body.books[0].cover_url, "https://api.example.com/api/books/00000000-0000-4000-8000-000000000001/cover?v=2026-12-10T00%3A00%3A00.000Z");
+  assert.equal(body.books[0].cover_thumbnail_url, body.books[0].cover_url + "&size=thumbnail");
   assert.equal(Object.hasOwn(body.books[0], "private_ebook_key"), false);
   assert.equal(Object.hasOwn(body.books[0], "cover_path"), false);
 });

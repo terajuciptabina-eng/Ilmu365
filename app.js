@@ -36,8 +36,8 @@ function renderHeroBooks(){
   }
   const positions=['hero-book-back','hero-book-mid','hero-book-front'];
   stack.innerHTML=latest.map((book,index)=>{
-    const image=book.cover_image
-      ? '<img src="'+safe(book.cover_image)+'" alt="Kulit buku '+safe(book.title)+'" loading="eager" decoding="async">'
+    const image=(book.cover_thumbnail_image||book.cover_image)
+      ? '<img src="'+safe(book.cover_thumbnail_image||book.cover_image)+'" alt="Kulit buku '+safe(book.title)+'" loading="eager" decoding="async">'
       : '<span class="hero-book-missing">Kulit buku belum dimuat naik</span>';
     return '<button class="hero-real-book '+positions[index]+'" type="button" data-hero-book="'+safe(book.id)+'" aria-label="Lihat buku '+safe(book.title)+'">'+image+'<span class="hero-book-title">'+safe(book.title)+'</span></button>';
   }).join('');
@@ -51,7 +51,7 @@ function renderHeroBooks(){
     button.prepend(missing);
   },{once:true}));
 }
-function cover(book){if(book.cover_image)return '<div class="cover cover-image-only"><img class="cover-image" src="'+safe(book.cover_image)+'" alt="Kulit buku '+safe(book.title)+'" loading="lazy"></div>';return '<div class="cover cover-'+Math.min(8,Math.max(1,Number(book.cover)||1))+'"><small>ILMU 365 · E-BOOK</small><b>'+safe(book.title)+'</b><em>ILMU BAHARU SETIAP HARI</em></div>'}
+function cover(book,fullSize=false){const image=fullSize?(book.cover_original_image||book.cover_image):(book.cover_thumbnail_image||book.cover_image);if(image)return '<div class="cover cover-image-only"><img class="cover-image" src="'+safe(image)+'" alt="Kulit buku '+safe(book.title)+'" loading="'+(fullSize?'eager':'lazy')+'" decoding="async"></div>';return '<div class="cover cover-'+Math.min(8,Math.max(1,Number(book.cover)||1))+'"><small>ILMU 365 · E-BOOK</small><b>'+safe(book.title)+'</b><em>ILMU BAHARU SETIAP HARI</em></div>'}
 function getVisibleBooks(){
   let books=[...state.books];
   if(state.filter==='popular')books=books.filter(book=>book.is_featured===true||book.is_featured===1||book.tag==='popular');
@@ -127,7 +127,7 @@ function renderCategories(){
 }
 function openBook(id){
   const book=state.books.find(item=>item.id===id);if(!book)return;
-  $('#book-dialog-content').innerHTML='<div class="dialog-book"><div class="dialog-cover">'+cover(book)+'</div><div class="dialog-details"><div class="eyebrow">'+safe(book.category)+'</div><h3 id="dialog-book-title">'+safe(book.title)+'</h3><small>Oleh '+safe(book.author)+'</small><p>'+safe(book.description)+'</p><div class="price">'+(Number(book.price)===0&&book.availability!=='editorial_review'?'PERCUMA':money(book.price))+'</div></div></div>';
+  $('#book-dialog-content').innerHTML='<div class="dialog-book"><div class="dialog-cover">'+cover(book,true)+'</div><div class="dialog-details"><div class="eyebrow">'+safe(book.category)+'</div><h3 id="dialog-book-title">'+safe(book.title)+'</h3><small>Oleh '+safe(book.author)+'</small><p>'+safe(book.description)+'</p><div class="price">'+(Number(book.price)===0&&book.availability!=='editorial_review'?'PERCUMA':money(book.price))+'</div></div></div>';
   const purchaseAction=book.availability==='available'?'<button class="button button-dark" type="button" data-dialog-add="'+safe(book.id)+'">Tambah ke troli <span>→</span></button>':book.availability==='editorial_review'?'<p class="editorial-notice" role="status">Buku ini belum dibuka untuk jualan. Semakan editorial masih berjalan.</p>':'<p class="editorial-notice" role="status">Buku ini belum tersedia untuk pembelian. Fail e-buku peribadi atau proses penerbitan belum lengkap.</p>';
   $('#book-dialog-action').innerHTML='<div class="book-dialog-actions">'+purchaseAction+'<div class="book-share-actions"><button class="button button-outline" type="button" data-share-book="'+safe(book.id)+'">Kongsi buku</button><button class="button button-outline" type="button" data-copy-book="'+safe(book.id)+'">Salin pautan</button></div></div>';
   $('#book-dialog').showModal();$('#book-dialog-content').scrollTop=0;
@@ -251,7 +251,7 @@ async function loadCatalogue(){
     if(!booksResponse.ok||!categoriesResponse.ok)throw new Error('API katalog tidak dapat dicapai.');
     const [bookPayload,categoryPayload]=await Promise.all([booksResponse.json(),categoriesResponse.json()]);
     if(!Array.isArray(bookPayload.books)||!Array.isArray(categoryPayload.categories))throw new Error('Struktur respons API tidak sah.');
-    const liveBooks=bookPayload.books.map((book,index)=>({...book,price:Number(book.price_minor)/100,cover:(index%8)+1,cover_image:book.cover_url||null,is_featured:Number(book.is_featured)===1}));
+    const liveBooks=bookPayload.books.map((book,index)=>({...book,price:Number(book.price_minor)/100,cover:(index%8)+1,cover_image:book.cover_thumbnail_url||book.cover_url||null,cover_thumbnail_image:book.cover_thumbnail_url||null,cover_original_image:book.cover_url||null,is_featured:Number(book.is_featured)===1}));
     return {
       books:liveBooks,
       categories:categoryPayload.categories.map(category=>category.name)
