@@ -34,7 +34,7 @@ function renderHeroBooks(){
     stack.innerHTML='<p class="hero-books-empty">Buku terbaharu akan dipaparkan di sini.</p>';
     return;
   }
-  const positions=['hero-book-back','hero-book-mid','hero-book-front'];
+  const positions=['hero-book-front','hero-book-mid','hero-book-back'];
   stack.innerHTML=latest.map((book,index)=>{
     const image=(book.cover_thumbnail_image||book.cover_image)
       ? '<img src="'+safe(book.cover_thumbnail_image||book.cover_image)+'" alt="Kulit buku '+safe(book.title)+'" loading="eager" decoding="async">'

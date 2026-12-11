@@ -113,7 +113,7 @@ test("live catalogue does not depend on an unused demo catalogue fetch", () => {
 test("storefront cache keys invalidate the stale pre-fix JavaScript and CSS assets", () => {
   const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.ok(page.includes("styles.css?v=20261211-readable-type-cover-thumbnails"));
-  assert.ok(page.includes("app.js?v=20261211-readable-type-cover-thumbnails"));
+  assert.ok(page.includes("app.js?v=20261211-latest-book-front"));
   assert.ok(!page.includes("20261210-hero-cover-sizing"));
   assert.ok(!page.includes("20261210-latest-three-covers"));
 });
@@ -154,6 +154,7 @@ test("homepage hero renders the three latest published books from real catalogue
   assert.ok(app.includes("function renderHeroBooks()"));
   assert.ok(app.includes(".filter(book=>book.published_at)"));
   assert.ok(app.includes(".slice(0,3)"));
+  assert.ok(app.includes("const positions=['hero-book-front','hero-book-mid','hero-book-back']"), 'the newest published book must occupy the front layer');
   assert.ok(app.includes("book.cover_image"));
   assert.ok(app.includes("data-hero-book"));
   assert.ok(app.includes("try{renderBooks();}catch(error)"));
