@@ -135,14 +135,19 @@ test("mobile account navigation reflects the authenticated customer session", ()
   assert.ok(html.includes('class="mobile-account-link"'));
 });
 
-test("My Library binds all book actions to a collection selector and supports protected reading", () => {
-  assert.ok(app.includes("$$('[data-library-read]').forEach"));
-  assert.ok(app.includes("$$('[data-library-download]').forEach"));
+test("My Library opens the authenticated PDF in a paginated canvas reader on mobile browsers", () => {
+  assert.ok(app.includes("$('[data-library-read]').forEach"));
+  assert.ok(app.includes("$('[data-library-download]').forEach"));
   assert.ok(app.includes("customerRequest('/api/customer/books/'"));
-  assert.ok(app.includes("URL.createObjectURL(blob)"));
-  assert.ok(app.includes("$('#reader-frame').src=activeReaderUrl"));
+  assert.ok(app.includes("pdfjs.getDocument({data:bytes,isEvalSupported:false})"));
+  assert.ok(app.includes("activePdfDocument.numPages"));
+  assert.ok(app.includes("function renderReaderPage("));
+  assert.ok(app.includes("reader-page-host"));
   assert.ok(html.includes('id="reader-dialog"'));
-  assert.ok(html.includes('id="reader-frame"'));
+  assert.ok(html.includes('id="reader-canvas"'));
+  assert.ok(html.includes('id="reader-prev"'));
+  assert.ok(html.includes('id="reader-next"'));
+  assert.ok(!html.includes('id="reader-frame"'));
   assert.ok(!app.includes("$('[data-library-book]').forEach"));
 });
 
