@@ -54,7 +54,7 @@ test("Zoho Mail API refreshes OAuth token and sends HTML from the configured mai
   }
 });
 
-test("paid order queues one buyer receipt and one aggregated notice per registered publisher", async () => {
+test("paid order queues one buyer receipt and aggregated notices for assigned authors and active super admins", async () => {
   const order = {
     id: "order-123",
     customer_name: "Buyer Example",
@@ -80,7 +80,9 @@ test("paid order queues one buyer receipt and one aggregated notice per register
           return sql.includes("FROM commerce_orders WHERE id=?") ? order : null;
         },
         async all() {
-          return sql.includes("FROM commerce_order_items oi JOIN books b") ? { results: rows } : { results: [] };
+          if (sql.includes("FROM commerce_order_items oi JOIN books b")) return { results: rows };
+          if (sql.includes("FROM admin_users WHERE role='super_admin'")) return { results: [{ email: "admin@example.com", display_name: "Admin" }] };
+          return { results: [] };
         }
       };
     },
