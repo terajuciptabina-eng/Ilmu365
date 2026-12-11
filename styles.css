@@ -178,7 +178,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .cart-items{flex:1;overflow:auto;padding:12px 0}
 .cart-empty{text-align:center;color:#89919a;padding:55px 15px;line-height:1.8;font-size:13px}
 .cart-row{display:flex;align-items:center;gap:13px;padding:13px 0;border-bottom:1px solid var(--line)}
-.cart-mini-cover{width:48px;height:62px;flex:0 0 auto;display:grid;place-items:center;color:#e8d9b8;background:#263e55;font:600 13px var(--serif)}
+.cart-mini-cover{width:48px;height:62px;flex:0 0 auto;display:block;object-fit:cover;object-position:center;background:#263e55;border:0}.cart-mini-cover[aria-hidden="true"]{display:grid;place-items:center;color:#e8d9b8;font:600 13px var(--serif)}
 .cart-row-info{flex:1;min-width:0}.cart-row-info b,.cart-row-info small,.cart-row-info strong{display:block}
 .cart-row-info b{font:600 13px var(--serif)}.cart-row-info small{font-size:10px;color:#87919b;margin-top:3px}.cart-row-info strong{font-size:12px;margin-top:6px}
 .cart-row-controls{display:flex;align-items:center;gap:7px}
