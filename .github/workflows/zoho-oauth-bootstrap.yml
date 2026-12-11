@@ -1,0 +1,93 @@
+name: Bootstrap Zoho Mail credentials to Cloudflare Worker
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ilmu365-zoho-oauth-bootstrap
+  cancel-in-progress: false
+
+jobs:
+  configure-zoho:
+    name: Exchange Zoho code and configure Worker secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate required credentials
+        env:
+          CLIENT_ID: ${{ secrets.ILMU365_ZOHO_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.ILMU365_ZOHO_CLIENT_SECRET }}
+          AUTH_CODE: ${{ secrets.ILMU365_ZOHO_AUTH_CODE }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          for key in CLIENT_ID CLIENT_SECRET AUTH_CODE CF_TOKEN CF_ACCOUNT; do
+            if [ -z "${!key}" ]; then
+              echo "::error::A required GitHub Actions secret is missing: $key"
+              exit 1
+            fi
+          done
+
+      - name: Exchange authorization code without exposing tokens
+        id: exchange
+        env:
+          CLIENT_ID: ${{ secrets.ILMU365_ZOHO_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.ILMU365_ZOHO_CLIENT_SECRET }}
+          AUTH_CODE: ${{ secrets.ILMU365_ZOHO_AUTH_CODE }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          response="$(curl --fail --silent --show-error --request POST \
+            --data-urlencode "grant_type=authorization_code" \
+            --data-urlencode "client_id=$CLIENT_ID" \
+            --data-urlencode "client_secret=$CLIENT_SECRET" \
+            --data-urlencode "code=$AUTH_CODE" \
+            https://accounts.zoho.com/oauth/v2/token)"
+          access_token="$(printf '%s' "$response" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s);if(!j.access_token||!j.refresh_token)process.exit(2);process.stdout.write(j.access_token)})")"
+          refresh_token="$(printf '%s' "$response" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s);if(!j.refresh_token)process.exit(2);process.stdout.write(j.refresh_token)})")"
+          echo "::add-mask::$access_token"
+          echo "::add-mask::$refresh_token"
+          {
+            echo "access_token=$access_token"
+            echo "refresh_token=$refresh_token"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Discover Zoho Mail Account ID
+        id: account
+        env:
+          ACCESS_TOKEN: ${{ steps.exchange.outputs.access_token }}
+        run: |
+          set -euo pipefail
+          response="$(curl --fail --silent --show-error \
+            -H "Authorization: Zoho-oauthtoken $ACCESS_TOKEN" \
+            https://mail.zoho.com/api/accounts)"
+          account_id="$(printf '%s' "$response" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s);const a=j.data?.[0]||j.accounts?.[0];const id=a?.accountId||a?.account_id;if(!id)process.exit(2);process.stdout.write(String(id))})")"
+          echo "account_id=$account_id" >> "$GITHUB_OUTPUT"
+
+      - name: Configure production Worker secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ZOHO_CLIENT_ID: ${{ secrets.ILMU365_ZOHO_CLIENT_ID }}
+          ZOHO_CLIENT_SECRET: ${{ secrets.ILMU365_ZOHO_CLIENT_SECRET }}
+          ZOHO_REFRESH_TOKEN: ${{ steps.exchange.outputs.refresh_token }}
+          ZOHO_ACCOUNT_ID: ${{ steps.account.outputs.account_id }}
+        run: |
+          set -euo pipefail
+          for key in ZOHO_CLIENT_ID ZOHO_CLIENT_SECRET ZOHO_REFRESH_TOKEN ZOHO_ACCOUNT_ID; do
+            printf '%s' "${!key}" | npx --yes wrangler@4 secret put "$key" --name ilmu365-api
+          done
+          echo "Zoho Mail credentials configured on production Worker. Values were not printed."
+
+      - name: Verify Worker secret names only
+        run: |
+          echo "Configured Worker secret names: ZOHO_CLIENT_ID, ZOHO_CLIENT_SECRET, ZOHO_REFRESH_TOKEN, ZOHO_ACCOUNT_ID"
