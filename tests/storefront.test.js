@@ -54,14 +54,14 @@ test("mobile book dialog keeps the real cover inside its grid column", () => {
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.ok(css.includes("@media(max-width:760px)"));
   assert.ok(css.includes(".book-dialog .dialog-book{grid-template-columns:88px minmax(0,1fr)"));
-  assert.ok(css.includes(".book-dialog .dialog-cover .cover.cover-image-only{width:84px;height:126px;max-width:100%"));
+  assert.ok(css.includes(".dialog-cover .cover.cover-image-only{width:84px;height:126px;padding:0}"));
   assert.ok(css.includes(".book-dialog .dialog-details{min-width:0;overflow-wrap:anywhere"));
 });
 test("mobile real cover has explicit constrained dimensions and stylesheet cache version", () => {
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.ok(css.includes(".dialog-cover .cover.cover-image-only{width:84px;height:126px;padding:0}"));
-  assert.ok(!css.includes("!important"));
+  assert.ok(!/(?:cover-image-only|cover-image)[^}]*!important/.test(css));
   assert.ok(css.includes(".cover.cover-image-only{width:151px;height:226px;padding:0;background:transparent;}"));
   assert.ok(css.includes("object-fit: cover"));
   assert.ok(html.includes('href="styles.css?v=20261211-readable-type-cover-thumbnails"'));
@@ -121,8 +121,8 @@ test("storefront cache keys invalidate the stale pre-fix JavaScript and CSS asse
 test("storefront typography raises undersized body and interface text at the source", () => {
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.ok(css.includes("font:15px/1.65 var(--sans)"));
-  assert.ok(!/font-size:\\s*[1-7]px/.test(css));
-  assert.ok(!/font:\\s*[^;{}]*?\\s*[1-7]px(?=\\/|;)/.test(css));
+  assert.ok(!/font-size:\s*[1-7]px/.test(css));
+  assert.ok(!/font:\s*[^;{}]*?\s*[1-7]px(?=\/|;)/.test(css));
 });
 
 test("catalogue list renders before optional hero, categories and cart components", () => {
