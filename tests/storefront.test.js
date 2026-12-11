@@ -132,7 +132,7 @@ test("cart enforces one copy per e-book title", () => {
   assert.match(app, /state\.cart\.length/);
   assert.match(app, /1 salinan/);
   assert.match(app, /money\(Number\(book\.price\)\)/);
-  assert.match(app, /Setiap judul e-buku hanya boleh satu salinan/);
+  assert.match(app, /Setiap judul e-buku hanya satu salinan/);
 });
 
 test("cart rows render the real book thumbnail when available and keep a fallback", () => {
