@@ -535,7 +535,12 @@ test("Published books with RM0 or a positive price can complete checkout; free b
   assert.match(source, /!b\.private_ebook_key/);
   assert.match(source, /Number\(b\.price_set\)!==1/);
   assert.match(source, /Number\(b\.price_minor\)<0/);
-  assert.match(source, /if\(total===0\)/);
+  assert.match(source, /const freeBooks=found\.results\.filter/);
+  assert.match(source, /const paidBooks=found\.results\.filter/);
+  assert.match(source, /if\(!paidBooks\.length\)/);
+  assert.match(source, /free_books_granted/);
+  assert.match(source, /new Set\(ids\)\.size!==ids\.length/);
+  assert.doesNotMatch(source, /if\(total===0\)/);
   assert.match(source, /free:true/);
   assert.match(source, /commerce_entitlements/);
   assert.match(source, /activePaymentConfig\(env\)/);
