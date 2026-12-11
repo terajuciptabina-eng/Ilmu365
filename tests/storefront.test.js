@@ -12,7 +12,7 @@ test("mobile navigation exposes customer account access and opens the existing a
   assert.match(app, /\$\(\x27\.mobile-account-link\x27\)\.addEventListener\(\x27click\x27/);
   assert.match(app, /\$\(\x27#account-dialog\x27\)\.showModal\(\);renderCustomerAccount\(\)/);
   assert.match(css, /\.desktop-nav \.mobile-account-link\{display:flex/);
-  assert.match(page, /app\.js\?v=20261211-pdfjs-reader/);
+  assert.match(page, /app\.js\?v=20261212-persistent-customer-cookie/);
 });
 test("catalogue contains the agreed 30 unique subject categories", () => {
   assert.equal(categories.length, 30);
