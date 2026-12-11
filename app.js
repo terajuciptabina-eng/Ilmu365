@@ -84,12 +84,12 @@ async function loadCustomerLibrary(){
     const coverUrl=apiBase()+'/api/books/'+encodeURIComponent(book.id)+'/cover?size=thumbnail';
     return '<article class="library-book"><div class="library-book-cover"><img src="'+safe(coverUrl)+'" alt="Kulit buku '+safe(book.title)+'" loading="lazy" decoding="async"><span class="library-cover-fallback" aria-hidden="true">ILMU<br>365</span></div><div class="library-book-content"><b>'+safe(book.title)+'</b><small>'+safe(book.author||'')+'</small><div class="library-book-actions"><button class="button button-dark" type="button" data-library-read="'+safe(book.id)+'">Baca buku</button><button class="button button-outline" type="button" data-library-download="'+safe(book.id)+'">Muat turun PDF</button></div></div></article>';
   }).join('');
-  $('.library-book-cover img',list).forEach(image=>image.addEventListener('error',()=>image.closest('.library-book-cover').classList.add('cover-unavailable'),{once:true}));
-  $('[data-library-read]').forEach(button=>button.addEventListener('click',()=>{
+  $$('.library-book-cover img',list).forEach(image=>image.addEventListener('error',()=>image.closest('.library-book-cover').classList.add('cover-unavailable'),{once:true}));
+  $$('[data-library-read]').forEach(button=>button.addEventListener('click',()=>{
     const book=data.books.find(item=>item.id===button.dataset.libraryRead);
     openCustomerReader(button.dataset.libraryRead,book?.title||'ILMU 365',button);
   }));
-  $('[data-library-download]').forEach(button=>button.addEventListener('click',()=>downloadCustomerPdf(button.dataset.libraryDownload,button)));
+  $$('[data-library-download]').forEach(button=>button.addEventListener('click',()=>downloadCustomerPdf(button.dataset.libraryDownload,button)));
 }
 async function renderCustomerAccount(){showAccountError('');try{const me=await customerRequest('/api/customer/auth/me');updateCustomerNavigation(true);$('#account-auth-panel').hidden=true;$('#customer-library-panel').hidden=false;$('#customer-greeting').textContent='Hai, '+me.user.name+' ('+me.user.email+')';await loadCustomerLibrary();}catch(error){updateCustomerNavigation(false);$('#account-auth-panel').hidden=false;$('#customer-library-panel').hidden=true;showAccountMode('login');showAccountError('Sila log masuk untuk mengakses My Library.');}}
 
