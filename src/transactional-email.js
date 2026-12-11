@@ -206,7 +206,7 @@ export async function queuePaidOrderNotifications(orderId, env, paymentDetails =
         "INSERT OR IGNORE INTO commerce_email_outbox(id,order_id,notification_type,recipient_email,payload_json,status,attempt_count,next_attempt_at,created_at,updated_at) VALUES(?,?,?,?,?,'pending',0,?,?,?)"
       ).bind(crypto.randomUUID(), order.id, "author_sale", email, JSON.stringify(payload), now, now, now));
     }
-    const adminResult = await env.DB.prepare("SELECT email,display_name FROM admin_users WHERE role='super_admin' AND is_active=1 ORDER BY email").all();
+    const adminResult = await env.DB.prepare("SELECT email,display_name FROM admin_users WHERE role IN ('super_admin','publisher') AND is_active=1 ORDER BY email").all();
     const adminPayload = { order_id: order.id, customer_name: order.customer_name, seller_name: "Pasukan ILMU 365", total_minor: Number(order.subtotal_minor || 0), items: items.map(({title,quantity,line_total_minor})=>({title,quantity,line_total_minor})) };
     for (const admin of adminResult.results || []) {
       if (!admin.email) continue;
