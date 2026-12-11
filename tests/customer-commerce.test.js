@@ -26,6 +26,20 @@ test("customer sessions are expiring, signed and revocable", () => {
   assert.match(auth, /session_version=session_version\+1/);
 });
 
+test("customer sessions persist in a Secure HttpOnly cookie and renew before expiry", () => {
+  assert.match(auth, /__Host-ilmu365_customer_session/);
+  assert.match(auth, /HttpOnly; Secure; SameSite=Lax/);
+  assert.match(auth, /Max-Age=/);
+  assert.match(auth, /readCustomerSessionCookie\(request\)/);
+  assert.match(auth, /tokenNeedsRefresh\(cookieToken\)/);
+  assert.match(auth, /set-cookie.*customerSessionCookie/s);
+  assert.match(auth, /clearCustomerSessionCookie/);
+  assert.doesNotMatch(auth, /token:\s*await issueToken/);
+  assert.match(app, /credentials:'same-origin'/);
+  assert.doesNotMatch(app, /sessionStorage\.getItem\(['"]ilmu365-customer-session/);
+  assert.doesNotMatch(app, /authorization:['"]Bearer /);
+});
+
 test("customer registration and login apply input validation and throttling", () => {
   assert.match(auth, /customer_login_attempts/);
   assert.match(auth, /display_name,phone,is_active/);
