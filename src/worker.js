@@ -62,7 +62,16 @@ async function publicBooks(url, env) {
   const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM books b WHERE " + where).bind(...bindings).first();
   const sql = "SELECT b.id, b.slug, b.title, b.author, b.category_slug, c.name AS category, b.description, b.price_minor, b.price_set, b.is_featured, b.currency, b.cover_path, b.sample_path, b.published_at, b.updated_at, CASE WHEN b.price_set = 1 AND b.price_minor > 0 AND b.private_ebook_key IS NOT NULL AND b.private_ebook_key != '' AND (b.rights_confirmed = 1 OR EXISTS (SELECT 1 FROM admin_audit aa WHERE aa.resource_type = 'book' AND aa.resource_id = b.id AND aa.action = 'book.god_mode_override' AND aa.details_json LIKE '%to_status%published%')) THEN 'available' ELSE 'unavailable' END AS availability FROM books b JOIN categories c ON c.slug = b.category_slug WHERE " + where + " ORDER BY b.published_at DESC LIMIT ? OFFSET ?";
   const { results } = await env.DB.prepare(sql).bind(...bindings, limit, offset).all();
-  return json({ books: results.map(({ cover_path, ...book }) => ({ ...book, cover_url: cover_path ? url.origin + "/api/books/" + book.id + "/cover?v=" + encodeURIComponent(book.updated_at || book.published_at || "") : null, share_url: url.origin + "/b/" + encodeURIComponent(book.slug) + "?v=2" })), pagination: { total: count.total, limit, offset } }, 200, { "cache-control": "public, max-age=60, s-maxage=300" });
+  return json({ books: results.map(({ cover_path, ...book }) => {
+    const coverVersion = encodeURIComponent(book.updated_at || book.published_at || "");
+    const coverEndpoint = url.origin + "/api/books/" + book.id + "/cover?v=" + coverVersion;
+    return {
+      ...book,
+      cover_url: cover_path ? coverEndpoint : null,
+      cover_thumbnail_url: cover_path ? coverEndpoint + "&size=thumbnail" : null,
+      share_url: url.origin + "/b/" + encodeURIComponent(book.slug) + "?v=2"
+    };
+  }), pagination: { total: count.total, limit, offset } }, 200, { "cache-control": "public, max-age=60, s-maxage=300" });
 }
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
@@ -97,7 +106,7 @@ async function publicBookShareImage(id, env) {
   }});
 }
 
-async function publicBookCover(id, env) {
+async function publicBookCover(id, env, url) {
   if (!env.EBOOKS_BUCKET) return json({ error: "Storan imej belum tersedia." }, 503);
   const book = await env.DB.prepare("SELECT cover_path FROM books WHERE id = ?").bind(id).first();
   if (!book?.cover_path || !book.cover_path.startsWith("covers/")) return json({ error: "Cover buku belum tersedia." }, 404);
@@ -105,9 +114,19 @@ async function publicBookCover(id, env) {
   if (!object) return json({ error: "Fail cover tidak ditemui." }, 404);
   const contentType = object.httpMetadata?.contentType || object.customMetadata?.contentType || "application/octet-stream";
   if (!["image/jpeg", "image/png", "image/webp"].includes(contentType)) return json({ error: "Format cover tidak sah." }, 415);
+  if (url.searchParams.get("size") === "thumbnail" && env.IMAGES) {
+    const thumbnail = await env.IMAGES.input(object.body)
+      .transform({ width: 360, height: 540, fit: "contain", background: "#ffffff" })
+      .output({ format: "image/webp", quality: 78 });
+    return thumbnail.response({ headers: {
+      "cache-control": "public, max-age=86400, s-maxage=2592000, stale-while-revalidate=604800",
+      "x-content-type-options": "nosniff",
+      "access-control-allow-origin": "*"
+    }});
+  }
   return new Response(object.body, { status: 200, headers: {
     "content-type": contentType,
-    "cache-control": "public, max-age=300, stale-while-revalidate=86400",
+    "cache-control": "public, max-age=86400, s-maxage=2592000, stale-while-revalidate=604800",
     "x-content-type-options": "nosniff"
   }});
 }
@@ -458,7 +477,7 @@ export default {
       if (publicShareImageMatch && request.method === "GET") return publicBookShareImage(publicShareImageMatch[1], env);
       const publicCoverMatch = path.match(/^\/api\/books\/([a-f0-9-]{36})\/cover$/i);
       if (publicCoverMatch && request.method === "GET") {
-        const result = await publicBookCover(publicCoverMatch[1], env);
+        const result = await publicBookCover(publicCoverMatch[1], env, url);
         return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
       }
       if (path.startsWith("/api/customer/")) {
