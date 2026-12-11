@@ -60,11 +60,11 @@ test("mobile book dialog keeps the real cover inside its grid column", () => {
 test("mobile real cover has explicit constrained dimensions and stylesheet cache version", () => {
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.ok(css.includes("dialog.book-dialog .dialog-book .dialog-cover > .cover.cover-image-only"));
-  assert.ok(css.includes("width: 84px !important"));
-  assert.ok(css.includes("height: 126px !important"));
+  assert.ok(css.includes(".dialog-cover .cover.cover-image-only{width:84px;height:126px;padding:0}"));
+  assert.ok(!css.includes("!important"));
+  assert.ok(css.includes(".cover.cover-image-only{width:151px;height:226px;padding:0;background:transparent;}"));
   assert.ok(css.includes("object-fit: cover"));
-  assert.ok(html.includes('href="styles.css?v=20261210-catalogue-first-load"'));
+  assert.ok(html.includes('href="styles.css?v=20261211-readable-type-cover-thumbnails"'));
 });
 test("ILM009 shows confirmed RM9.90 while remaining unavailable for purchase in editorial review", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
@@ -78,7 +78,10 @@ test("ILM009 shows confirmed RM9.90 while remaining unavailable for purchase in 
 });
 test("production API catalogue never exposes static demonstration books for purchase", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
-  assert.ok(app.includes("cover_image:book.cover_url||null"));
+  assert.ok(app.includes("cover_image:book.cover_thumbnail_url||book.cover_url||null"));
+  assert.ok(app.includes("cover_original_image:book.cover_url||null"));
+  assert.ok(app.includes("cover(book,true)"));
+  assert.ok(app.includes("book.cover_thumbnail_image||book.cover_image"));
   assert.ok(app.includes("books:liveBooks,"));
   assert.ok(!app.includes("books:[...liveBooks,...demoBooks.filter"));
   assert.ok(!app.includes("const demoResponse=await fetch"));
@@ -109,10 +112,17 @@ test("live catalogue does not depend on an unused demo catalogue fetch", () => {
 });
 test("storefront cache keys invalidate the stale pre-fix JavaScript and CSS assets", () => {
   const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.ok(page.includes("styles.css?v=20261210-catalogue-first-load"));
-  assert.ok(page.includes("app.js?v=20261210-catalogue-first-load"));
+  assert.ok(page.includes("styles.css?v=20261211-readable-type-cover-thumbnails"));
+  assert.ok(page.includes("app.js?v=20261211-readable-type-cover-thumbnails"));
   assert.ok(!page.includes("20261210-hero-cover-sizing"));
   assert.ok(!page.includes("20261210-latest-three-covers"));
+});
+
+test("storefront typography raises undersized body and interface text at the source", () => {
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.ok(css.includes("font:15px/1.65 var(--sans)"));
+  assert.ok(!/font-size:\\s*[1-7]px/.test(css));
+  assert.ok(!/font:\\s*[^;{}]*?\\s*[1-7]px(?=\\/|;)/.test(css));
 });
 
 test("catalogue list renders before optional hero, categories and cart components", () => {
