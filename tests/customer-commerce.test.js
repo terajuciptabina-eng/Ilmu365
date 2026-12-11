@@ -104,6 +104,15 @@ test("customer account schema links orders and entitlements to the account", () 
   assert.ok(!worker.includes("SELECT DISTINCT b.id, b.slug, b.title"));
 });
 
+test("account dialog shows only one primary login or registration action", () => {
+  assert.ok(html.includes('id="account-mode-toggle"'));
+  assert.ok(!html.includes('id="account-show-login"'));
+  assert.ok(!html.includes('id="account-show-register"'));
+  assert.match(app, /Belum ada akaun\\? Daftar akaun/);
+  assert.match(app, /Sudah ada akaun\\? Log masuk/);
+  assert.ok(app.includes("$('#account-mode-toggle').addEventListener"));
+});
+
 test("storefront exposes registration, login, logout and My Library", () => {
   for (const id of ["customer-login-form", "customer-register-form", "customer-logout", "customer-library-list"]) assert.ok(html.includes(id));
   assert.match(app, /\/api\/customer\/auth\/register/);
