@@ -116,6 +116,16 @@ test("storefront exposes registration, login, logout and My Library", () => {
   assert.match(app, /\/api\/customer\/library/);
 });
 
+test("mobile account navigation reflects the authenticated customer session", () => {
+  assert.match(app, /function updateCustomerNavigation\\(isAuthenticated\\)/);
+  assert.match(app, /isAuthenticated\\?'My Library':'Log masuk \\/ Daftar akaun'/);
+  assert.match(app, /async function syncCustomerNavigation\\(\\)/);
+  assert.match(app, /await syncCustomerNavigation\\(\\)/);
+  assert.match(app, /updateCustomerNavigation\\(true\\)/);
+  assert.match(app, /updateCustomerNavigation\\(false\\)/);
+  assert.ok(html.includes('class="mobile-account-link"'));
+});
+
 test("My Library binds all book actions to a collection selector and supports protected reading", () => {
   assert.ok(app.includes("$$('[data-library-read]').forEach"));
   assert.ok(app.includes("$$('[data-library-download]').forEach"));
