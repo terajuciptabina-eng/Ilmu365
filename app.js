@@ -10,6 +10,18 @@ let customerToken=sessionStorage.getItem(customerTokenKey)||'';
 const apiBase=()=>String(window.ILMU365_CONFIG?.apiBase||'').replace(/\/$/,'');
 async function customerRequest(path,options={}){const headers={...(options.headers||{}),authorization:'Bearer '+customerToken};const response=await fetch(apiBase()+path,{...options,headers});const data=options.raw?response:await response.json().catch(()=>({error:'Respons pelayan tidak sah.'}));if(!response.ok)throw new Error(data.error||'Permintaan gagal.');return data;}
 function setCustomerToken(token){customerToken=token||'';if(customerToken)sessionStorage.setItem(customerTokenKey,customerToken);else sessionStorage.removeItem(customerTokenKey);}
+function updateCustomerNavigation(isAuthenticated){
+  const label=isAuthenticated?'My Library':'Log masuk / Daftar akaun';
+  const mobileLink=$('.mobile-account-link');
+  const accountButton=$('.account-open');
+  if(mobileLink){mobileLink.textContent=label;mobileLink.setAttribute('aria-label',isAuthenticated?'Buka My Library akaun ILMU 365':'Log masuk atau daftar akaun ILMU 365');}
+  if(accountButton){accountButton.textContent=isAuthenticated?'My Library':'Akaun';accountButton.setAttribute('aria-label',isAuthenticated?'Buka My Library':'Log masuk atau daftar akaun');}
+}
+async function syncCustomerNavigation(){
+  if(!customerToken){updateCustomerNavigation(false);return false;}
+  try{await customerRequest('/api/customer/auth/me');updateCustomerNavigation(true);return true;}
+  catch{setCustomerToken('');updateCustomerNavigation(false);return false;}
+}
 function showAccountError(message){$('#account-error').textContent=message||'';}
 function showAccountMode(mode){const forms={login:'#customer-login-form',register:'#customer-register-form',verify:'#customer-verification-form',forgot:'#customer-forgot-form',reset:'#customer-reset-form'};for(const [key,selector] of Object.entries(forms))$(selector).hidden=key!==mode;$('#customer-forgot-open').hidden=mode!=='login';showAccountError('');}
 let pendingPasswordResetToken='';
@@ -19,7 +31,7 @@ function releaseReaderUrl(){if(activeReaderUrl){URL.revokeObjectURL(activeReader
 async function openCustomerReader(bookId,title,button){button.disabled=true;const previous=button.textContent;button.textContent='Membuka buku…';try{const blob=await fetchCustomerPdf(bookId);releaseReaderUrl();activeReaderUrl=URL.createObjectURL(blob);$('#reader-title').textContent=title;$('#reader-frame').src=activeReaderUrl;$('#reader-dialog').showModal();}catch(error){showToast(error.message)}finally{button.disabled=false;button.textContent=previous;}}
 async function downloadCustomerPdf(bookId,button){button.disabled=true;const previous=button.textContent;button.textContent='Menyediakan PDF…';try{const blob=await fetchCustomerPdf(bookId);const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='ILMU365-'+bookId+'.pdf';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}catch(error){showToast(error.message)}finally{button.disabled=false;button.textContent=previous;}}
 async function loadCustomerLibrary(){const data=await customerRequest('/api/customer/library');const list=$('#customer-library-list');if(!data.books?.length){list.innerHTML='<p>Belum ada buku yang dibeli. Buku yang berjaya dibayar akan muncul di sini.</p>';return;}list.innerHTML=data.books.map(book=>'<article class="library-book"><b>'+safe(book.title)+'</b><small>'+safe(book.author||'')+'</small><div class="library-book-actions"><button class="button button-dark" type="button" data-library-read="'+safe(book.id)+'">Baca buku</button><button class="button button-outline" type="button" data-library-download="'+safe(book.id)+'">Muat turun PDF</button></div></article>').join('');$$('[data-library-read]').forEach(button=>button.addEventListener('click',()=>{const book=data.books.find(item=>item.id===button.dataset.libraryRead);openCustomerReader(button.dataset.libraryRead,book?.title||'ILMU 365',button);}));$$('[data-library-download]').forEach(button=>button.addEventListener('click',()=>downloadCustomerPdf(button.dataset.libraryDownload,button)));}
-async function renderCustomerAccount(){showAccountError('');if(!customerToken){$('#account-auth-panel').hidden=false;$('#customer-library-panel').hidden=true;showAccountMode('login');return;}try{const me=await customerRequest('/api/customer/auth/me');$('#account-auth-panel').hidden=true;$('#customer-library-panel').hidden=false;$('#customer-greeting').textContent='Hai, '+me.user.name+' ('+me.user.email+')';await loadCustomerLibrary();}catch(error){setCustomerToken('');$('#account-auth-panel').hidden=false;$('#customer-library-panel').hidden=true;showAccountMode('login');showAccountError('Sesi telah tamat. Sila log masuk semula.');}}
+async function renderCustomerAccount(){showAccountError('');if(!customerToken){updateCustomerNavigation(false);$('#account-auth-panel').hidden=false;$('#customer-library-panel').hidden=true;showAccountMode('login');return;}try{const me=await customerRequest('/api/customer/auth/me');updateCustomerNavigation(true);$('#account-auth-panel').hidden=true;$('#customer-library-panel').hidden=false;$('#customer-greeting').textContent='Hai, '+me.user.name+' ('+me.user.email+')';await loadCustomerLibrary();}catch(error){setCustomerToken('');updateCustomerNavigation(false);$('#account-auth-panel').hidden=false;$('#customer-library-panel').hidden=true;showAccountMode('login');showAccountError('Sesi telah tamat. Sila log masuk semula.');}}
 
 try{const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');state.cart=Array.isArray(saved)?saved.filter(item=>item&&typeof item.id==='string').map(item=>({id:item.id,qty:1})):[]}catch{state.cart=[]}
 
@@ -271,6 +283,7 @@ async function init(){
   pendingPasswordResetToken=params.get('reset_password')||'';
   const hasAccountAction=Boolean(verificationToken||pendingPasswordResetToken);
   setup();
+  await syncCustomerNavigation();
   if(hasAccountAction){
     $('#account-dialog').showModal();
     showAccountMode(pendingPasswordResetToken?'reset':'login');
