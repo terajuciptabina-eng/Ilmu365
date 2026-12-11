@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { queuePaidOrderNotifications, sendZohoEmail, zohoMailConfigured } from "../src/transactional-email.js";
+import { notificationContent, queuePaidOrderNotifications, sendZohoEmail, zohoMailConfigured } from "../src/transactional-email.js";
 
 test("Zoho Mail sender requires all OAuth and account credentials", () => {
   assert.equal(zohoMailConfigured({}), false);
@@ -138,4 +138,22 @@ test("free order queues buyer library confirmation but does not report a seller 
   assert.deepEqual(result, { queued: 1 });
   assert.equal(inserts[0][2], "buyer_receipt");
   assert.equal(inserts.length, 1);
+});
+
+
+test("admin sale notification uses an administrative report rather than seller wording", () => {
+  const content = notificationContent({
+    notification_type: "admin_sale",
+    payload_json: JSON.stringify({
+      order_id: "order-admin-1",
+      customer_name: "Buyer Example",
+      total_minor: 2500,
+      items: [{ title: "Buku Ujian", quantity: 1, line_total_minor: 2500 }]
+    })
+  });
+  assert.equal(content.subject, "Notifikasi jualan baharu — ILMU 365");
+  assert.match(content.html, /LAPORAN PENTADBIR/);
+  assert.match(content.html, /Jumlah pesanan/);
+  assert.match(content.html, /Buyer Example/);
+  assert.doesNotMatch(content.html, /NOTIS PENJUAL|Jumlah jualan buku anda/);
 });

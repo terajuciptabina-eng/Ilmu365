@@ -116,7 +116,29 @@ function sellerEmailHtml(payload) {
     '</div></div>';
 }
 
-function notificationContent(row) {
+
+function adminEmailHtml(payload) {
+  const items = payload.items.map(item =>
+    '<tr><td style="padding:10px 0;border-bottom:1px solid #e9e5dc">' +
+    escapeHtml(item.title) + (Number(item.quantity) > 1 ? " × " + Number(item.quantity) : "") +
+    '</td><td style="padding:10px 0;border-bottom:1px solid #e9e5dc;text-align:right">' +
+    money(item.line_total_minor) + "</td></tr>"
+  ).join("");
+  return '<div style="margin:0;background:#f7f6f2;padding:28px 14px;font-family:Arial,sans-serif;color:#172334">' +
+    '<div style="max-width:600px;margin:auto;background:#fff;border:1px solid #e7e1d6;padding:32px 26px">' +
+    '<p style="font-size:12px;letter-spacing:3px;font-weight:bold;color:#a18453">ILMU 365 · LAPORAN PENTADBIR</p>' +
+    '<h1 style="font-family:Georgia,serif;font-size:30px;line-height:1.2">Jualan baharu direkodkan</h1>' +
+    '<p>Hai Pasukan ILMU 365,</p><p>Satu pesanan berbayar telah disahkan. Berikut ialah ringkasan jualan untuk rekod pentadbiran.</p>' +
+    '<table style="width:100%;border-collapse:collapse;margin:22px 0"><thead><tr><th style="text-align:left;padding:10px 0;border-bottom:1px solid #dcd5c8">Buku</th><th style="text-align:right;padding:10px 0;border-bottom:1px solid #dcd5c8">Nilai jualan</th></tr></thead><tbody>' +
+    items + '</tbody><tfoot><tr><td style="padding:14px 0;font-weight:bold">Jumlah pesanan</td><td style="padding:14px 0;text-align:right;font-weight:bold">' +
+    money(payload.total_minor) + '</td></tr></tfoot></table>' +
+    '<p>Nama pembeli: ' + escapeHtml(payload.customer_name) + '</p>' +
+    '<p style="font-size:13px;color:#667181">Rujukan pesanan: ' + escapeHtml(payload.order_id) + '</p>' +
+    '<p style="font-size:12px;color:#7b8490">Notis ini untuk pemantauan jualan sahaja. Ia bukan arahan pembayaran royalti atau pengesahan pindahan kepada penulis.</p>' +
+    '</div></div>';
+}
+
+export function notificationContent(row) {
   const payload = JSON.parse(row.payload_json || "{}");
   if (row.notification_type === "buyer_receipt") {
     return {
@@ -126,7 +148,10 @@ function notificationContent(row) {
       html: buyerEmailHtml(payload)
     };
   }
-  return { subject: row.notification_type === "admin_sale" ? "Notifikasi jualan baharu — ILMU 365" : "Jualan buku baharu — ILMU 365", html: sellerEmailHtml(payload) };
+  if (row.notification_type === "admin_sale") {
+    return { subject: "Notifikasi jualan baharu — ILMU 365", html: adminEmailHtml(payload) };
+  }
+  return { subject: "Jualan buku baharu — ILMU 365", html: sellerEmailHtml(payload) };
 }
 
 export async function queuePaidOrderNotifications(orderId, env, paymentDetails = {}) {
