@@ -163,11 +163,7 @@ function addToCart(id){
   state.cart.push({id,qty:1});
   persistCart();showToast('“'+book.title+'” ditambah ke troli.');openCart();
 }
-function changeQuantity(id,delta){
-  if(delta>0){showToast('Setiap judul e-buku hanya boleh satu salinan.');return;}
-  state.cart=state.cart.filter(entry=>entry.id!==id);
-  persistCart();
-}
+
 function removeFromCart(id){state.cart=state.cart.filter(item=>item.id!==id);persistCart()}
 function renderCart(){
   state.cart=state.cart.filter(item=>state.books.some(book=>book.id===item.id&&book.availability==='available'));
@@ -177,11 +173,10 @@ function renderCart(){
     const book=state.books.find(entry=>entry.id===item.id);
     const thumbnail=book.cover_thumbnail_image||book.cover_image;
     const thumbnailMarkup=thumbnail?'<img class="cart-mini-cover" src="'+safe(thumbnail)+'" alt="Kulit buku '+safe(book.title)+'" loading="lazy" decoding="async">':'<div class="cart-mini-cover" aria-hidden="true">365</div>';
-    return '<div class="cart-row">'+thumbnailMarkup+'<div class="cart-row-info"><b>'+safe(book.title)+'</b><small>'+money(book.price)+' setiap satu</small><strong>'+moneyNumber(book.price)+'</strong></div><div class="cart-row-controls"><span class="qty-value">1 salinan</span><button class="remove-item" type="button" data-remove="'+safe(book.id)+'">Buang</button></div></div>';
+    return '<div class="cart-row">'+thumbnailMarkup+'<div class="cart-row-info"><b>'+safe(book.title)+'</b><small>'+money(book.price)+' setiap satu</small><strong>'+money(Number(book.price))+'</strong></div><div class="cart-row-controls"><span class="qty-value">1 salinan</span><button class="remove-item" type="button" data-remove="'+safe(book.id)+'">Buang</button></div></div>';
   }).join(''):'<div class="cart-empty">Troli anda masih kosong.<br>Terokai koleksi dan temukan bacaan seterusnya.</div>';
   const total=state.cart.reduce((sum,item)=>sum+(Number(state.books.find(book=>book.id===item.id)?.price)||0),0);
   const hasFree=state.cart.some(item=>Number(state.books.find(book=>book.id===item.id)?.price)===0);const hasPaid=state.cart.some(item=>Number(state.books.find(book=>book.id===item.id)?.price)>0);$('#cart-total').textContent=money(total);$('#cart-checkout-note').textContent=hasFree&&hasPaid?'Buku percuma terus dimasukkan ke My Library. Buku berbayar diproses melalui ToyyibPay.':hasFree?'Buku percuma akan dimasukkan ke My Library tanpa pembayaran.':'Pembayaran diproses melalui ToyyibPay. E-buku berbayar dibuka selepas transaksi disahkan.';
-  $$('[data-qty]').forEach(button=>button.onclick=()=>changeQuantity(button.dataset.qty,Number(button.dataset.delta)));
   $$('[data-remove]').forEach(button=>button.onclick=()=>removeFromCart(button.dataset.remove));
 }
 function openCart(){
