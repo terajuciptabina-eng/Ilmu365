@@ -145,8 +145,8 @@ export async function queuePaidOrderNotifications(orderId, env, paymentDetails =
     unit_price_minor: Number(item.unit_price_minor || 0),
     quantity: Number(item.quantity || 1),
     line_total_minor: Number(item.unit_price_minor || 0) * Number(item.quantity || 1),
-    seller_email: item.seller_email || "",
-    seller_name: item.seller_name || ""
+    author_email: item.author_email || "",
+    author_name: item.author_name || ""
   }));
   if (!items.length) return { queued: 0 };
   const now = new Date().toISOString();
