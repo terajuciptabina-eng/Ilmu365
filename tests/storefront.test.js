@@ -103,8 +103,7 @@ test("production seed stages ILM009 at RM9.90 without bypassing editorial approv
 test("hero event binding uses querySelectorAll for every rendered cover", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   const start = app.indexOf("function renderHeroBooks()");
-  const end = app.indexOf("
-function cover(book)", start);
+  const end = app.indexOf("\nfunction cover(book)", start);
   const renderer = app.slice(start, end);
   assert.ok(renderer.includes("$('[data-hero-book]')"));
   assert.ok(renderer.includes("$('.hero-real-book img',stack)"));
@@ -114,8 +113,7 @@ test("live catalogue does not depend on an unused demo catalogue fetch", () => {
   const start = app.indexOf("async function loadCatalogue()");
   const end = app.indexOf("async function init()", start);
   const loader = app.slice(start, end);
-  const liveBranch = loader.slice(loader.indexOf("if(apiBase){"), loader.indexOf("
-  const [booksResponse"));
+  const liveBranch = loader.slice(loader.indexOf("if(apiBase){"), loader.indexOf("\n  const [booksResponse"));
   assert.ok(!liveBranch.includes("data/books.json"));
   assert.ok(liveBranch.includes("return {"));
 });
@@ -137,8 +135,7 @@ test("storefront typography raises undersized body and interface text at the sou
 test("catalogue list renders before optional hero, categories and cart components", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   const start = app.indexOf("async function init()");
-  const end = app.indexOf("
-init();", start);
+  const end = app.indexOf("\ninit();", start);
   const init = app.slice(start, end);
   const listIndex = init.indexOf("try{renderBooks();}");
   const heroIndex = init.indexOf("try{renderHeroBooks();}");
