@@ -564,3 +564,16 @@ test("ToyyibPay runtime mode selects isolated credentials and endpoint", () => {
   assert.equal(Object.hasOwn(config.vars, "TOYYIBPAY_MODE"), false);
   assert.equal(Object.hasOwn(config.vars, "TOYYIBPAY_CATEGORY_CODE"), false);
 });
+
+test("admin catalogue typography uses readable sizes across desktop and mobile", () => {
+  assert.match(adminHtml, /font:15px\/1\.65 var\(--sans\)/);
+  assert.match(adminHtml, /\.side-link[^}]*font-size:14px/);
+  assert.match(adminHtml, /\.sub\{[^}]*font-size:13px/);
+  assert.match(adminHtml, /\.tab\{[^}]*font-size:12px/);
+  assert.match(adminHtml, /td\{[^}]*font-size:13px/);
+  assert.match(adminHtml, /\.mini\{[^}]*font-size:12px/);
+  assert.match(adminHtml, /\.field label\{[^}]*font-size:12px/);
+  assert.match(adminHtml, /\.field input,\.field select,\.field textarea\{[^}]*font-size:13px/);
+  assert.match(adminHtml, /@media\(max-width:520px\)/);
+  assert.doesNotMatch(adminHtml, /font-size:\s*(?:[1-9]|10|11)px/);
+});
