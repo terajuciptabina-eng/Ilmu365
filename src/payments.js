@@ -262,8 +262,9 @@ export async function paymentRoute(request,url,env){
     }
     const itemStatements=paidBooks.map(book=>{
       const publisherEmail=String(book.publisher_email||"").trim().toLowerCase()||null;
-      const publisherShare=publisherEmail?Math.round(Number(book.price_minor)*(10000-platformRateBps)/10000):0;
-      const platformShare=Number(book.price_minor)-publisherShare;
+      const lineTotal=Number(book.price_minor);
+      const publisherShare=publisherEmail?Math.round(lineTotal*(10000-platformRateBps)/10000):0;
+      const platformShare=lineTotal-publisherShare;
       return env.DB.prepare("INSERT INTO commerce_order_items(id,order_id,book_id,title_snapshot,unit_price_minor,publisher_email,platform_rate_bps,publisher_share_minor,platform_share_minor) VALUES(?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),orderId,book.id,book.title,book.price_minor,publisherEmail,platformRateBps,publisherShare,platformShare);
     });
     const activeConfig=await activePaymentConfig(env);
