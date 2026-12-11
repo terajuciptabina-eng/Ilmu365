@@ -9,7 +9,7 @@
 
 ## Delivery provider
 
-Transactional messages use the Zoho Mail REST API. This is separate from the existing Resend-based customer email verification/password-reset code. The confirmed Zoho primary mailbox is `admin@hellogomogie.com`.
+Transactional messages use the Zoho Mail REST API. This is separate from the existing Resend-based customer email verification/password-reset code. The ILMU365 transactional sender is `ilmu365@hellogomogie.com` (configured as the Worker `ZOHO_FROM_ADDRESS` variable). Ensure this address is an active mailbox or verified sending alias in the same Zoho Mail account.
 
 Zoho Mail API requires an OAuth client, a refresh token with `ZohoMail.messages.CREATE` scope, and the Mail Account ID. The sender address must belong to the authenticated Zoho account. Zoho's API endpoint is data-center-specific; set the matching `ZOHO_MAIL_API_BASE` and `ZOHO_ACCOUNTS_BASE_URL` values. The default code endpoints are the `.com` data center.
 
@@ -23,7 +23,7 @@ Add these GitHub repository Actions secrets. The production deploy workflow copi
 - `ILMU365_ZOHO_ACCOUNT_ID`
 
 Optional Worker variables:
-- `ZOHO_FROM_ADDRESS` (defaults to `admin@hellogomogie.com`)
+- `ZOHO_FROM_ADDRESS` (production is set to `ilmu365@hellogomogie.com`)
 - `ZOHO_MAIL_API_BASE` (defaults to `https://mail.zoho.com`)
 - `ZOHO_ACCOUNTS_BASE_URL` (defaults to `https://accounts.zoho.com`)
 
