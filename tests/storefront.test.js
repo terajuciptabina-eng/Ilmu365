@@ -216,6 +216,7 @@ test("payment return page inline JavaScript parses and uses server-side verifica
 test("free checkout bypasses ToyyibPay and refreshes the customer library after entitlement creation", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   assert.match(app, /if\(data\.free\)/);
+  assert.match(app, /if\(data\.partial\)/);
   assert.match(app, /await renderCustomerAccount\(\)/);
   assert.match(app, /Dapatkan buku percuma/);
 });
