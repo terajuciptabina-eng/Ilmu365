@@ -103,8 +103,8 @@ const coverMarkup=book.cover_path?'<img class="book-cover" data-cover-thumbnail 
 }).join("");
 $("#empty").hidden=books.length>0;
 $("#book-rows").parentElement.querySelector("thead").hidden=books.length===0;
-$("#book-rows img[data-cover-thumbnail]").forEach(image=>image.addEventListener("error",()=>{const placeholder=document.createElement("span");placeholder.className="book-cover-placeholder";placeholder.textContent="Cover tiada";placeholder.setAttribute("role","img");placeholder.setAttribute("aria-label","Kulit buku tidak dapat dimuatkan");image.replaceWith(placeholder)},{once:true}));
- $("[data-edit]").forEach(button=>button.addEventListener("click",()=>openEditor(button.dataset.edit)));
+$$("#book-rows img[data-cover-thumbnail]").forEach(image=>image.addEventListener("error",()=>{const placeholder=document.createElement("span");placeholder.className="book-cover-placeholder";placeholder.textContent="Cover tiada";placeholder.setAttribute("role","img");placeholder.setAttribute("aria-label","Kulit buku tidak dapat dimuatkan");image.replaceWith(placeholder)},{once:true}));
+ $$("[data-edit]").forEach(button=>button.addEventListener("click",()=>openEditor(button.dataset.edit)));
 $$("[data-sources]").forEach(button=>button.addEventListener("click",()=>openSources(button.dataset.sources)));
 $$("[data-transition]").forEach(button=>button.addEventListener("click",()=>transition(button.dataset.transition,button.dataset.next)));
 $$("[data-god-mode]").forEach(button=>button.addEventListener("click",()=>godModeTransition(button.dataset.godMode)));
