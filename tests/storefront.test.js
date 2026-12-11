@@ -4,6 +4,16 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 const books = JSON.parse(readFileSync(new URL("../data/books.json", import.meta.url), "utf8"));
 const categories = JSON.parse(readFileSync(new URL("../data/categories.json", import.meta.url), "utf8"));
+test("mobile navigation exposes customer account access and opens the existing account dialog", () => {
+  const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(page, /class="mobile-account-link"[^>]*>Log masuk \/ Daftar akaun<\/button>/);
+  assert.match(app, /\$\(\x27\.mobile-account-link\x27\)\.addEventListener\(\x27click\x27/);
+  assert.match(app, /\$\(\x27#account-dialog\x27\)\.showModal\(\);renderCustomerAccount\(\)/);
+  assert.match(css, /\.desktop-nav \.mobile-account-link\{display:flex/);
+  assert.match(page, /app\.js\?v=20261211-mobile-account-navigation/);
+});
 test("catalogue contains the agreed 30 unique subject categories", () => {
   assert.equal(categories.length, 30);
   assert.equal(new Set(categories).size, categories.length);
@@ -120,7 +130,7 @@ test("live catalogue does not depend on an unused demo catalogue fetch", () => {
 test("storefront cache keys invalidate the stale pre-fix JavaScript and CSS assets", () => {
   const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.ok(page.includes("styles.css?v=20261211-readable-type-cover-thumbnails"));
-  assert.ok(page.includes("app.js?v=20261211-mixed-cart-one-copy"));
+  assert.ok(page.includes("app.js?v=20261211-mobile-account-navigation"));
   assert.ok(!page.includes("20261210-hero-cover-sizing"));
   assert.ok(!page.includes("20261210-latest-three-covers"));
 });
