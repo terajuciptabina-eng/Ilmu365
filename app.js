@@ -59,8 +59,9 @@ async function renderReaderPage(pageNumber=activePdfPage){
   canvas.style.width=Math.floor(viewport.width)+'px';canvas.style.height=Math.floor(viewport.height)+'px';
   $('#reader-page').value=String(activePdfPage);$('#reader-page-count').textContent=' / '+activePdfDocument.numPages;
   $('#reader-prev').disabled=activePdfPage<=1;$('#reader-next').disabled=activePdfPage>=activePdfDocument.numPages;
-  activePdfRenderTask=page.render({canvasContext:context,viewport,transform:outputScale!==1?[outputScale,0,0,outputScale,0,0]:null});
-  try{await activePdfRenderTask.promise;}catch(error){if(error?.name!=='RenderingCancelledException')throw error;}finally{activePdfRenderTask=null;}
+  const renderTask=page.render({canvasContext:context,viewport,transform:outputScale!==1?[outputScale,0,0,outputScale,0,0]:null});
+  activePdfRenderTask=renderTask;
+  try{await renderTask.promise;}catch(error){if(error?.name!=='RenderingCancelledException')throw error;}finally{if(activePdfRenderTask===renderTask)activePdfRenderTask=null;}
 }
 async function openCustomerReader(bookId,title,button){
   button.disabled=true;const previous=button.textContent;button.textContent='Membuka buku…';
