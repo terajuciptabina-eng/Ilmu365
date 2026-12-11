@@ -75,7 +75,7 @@ test("paid order queues one buyer receipt and one aggregated notice per register
   const DB = {
     prepare(sql) {
       return {
-        args: [],
+        sql, args: [],
         bind(...args) { this.args = args; return this; },
         async first() {
           return sql.includes("FROM commerce_orders WHERE id=?") ? order : null;
@@ -111,7 +111,7 @@ test("free order queues buyer library confirmation but does not report a seller 
   const DB = {
     prepare(sql) {
       return {
-        args: [],
+        sql, args: [],
         bind(...args) { this.args = args; return this; },
         async first() {
           return sql.includes("FROM commerce_orders WHERE id=?")
