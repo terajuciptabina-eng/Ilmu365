@@ -31,6 +31,7 @@ jobs:
           node --check src/auth.js
           node --check src/customer-auth.js
           node --check src/payments.js
+          node --check src/transactional-email.js
           node --check scripts/bootstrap-cloudflare.mjs
           npm test
       - name: Bootstrap Cloudflare D1 and private R2
