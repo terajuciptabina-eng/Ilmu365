@@ -120,9 +120,18 @@ test("live catalogue does not depend on an unused demo catalogue fetch", () => {
 test("storefront cache keys invalidate the stale pre-fix JavaScript and CSS assets", () => {
   const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.ok(page.includes("styles.css?v=20261211-readable-type-cover-thumbnails"));
-  assert.ok(page.includes("app.js?v=20261211-cart-book-thumbnails"));
+  assert.ok(page.includes("app.js?v=20261211-mixed-cart-one-copy"));
   assert.ok(!page.includes("20261210-hero-cover-sizing"));
   assert.ok(!page.includes("20261210-latest-three-covers"));
+});
+
+test("cart enforces one copy per e-book title", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(app, /if\(existing\)\{showToast/);
+  assert.match(app, /state\.cart\.push\(\{id,qty:1\}\)/);
+  assert.match(app, /state\.cart\.length/);
+  assert.match(app, /1 salinan/);
+  assert.match(app, /Setiap judul e-buku hanya boleh satu salinan/);
 });
 
 test("cart rows render the real book thumbnail when available and keep a fallback", () => {
@@ -207,6 +216,7 @@ test("payment return page inline JavaScript parses and uses server-side verifica
 test("free checkout bypasses ToyyibPay and refreshes the customer library after entitlement creation", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   assert.match(app, /if\(data\.free\)/);
+  assert.match(app, /if\(data\.partial\)/);
   assert.match(app, /await renderCustomerAccount\(\)/);
   assert.match(app, /Dapatkan buku percuma/);
 });

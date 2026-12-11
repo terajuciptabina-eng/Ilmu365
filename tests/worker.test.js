@@ -535,7 +535,13 @@ test("Published books with RM0 or a positive price can complete checkout; free b
   assert.match(source, /!b\.private_ebook_key/);
   assert.match(source, /Number\(b\.price_set\)!==1/);
   assert.match(source, /Number\(b\.price_minor\)<0/);
-  assert.match(source, /if\(total===0\)/);
+  assert.match(source, /const freeBooks=found\.results\.filter/);
+  assert.match(source, /const paidBooks=found\.results\.filter/);
+  assert.match(source, /if\(!paidBooks\.length\)/);
+  assert.match(source, /free_books_granted/);
+  assert.match(source, /partial:true/);
+  assert.match(source, /new Set\(ids\)\.size!==ids\.length/);
+  assert.doesNotMatch(source, /if\(total===0\)/);
   assert.match(source, /free:true/);
   assert.match(source, /commerce_entitlements/);
   assert.match(source, /activePaymentConfig\(env\)/);
@@ -545,7 +551,7 @@ test("Published books with RM0 or a positive price can complete checkout; free b
   assert.doesNotMatch(source, /Number\(b\.editorial_approved\)!==1/);
   assert.doesNotMatch(source, /Number\(b\.verified_source_count\)<=0/);
   assert.match(source, /if\(!env\.EBOOKS_BUCKET\)/);
-  assert.match(source, /EBOOKS_BUCKET\.head\(b\.private_ebook_key\)/);
+  assert.match(source, /EBOOKS_BUCKET\.head\(book\.private_ebook_key\)/);
   assert.match(source, /objects\.some\(object=>!object\)/);
 });
 
