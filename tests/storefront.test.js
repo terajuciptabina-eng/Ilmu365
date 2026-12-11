@@ -14,7 +14,8 @@ test("mobile navigation exposes customer account access and opens the existing a
   assert.match(css, /\.desktop-nav \.mobile-account-link\{display:flex/);
   assert.match(page, /app\.js\?v=20261211-mobile-account-navigation/);
 });
-\ntest("catalogue contains the agreed 30 unique subject categories", () => {
+
+test("catalogue contains the agreed 30 unique subject categories", () => {
   assert.equal(categories.length, 30);
   assert.equal(new Set(categories).size, categories.length);
 });
@@ -113,7 +114,8 @@ test("production seed stages ILM009 at RM9.90 without bypassing editorial approv
 test("hero event binding uses querySelectorAll for every rendered cover", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   const start = app.indexOf("function renderHeroBooks()");
-  const end = app.indexOf("\nfunction cover(book)", start);
+  const end = app.indexOf("
+function cover(book)", start);
   const renderer = app.slice(start, end);
   assert.ok(renderer.includes("$('[data-hero-book]')"));
   assert.ok(renderer.includes("$('.hero-real-book img',stack)"));
@@ -123,7 +125,8 @@ test("live catalogue does not depend on an unused demo catalogue fetch", () => {
   const start = app.indexOf("async function loadCatalogue()");
   const end = app.indexOf("async function init()", start);
   const loader = app.slice(start, end);
-  const liveBranch = loader.slice(loader.indexOf("if(apiBase){"), loader.indexOf("\n  const [booksResponse"));
+  const liveBranch = loader.slice(loader.indexOf("if(apiBase){"), loader.indexOf("
+  const [booksResponse"));
   assert.ok(!liveBranch.includes("data/books.json"));
   assert.ok(liveBranch.includes("return {"));
 });
@@ -149,7 +152,8 @@ test("cart rows render the real book thumbnail when available and keep a fallbac
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   const start = app.indexOf("function renderCart()");
-  const end = app.indexOf("\nfunction openCart()", start);
+  const end = app.indexOf("
+function openCart()", start);
   const renderer = app.slice(start, end);
   assert.match(renderer, /book\.cover_thumbnail_image\|\|book\.cover_image/);
   assert.match(renderer, /class="cart-mini-cover"/);
@@ -167,7 +171,8 @@ test("storefront typography raises undersized body and interface text at the sou
 test("catalogue list renders before optional hero, categories and cart components", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   const start = app.indexOf("async function init()");
-  const end = app.indexOf("\ninit();", start);
+  const end = app.indexOf("
+init();", start);
   const init = app.slice(start, end);
   const listIndex = init.indexOf("try{renderBooks();}");
   const heroIndex = init.indexOf("try{renderHeroBooks();}");
