@@ -595,7 +595,7 @@ export default {
           return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
         }
         if (path === "/api/admin/authors" && request.method === "GET") {
-          const result = await env.DB.prepare("SELECT id,email,display_name,status FROM author_profiles ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'active' THEN 1 ELSE 2 END, display_name COLLATE NOCASE").all();
+          const result = await env.DB.prepare("SELECT id,email,display_name,bio,status,created_at,updated_at FROM author_profiles ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'active' THEN 1 ELSE 2 END, display_name COLLATE NOCASE").all();
           return json({ authors: result.results || [] }, 200, headers);
         }
         const authorStatusMatch = path.match(/^\/api\/admin\/authors\/([a-f0-9-]{36})\/status$/i);
