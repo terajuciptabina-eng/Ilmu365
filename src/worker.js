@@ -181,12 +181,14 @@ async function restoreEbookVersion(bookId, versionId, env, actor) {
   }
   return json({ id: bookId, restored: true, version_id: versionId, version_number: version.version_number });
 }
-async function uploadPrivateEbook(request, id, env, actor) {
+async function uploadPrivateEbook(request, id, env, actor, allowPublishedVersion = false) {
   if (request.method !== "PUT") return json({ error: "Kaedah tidak dibenarkan." }, 405, { allow: "PUT" });
   if (!env.EBOOKS_BUCKET) return json({ error: "Storan e-buku peribadi belum dikonfigurasi." }, 503);
   const book = await env.DB.prepare("SELECT id, status, private_ebook_key FROM books WHERE id = ?").bind(id).first();
   if (!book) return json({ error: "Buku tidak ditemui." }, 404);
-  if (!canUploadManuscript(book)) return json({ error: book.status === "archived" ? "Buku yang telah diarkibkan tidak menerima upload manuskrip." : "Manuskrip buku terbit yang sedia ada tidak boleh diganti melalui upload biasa." }, 409);
+  if (book.status === "archived") return json({ error: "Buku yang telah diarkibkan tidak menerima upload manuskrip." }, 409);
+  if (allowPublishedVersion && book.status !== "published") return json({ error: "Upload versi melalui aliran ini hanya dibenarkan untuk buku yang telah diterbitkan." }, 409);
+  if (!allowPublishedVersion && !canUploadManuscript(book)) return json({ error: "Manuskrip buku terbit yang sedia ada hanya boleh dikemas kini melalui upload versi baharu." }, 409);
   const declaredLength = Number(request.headers.get("content-length") || 0);
   if (declaredLength > MAX_EBOOK_BYTES) return json({ error: "Fail melebihi had 25 MB." }, 413);
   const contentType = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
@@ -560,6 +562,10 @@ export default {
           return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
         }
         const versionsMatch = path.match(/^\/api\/admin\/books\/([a-f0-9-]{36})\/versions$/i);
+        if (versionsMatch && request.method === "PUT") {
+          const result = await uploadPrivateEbook(request, versionsMatch[1], env, identity.email, true);
+          return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
+        }
         if (versionsMatch && request.method === "GET") {
           const result = await listEbookVersions(versionsMatch[1], env);
           return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
