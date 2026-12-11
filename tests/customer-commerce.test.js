@@ -56,7 +56,7 @@ test("checkout requires an authenticated account and binds each order to custome
 });
 
 test("ToyyibPay createBill description uses only the documented safe character set", () => {
-  assert.match(payments, /billName:clean\(found\.results\.length===1\?found\.results\[0\]\.title/);
+  assert.match(payments, /billName:clean\(paidBooks\.length===1\?paidBooks\[0\]\.title/);
   assert.match(payments, /billDescription:clean\("Pembelian: "\+paidBooks\.map\(book=>book\.title\)\.join\(", "\),100\)/);
   assert.match(payments, /function gatewayConfig\(env, modeOverride\)/);
   assert.ok(payments.includes('!["sandbox","production"].includes(paymentMode)'));
