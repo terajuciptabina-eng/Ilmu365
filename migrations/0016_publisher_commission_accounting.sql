@@ -12,3 +12,9 @@ CREATE INDEX IF NOT EXISTS idx_order_items_publisher_email ON commerce_order_ite
 
 INSERT OR IGNORE INTO system_settings (setting_key, setting_value)
 VALUES ('platform_commission_bps', '3000');
+
+-- Transactions created before this feature belong to the platform by default.
+-- Preserve historical paid sales in Owner reporting without inventing Publisher liabilities.
+UPDATE commerce_order_items
+SET platform_share_minor = unit_price_minor * quantity
+WHERE publisher_email IS NULL AND platform_share_minor = 0;
