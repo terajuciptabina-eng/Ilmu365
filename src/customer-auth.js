@@ -39,11 +39,32 @@ async function issueToken(customer, env) {
   const key = await crypto.subtle.importKey("raw", enc.encode(env.JWT_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return input + "." + b64(new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(input))));
 }
+const CUSTOMER_SESSION_COOKIE = "__Host-ilmu365_customer_session";
+const CUSTOMER_SESSION_TTL = 604800;
+function readCustomerSessionCookie(request) {
+  const cookie = request.headers.get("cookie") || "";
+  const prefix = CUSTOMER_SESSION_COOKIE + "=";
+  const entry = cookie.split(";").map(value => value.trim()).find(value => value.startsWith(prefix));
+  return entry ? entry.slice(prefix.length) : "";
+}
+function customerSessionCookie(token) {
+  return CUSTOMER_SESSION_COOKIE + "=" + token + "; Max-Age=" + CUSTOMER_SESSION_TTL + "; Path=/; HttpOnly; Secure; SameSite=Lax";
+}
+function clearCustomerSessionCookie() {
+  return CUSTOMER_SESSION_COOKIE + "=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax";
+}
+function tokenNeedsRefresh(token) {
+  try {
+    const payload = JSON.parse(dec.decode(un64(token.split(".")[1])));
+    return Number(payload.exp) - Math.floor(Date.now() / 1000) < 259200;
+  } catch { return true; }
+}
 export async function authenticateCustomer(request, env) {
   const match = (request.headers.get("authorization") || "").match(/^Bearer\s+(.+)$/i);
-  if (!match || !env.JWT_SECRET) return null;
+  const token = readCustomerSessionCookie(request) || match?.[1] || "";
+  if (!token || !env.JWT_SECRET) return null;
   try {
-    const [headerPart, payloadPart, signature] = match[1].split(".");
+    const [headerPart, payloadPart, signature] = token.split(".");
     const header = JSON.parse(dec.decode(un64(headerPart)));
     const claims = JSON.parse(dec.decode(un64(payloadPart)));
     if (header.alg !== "HS256" || header.typ !== "JWT" || claims.typ !== "customer" ||
@@ -62,7 +83,7 @@ async function bodyJson(request) {
   if (new TextEncoder().encode(raw).byteLength > 8192) return null;
   try { return JSON.parse(raw); } catch { return null; }
 }
-const reply = (data, status = 200) => Response.json(data, { status, headers: { "cache-control": "no-store" } });
+const reply = (data, status = 200, headers = {}) => Response.json(data, { status, headers: { "cache-control": "no-store", ...headers } });
 const emailVerificationEnabled = env => String(env.CUSTOMER_EMAIL_VERIFICATION || "").toLowerCase() === "true";
 const emailConfigured = env => Boolean(env.RESEND_API_KEY && env.CUSTOMER_EMAIL_FROM);
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
@@ -151,7 +172,8 @@ export async function customerAuthRoute(request, url, env) {
       catch { return reply({ success: true, verification_required: true, email_delivery: "failed", message: "Akaun diwujudkan tetapi e-mel pengesahan belum berjaya dihantar. Gunakan fungsi hantar semula pengesahan." }, 201); }
       return reply({ success: true, verification_required: true, message: "Akaun diwujudkan. Semak peti masuk untuk mengesahkan alamat e-mel." }, 201);
     }
-    return reply({ success: true, token: await issueToken(user, env), user: customerPayload(user) }, 201);
+    const token = await issueToken(user, env);
+    return reply({ success: true, user: customerPayload(user) }, 201, { "set-cookie": customerSessionCookie(token) });
   }
   if (path === "/api/customer/auth/login" && request.method === "POST") {
     const body = await bodyJson(request);
@@ -176,7 +198,8 @@ export async function customerAuthRoute(request, url, env) {
     }
     await env.DB.prepare("DELETE FROM customer_login_attempts WHERE identity_key=?").bind(key).run();
     await env.DB.prepare("UPDATE customers SET last_login_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(user.id).run();
-    return reply({ success: true, token: await issueToken(user, env), user: customerPayload(user) });
+    const token = await issueToken(user, env);
+    return reply({ success: true, user: customerPayload(user) }, 200, { "set-cookie": customerSessionCookie(token) });
   }
   if (path === "/api/customer/auth/verify-email" && request.method === "POST") {
     if (!emailVerificationEnabled(env)) return reply({ error: "Pengesahan e-mel belum diaktifkan." }, 404);
@@ -218,17 +241,22 @@ export async function customerAuthRoute(request, url, env) {
     if (!row) return reply({ error: "Pautan tetapan semula tidak sah atau telah tamat tempoh. Minta pautan baharu." }, 400);
     const passwordHash = await hashPassword(password);
     await env.DB.prepare("UPDATE customers SET password_hash=?,session_version=session_version+1 WHERE id=?").bind(passwordHash, row.customer_id).run();
-    return reply({ success: true, message: "Kata laluan berjaya ditetapkan semula. Log masuk menggunakan kata laluan baharu." });
+    return reply({ success: true, message: "Kata laluan berjaya ditetapkan semula. Log masuk menggunakan kata laluan baharu." }, 200, { "set-cookie": clearCustomerSessionCookie() });
   }
   if (path === "/api/customer/auth/me" && request.method === "GET") {
     const user = await authenticateCustomer(request, env);
-    return user ? reply({ user: customerPayload(user) }) : reply({ error: "Sesi tidak sah." }, 401);
+    if (!user) return reply({ error: "Sesi tidak sah." }, 401, { "set-cookie": clearCustomerSessionCookie() });
+    const cookieToken = readCustomerSessionCookie(request);
+    if (!cookieToken || tokenNeedsRefresh(cookieToken)) {
+      const token = await issueToken(user, env);
+      return reply({ user: customerPayload(user) }, 200, { "set-cookie": customerSessionCookie(token) });
+    }
+    return reply({ user: customerPayload(user) });
   }
   if (path === "/api/customer/auth/logout" && request.method === "POST") {
     const user = await authenticateCustomer(request, env);
-    if (!user) return reply({ error: "Sesi tidak sah." }, 401);
-    await env.DB.prepare("UPDATE customers SET session_version=session_version+1 WHERE id=?").bind(user.id).run();
-    return reply({ success: true });
+    if (user) await env.DB.prepare("UPDATE customers SET session_version=session_version+1 WHERE id=?").bind(user.id).run();
+    return reply({ success: true }, 200, { "set-cookie": clearCustomerSessionCookie() });
   }
   return null;
 }
