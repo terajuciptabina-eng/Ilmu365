@@ -125,6 +125,18 @@ test("storefront cache keys invalidate the stale pre-fix JavaScript and CSS asse
   assert.ok(!page.includes("20261210-latest-three-covers"));
 });
 
+test("cart rows render the real book thumbnail when available and keep a fallback", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  const start = app.indexOf("function renderCart()");
+  const end = app.indexOf("\\nfunction openCart()", start);
+  const renderer = app.slice(start, end);
+  assert.match(renderer, /book\\.cover_thumbnail_image\\|\\|book\\.cover_image/);
+  assert.match(renderer, /class="cart-mini-cover"/);
+  assert.match(renderer, /aria-hidden="true">365/);
+  assert.match(css, /\\.cart-mini-cover\\{[^}]*object-fit:cover/);
+});
+
 test("storefront typography raises undersized body and interface text at the source", () => {
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.ok(css.includes("font:15px/1.65 var(--sans)"));
