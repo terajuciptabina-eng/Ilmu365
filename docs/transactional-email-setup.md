@@ -3,9 +3,10 @@
 ## What the application sends
 
 - Buyer receipt / My Library availability confirmation after an order is confirmed as paid.
-- Seller sale notice for each active publisher account whose email matches the book's `created_by` identity.
+- Author sale notice for each active author profile assigned to a purchased book.
+- Platform sale report for every active `super_admin` and `publisher` account.
 - Free-only orders receive a buyer library confirmation. They do not generate a seller-sale notice.
-- Seller recipients are intentionally limited to `admin_users.role='publisher'` and `is_active=1`. A book created by a super admin, editor, or another identity without a matching publisher account has no seller recipient; the system does not guess one.
+- Author notices use the active `author_profiles` record linked to each book. Platform sale reports are sent to active admin accounts with role `super_admin` or `publisher`; editor and finance roles are not included.
 
 ## Delivery provider
 
