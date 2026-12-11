@@ -88,3 +88,12 @@ test("author identity migration separates author profiles from system admin role
   assert.match(sql, /ALTER TABLE books ADD COLUMN author_profile_id/);
   assert.match(sql, /status IN \('pending','active','rejected','suspended'\)/);
 });
+
+test("author and admin sale notification migration preserves the outbox and expands supported notification types", () => {
+  const sql = readFileSync(new URL("../migrations/0017_author_admin_sale_notifications.sql", import.meta.url), "utf8");
+  assert.match(sql, /ALTER TABLE commerce_email_outbox RENAME TO commerce_email_outbox_legacy/);
+  assert.match(sql, /'buyer_receipt','seller_sale','author_sale','admin_sale'/);
+  assert.match(sql, /INSERT INTO commerce_email_outbox/);
+  assert.match(sql, /DROP TABLE commerce_email_outbox_legacy/);
+  assert.match(sql, /UNIQUE\(order_id, notification_type, recipient_email\)/);
+});
