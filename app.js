@@ -177,7 +177,7 @@ function renderCart(){
     return '<div class="cart-row"><div class="cart-mini-cover">365</div><div class="cart-row-info"><b>'+safe(book.title)+'</b><small>'+money(book.price)+' setiap satu</small><strong>'+money(Number(book.price)*item.qty)+'</strong></div><div class="cart-row-controls"><button class="qty-btn" type="button" data-qty="'+safe(book.id)+'" data-delta="-1" aria-label="Kurangkan kuantiti">−</button><span class="qty-value">'+item.qty+'</span><button class="qty-btn" type="button" data-qty="'+safe(book.id)+'" data-delta="1" aria-label="Tambah kuantiti">+</button><button class="remove-item" type="button" data-remove="'+safe(book.id)+'">Buang</button></div></div>';
   }).join(''):'<div class="cart-empty">Troli anda masih kosong.<br>Terokai koleksi dan temukan bacaan seterusnya.</div>';
   const total=state.cart.reduce((sum,item)=>sum+(Number(state.books.find(book=>book.id===item.id)?.price)||0)*item.qty,0);
-  $('#cart-total').textContent=money(total);
+  $('#cart-total').textContent=money(total);$('#cart-checkout-note').textContent=state.cart.length&&state.cart.every(item=>Number(state.books.find(book=>book.id===item.id)?.price)===0)?'Buku percuma akan dimasukkan ke My Library selepas pesanan disahkan.':'Pembayaran diproses melalui ToyyibPay. E-buku hanya dibuka selepas transaksi disahkan.';
   $$('[data-qty]').forEach(button=>button.onclick=()=>changeQuantity(button.dataset.qty,Number(button.dataset.delta)));
   $$('[data-remove]').forEach(button=>button.onclick=()=>removeFromCart(button.dataset.remove));
 }
