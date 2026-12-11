@@ -565,6 +565,15 @@ test("ToyyibPay runtime mode selects isolated credentials and endpoint", () => {
   assert.equal(Object.hasOwn(config.vars, "TOYYIBPAY_CATEGORY_CODE"), false);
 });
 
+test("admin catalogue renders stored book cover thumbnails with a missing-cover fallback", () => {
+  assert.match(adminHtml, /class="book-cover" data-cover-thumbnail/);
+  assert.match(adminHtml, /book\\.cover_path/);
+  assert.match(adminHtml, /size=thumbnail/);
+  assert.match(adminHtml, /book-cover-placeholder/);
+  assert.match(adminHtml, /data-cover-thumbnail/);
+  assert.match(adminHtml, /image\\.replaceWith\\(placeholder\\)/);
+});
+
 test("admin catalogue typography uses readable sizes across desktop and mobile", () => {
   assert.match(adminHtml, /font:15px\/1\.65 var\(--sans\)/);
   assert.match(adminHtml, /\.side-link[^}]*font-size:14px/);
