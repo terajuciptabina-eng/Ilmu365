@@ -539,6 +539,7 @@ test("Published books with RM0 or a positive price can complete checkout; free b
   assert.match(source, /const paidBooks=found\.results\.filter/);
   assert.match(source, /if\(!paidBooks\.length\)/);
   assert.match(source, /free_books_granted/);
+  assert.match(source, /partial:true/);
   assert.match(source, /new Set\(ids\)\.size!==ids\.length/);
   assert.doesNotMatch(source, /if\(total===0\)/);
   assert.match(source, /free:true/);
