@@ -283,7 +283,8 @@ async function init(){
   pendingPasswordResetToken=params.get('reset_password')||'';
   const hasAccountAction=Boolean(verificationToken||pendingPasswordResetToken);
   setup();
-  // Session validation is optional UI state; never block catalogue startup on auth network latency.\n  void syncCustomerNavigation();
+  // Session validation is optional UI state; never block catalogue startup on auth network latency.
+  void syncCustomerNavigation();
   if(hasAccountAction){
     $('#account-dialog').showModal();
     showAccountMode(pendingPasswordResetToken?'reset':'login');
