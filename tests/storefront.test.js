@@ -125,6 +125,15 @@ test("storefront cache keys invalidate the stale pre-fix JavaScript and CSS asse
   assert.ok(!page.includes("20261210-latest-three-covers"));
 });
 
+test("cart enforces one copy per e-book title", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(app, /if\(existing\)\{showToast/);
+  assert.match(app, /state\.cart\.push\(\{id,qty:1\}\)/);
+  assert.match(app, /state\.cart\.length/);
+  assert.match(app, /1 salinan/);
+  assert.match(app, /Setiap judul e-buku hanya boleh satu salinan/);
+});
+
 test("cart rows render the real book thumbnail when available and keep a fallback", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
