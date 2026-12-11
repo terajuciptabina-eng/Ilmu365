@@ -594,7 +594,11 @@ export default {
           const result = await adminBooks(request, url, env, identity.email);
           return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
         }
-        const authorAssignmentMatch = path.match(/^\\/api\\/admin\\/books\\/([a-f0-9-]{36})\\/author$/i);
+        if (path === "/api/admin/authors" && request.method === "GET") {
+          const result = await env.DB.prepare("SELECT id,email,display_name,status FROM author_profiles WHERE status = 'active' ORDER BY display_name COLLATE NOCASE").all();
+          return json({ authors: result.results || [] }, 200, headers);
+        }
+        const authorAssignmentMatch = path.match(/^\/api\/admin\/books\/([a-f0-9-]{36})\/author$/i);
         if (authorAssignmentMatch && request.method === "PUT") {
           const book = await env.DB.prepare("SELECT id,title FROM books WHERE id=?").bind(authorAssignmentMatch[1]).first();
           if (!book) return json({ error: "Buku tidak ditemui." }, 404, headers);
