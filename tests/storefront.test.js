@@ -103,7 +103,8 @@ test("production seed stages ILM009 at RM9.90 without bypassing editorial approv
 test("hero event binding uses querySelectorAll for every rendered cover", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   const start = app.indexOf("function renderHeroBooks()");
-  const end = app.indexOf("\nfunction cover(book)", start);
+  const end = app.indexOf("
+function cover(book)", start);
   const renderer = app.slice(start, end);
   assert.ok(renderer.includes("$('[data-hero-book]')"));
   assert.ok(renderer.includes("$('.hero-real-book img',stack)"));
@@ -113,7 +114,8 @@ test("live catalogue does not depend on an unused demo catalogue fetch", () => {
   const start = app.indexOf("async function loadCatalogue()");
   const end = app.indexOf("async function init()", start);
   const loader = app.slice(start, end);
-  const liveBranch = loader.slice(loader.indexOf("if(apiBase){"), loader.indexOf("\n  const [booksResponse"));
+  const liveBranch = loader.slice(loader.indexOf("if(apiBase){"), loader.indexOf("
+  const [booksResponse"));
   assert.ok(!liveBranch.includes("data/books.json"));
   assert.ok(liveBranch.includes("return {"));
 });
@@ -135,7 +137,8 @@ test("storefront typography raises undersized body and interface text at the sou
 test("catalogue list renders before optional hero, categories and cart components", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   const start = app.indexOf("async function init()");
-  const end = app.indexOf("\ninit();", start);
+  const end = app.indexOf("
+init();", start);
   const init = app.slice(start, end);
   const listIndex = init.indexOf("try{renderBooks();}");
   const heroIndex = init.indexOf("try{renderHeroBooks();}");
@@ -192,7 +195,14 @@ test("payment return page inline JavaScript parses and uses server-side verifica
   assert.doesNotThrow(() => new vm.Script(page.slice(start + 8, end)));
   assert.match(page, /api\/payments\/verify/);
 });
-test("free checkout bypasses ToyyibPay and refreshes the customer library after entitlement creation", () => {\n  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");\n  assert.match(app, /if\(data\.free\)/);\n  assert.match(app, /await renderCustomerAccount\(\)/);\n  assert.match(app, /Dapatkan buku percuma/);\n});\n\ntest("storefront only enables cart and checkout for API-confirmed available books", () => {
+test("free checkout bypasses ToyyibPay and refreshes the customer library after entitlement creation", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(app, /if\(data\.free\)/);
+  assert.match(app, /await renderCustomerAccount\(\)/);
+  assert.match(app, /Dapatkan buku percuma/);
+});
+
+test("storefront only enables cart and checkout for API-confirmed available books", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   assert.match(app, /const purchasable=book\.availability==='available'/);
   assert.match(app, /book\.availability!=='available'/);
