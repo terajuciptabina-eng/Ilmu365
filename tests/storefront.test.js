@@ -76,6 +76,13 @@ test("ILM009 shows confirmed RM9.90 while remaining unavailable for purchase in 
   assert.ok(app.includes("purchasable?'<button"));
   assert.ok(app.includes("book.availability==='editorial_review'?'<p class="));
 });
+test("free published books can be available when explicitly priced at RM0 and the private PDF and rights checks pass", () => {
+  const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
+  assert.ok(worker.includes("b.price_set = 1 AND b.price_minor >= 0 AND b.private_ebook_key IS NOT NULL"));
+  assert.ok(worker.includes("b.private_ebook_key != ''"));
+  assert.ok(worker.includes("b.rights_confirmed = 1"));
+});
+
 test("production API catalogue never exposes static demonstration books for purchase", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   assert.ok(app.includes("cover_image:book.cover_thumbnail_url||book.cover_url||null"));
