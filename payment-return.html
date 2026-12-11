@@ -4,36 +4,51 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#111d2d">
+  <meta name="theme-color" content="#f8f7f3">
   <title>Status Pembayaran — ILMU 365</title>
-  <link rel="stylesheet" href="styles.css?v=20261210-reader">
+  <link rel="stylesheet" href="styles.css?v=20261212-library-cover-payment-layout">
 </head>
 <body>
-  <main style="min-height:100vh;display:grid;place-items:center;padding:24px">
-    <section style="width:min(520px,100%);background:#fff;border:1px solid #e8e5de;padding:32px;text-align:center">
-      <div class="eyebrow">ILMU 365 · PEMBAYARAN</div>
+  <main class="payment-return-page">
+    <section class="payment-result-card" id="payment-card" data-state="checking" aria-live="polite">
+      <p class="payment-result-brand">ILMU 365 · PEMBAYARAN</p>
+      <div class="payment-result-icon" id="payment-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-10"></path></svg>
+      </div>
       <h1 id="payment-title">Menyemak transaksi…</h1>
       <p id="payment-message">Kami sedang mendapatkan pengesahan terus daripada ToyyibPay. Jangan tutup halaman ini.</p>
-      <p id="payment-order" style="font-size:10px;color:#78838e"></p>
-      <button id="verify-again" class="button button-dark" type="button" hidden>Semak semula</button>
-      <a id="library-link" class="button button-dark" href="/?account=1" hidden style="display:inline-block;margin-top:12px">Buka My Library →</a>
-      <a class="button button-outline" href="/" style="display:inline-block;margin-top:12px">Kembali ke ILMU 365</a>
+      <div class="payment-order-reference" id="payment-order" hidden></div>
+      <div class="payment-result-actions">
+        <button id="verify-again" class="button button-dark" type="button" hidden>Semak semula</button>
+        <a id="library-link" class="button button-dark" href="/?account=1" hidden>Buka My Library <span aria-hidden="true">→</span></a>
+      </div>
+      <a class="payment-back-link" href="/">Kembali ke ILMU 365</a>
     </section>
   </main>
-  <script src="config.js?v=20261210-reader"></script>
+  <script src="config.js?v=20261212-payment-return"></script>
   <script>
   (async()=>{
     const params=new URLSearchParams(location.search);
     const order=params.get("order_id");
+    const card=document.querySelector("#payment-card");
     const title=document.querySelector("#payment-title");
     const message=document.querySelector("#payment-message");
     const orderLabel=document.querySelector("#payment-order");
     const again=document.querySelector("#verify-again");
     const library=document.querySelector("#library-link");
-    if(order)orderLabel.textContent="Rujukan pesanan: "+order;
+    if(order){
+      orderLabel.textContent="Rujukan pesanan: "+order;
+      orderLabel.hidden=false;
+    }
     async function verify(){
-      if(!order){title.textContent="Maklumat transaksi tiada";message.textContent="Sila hubungi sokongan ILMU 365 dengan nombor pesanan anda.";return;}
-      again.hidden=true;library.hidden=true;
+      if(!order){
+        card.dataset.state="error";
+        title.textContent="Maklumat transaksi tiada";
+        message.textContent="Sila hubungi sokongan ILMU 365 dengan nombor pesanan anda.";
+        return;
+      }
+      again.hidden=true;
+      library.hidden=true;
       try{
         const base=String(window.ILMU365_CONFIG?.apiBase||"").replace(/\/$/,"");
         if(!base)throw new Error("Sambungan pembayaran belum tersedia.");
@@ -41,15 +56,18 @@
         const data=await response.json();
         if(!response.ok)throw new Error(data.error||"Pengesahan belum tersedia.");
         if(data.paid){
+          card.dataset.state="success";
           title.textContent="Pembayaran disahkan";
           message.textContent="Terima kasih. Transaksi telah disahkan oleh ToyyibPay. Log masuk menggunakan e-mel akaun yang digunakan semasa checkout untuk membaca atau memuat turun buku dalam My Library.";
           library.hidden=false;
         }else{
+          card.dataset.state="pending";
           title.textContent="Menunggu pengesahan";
           message.textContent="ToyyibPay belum mengesahkan transaksi ini. Jika bayaran baru dibuat, tunggu sebentar dan semak semula. Jangan buat pembayaran kedua selagi status transaksi pertama belum jelas.";
           again.hidden=false;
         }
       }catch(error){
+        card.dataset.state="error";
         title.textContent="Pengesahan tertangguh";
         message.textContent=error.message;
         again.hidden=false;
