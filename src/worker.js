@@ -521,6 +521,10 @@ export default {
         const identity = await authenticateAdmin(request, env);
         if (!identity) return json({ error: "Pengesahan pentadbir diperlukan." }, 401, headers);
         if (identity.role !== "super_admin") return json({ error: "Peranan ini belum diberi kebenaran untuk operasi pentadbiran." }, 403, headers);
+        if (path === "/api/admin/publishers" && request.method === "GET") {
+          const result = await env.DB.prepare("SELECT email,display_name FROM admin_users WHERE role='publisher' AND is_active=1 ORDER BY display_name,email").all();
+          return json({ publishers: result.results || [] });
+        }
         if (path === "/api/admin/finance" && request.method === "GET") {
           const result = await ownerFinanceReport(url, env);
           return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
