@@ -99,7 +99,7 @@ $("#stat-total").textContent=state.books.length;
 $("#stat-draft").textContent=state.books.filter(b=>b.status==="draft").length;
 $("#stat-review").textContent=state.books.filter(b=>b.status==="review").length;
 $("#stat-published").textContent=state.books.filter(b=>b.status==="published").length;
-$$(".tab").forEach(tab=>tab.classList.toggle("active",tab.dataset.status===state.filter));
+$$$$(".tab").forEach(tab=>tab.classList.toggle("active",tab.dataset.status===state.filter));
 const books=filtered();
 $("#book-rows").innerHTML=books.map(book=>{
 let actions='<button class="mini" data-edit="'+escapeHtml(book.id)+'">Edit</button><button class="mini" data-sources="'+escapeHtml(book.id)+'">Sumber</button>';
@@ -223,7 +223,7 @@ function renderAuthors(){
   const actions=item.status==="pending"?'<button class="mini primary" data-author-action="'+escapeHtml(item.id)+'" data-next="active">Luluskan</button><button class="mini" data-author-action="'+escapeHtml(item.id)+'" data-next="rejected">Tolak</button>':item.status==="active"?'<button class="mini" data-author-action="'+escapeHtml(item.id)+'" data-next="suspended">Gantung</button>':'<button class="mini primary" data-author-action="'+escapeHtml(item.id)+'" data-next="active">Aktifkan semula</button>';
   return '<article class="source-item"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><b>'+escapeHtml(item.display_name||"Nama belum ditetapkan")+'</b><small>'+escapeHtml(item.email||"—")+'</small></div><span class="source-status '+(item.status==="active"?"verified":item.status==="pending"?"pending":"rejected")+'">'+escapeHtml(labels[item.status]||item.status)+'</span></div><p style="margin:10px 0 4px;font-size:13px;white-space:pre-wrap">'+escapeHtml(item.bio||"Tiada biodata diberikan.")+'</p><small>Permohonan: '+escapeHtml(item.created_at?new Date(item.created_at).toLocaleString("ms-MY"):"Tarikh tidak tersedia")+'</small><div class="source-actions">'+actions+'</div></article>';
  }).join(""):'<div class="source-empty">'+(authorFilter==="pending"?"Tiada permohonan penulis yang menunggu kelulusan.":"Tiada profil penulis untuk paparan ini.")+'</div>';
- $("[data-author-action]").forEach(button=>button.addEventListener("click",async()=>{
+ $$$("[data-author-action]").forEach(button=>button.addEventListener("click",async()=>{
   const id=button.dataset.authorAction,next=button.dataset.next,profile=state.authorProfiles.find(item=>item.id===id);if(!profile)return;
   const action=next==="active"?"meluluskan / mengaktifkan":next==="rejected"?"menolak":"menggantung";
   if(!confirm("Anda pasti mahu "+action+" profil "+profile.display_name+"?"))return;
