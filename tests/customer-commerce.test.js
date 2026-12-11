@@ -171,3 +171,21 @@ test("ToyyibPay return sends paid customers to their account library", () => {
   assert.ok(paymentReturn.toLowerCase().includes("log masuk menggunakan e-mel akaun"));
   assert.ok(!paymentReturn.includes("apabila fungsi perpustakaan pelanggan diaktifkan"));
 });
+
+test("My Library renders the original book cover through the optimized public thumbnail endpoint", () => {
+  assert.match(app, /api\/books\/\+encodeURIComponent\(book\.id\)\+['"]\/cover\?size=thumbnail/);
+  assert.match(app, /library-book-cover/);
+  assert.match(app, /loading="lazy"/);
+  assert.match(worker, /url\.searchParams\.get\("size"\) === "thumbnail"/);
+  assert.match(worker, /\.output\(\{ format: "image\/webp", quality: 78 \}\)/);
+  assert.match(worker, /SELECT cover_path FROM books WHERE id = \?/);
+});
+
+test("payment return uses responsive branded confirmation layout without inline layout styles", () => {
+  assert.match(paymentReturn, /class="payment-return-page"/);
+  assert.match(paymentReturn, /payment-result-card/);
+  assert.match(paymentReturn, /styles\.css\?v=20261212-library-cover-payment-layout/);
+  assert.doesNotMatch(paymentReturn, /style="/);
+  assert.match(paymentReturn, /data-state="success"/);
+  assert.match(paymentReturn, /api\/payments\/verify/);
+});
