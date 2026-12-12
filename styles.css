@@ -419,3 +419,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   .dialog-details .book-description p{font-size:13px;line-height:1.7}
   .dialog-details .book-toc-row{font-size:12px;gap:10px}
 }
+
+
+/* Stable vertical flow for long book descriptions on small screens */
+.dialog-book{align-items:start}
+.dialog-details{min-width:0;display:flex;flex-direction:column;align-items:stretch}
+.dialog-details .book-description{width:100%;min-width:0}
+.dialog-details .price{position:static;clear:both;display:block;margin:16px 0 8px;align-self:flex-start}
+.dialog-details .book-description p{white-space:pre-wrap;overflow-wrap:anywhere}
