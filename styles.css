@@ -57,8 +57,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .art-orbit{position:absolute;border:1px solid #d7c69f20;border-radius:50%;transform:rotate(-25deg)}
 .orbit-one{width:410px;height:270px}.orbit-two{width:330px;height:410px;transform:rotate(32deg)}
 .book-stack{width:390px;height:370px;position:relative;transform:rotate(-5deg);z-index:2}
-.hero-real-book{position:absolute;display:block;flex:none;width:190px;height:285px;min-width:0;min-height:0;padding:0;border:0;border-radius:0;background:#f4f0e7;box-shadow:17px 23px 34px #050c1680;overflow:hidden;line-height:0;font-size:0;cursor:pointer;transition:transform .25s,box-shadow .25s}
-.hero-real-book img{display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;object-position:center;background:#f4f0e7;box-shadow:inset 0 0 0 1px #0002}
+.hero-real-book{position:absolute;display:block;flex:none;width:190px;height:285px;min-width:0;min-height:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:17px 23px 34px #050c1680;overflow:hidden;line-height:0;font-size:0;cursor:pointer;transition:transform .25s,box-shadow .25s}
+.hero-real-book img{display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;object-position:center;background:transparent;box-shadow:none}
 .hero-real-book:hover{box-shadow:20px 27px 40px #050c1699}
 .hero-book-back{left:155px;top:0;transform:rotate(9deg);z-index:1}
 .hero-book-mid{left:91px;top:23px;transform:rotate(3deg);z-index:2}
