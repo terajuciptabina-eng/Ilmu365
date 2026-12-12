@@ -220,8 +220,9 @@ function renderAuthors(){
  $$("[data-author-status]").forEach(tab=>tab.classList.toggle("active",tab.dataset.authorStatus===authorFilter));
  const labels={pending:"Menunggu kelulusan",active:"Aktif",rejected:"Ditolak",suspended:"Digantung"};
  list.innerHTML=visible.length?visible.map(item=>{
-  const actions=item.status==="pending"?'<button class="mini primary" data-author-action="'+escapeHtml(item.id)+'" data-next="active">Luluskan</button><button class="mini" data-author-action="'+escapeHtml(item.id)+'" data-next="rejected">Tolak</button>':item.status==="active"?'<button class="mini" data-author-action="'+escapeHtml(item.id)+'" data-next="suspended">Gantung</button>':'<button class="mini primary" data-author-action="'+escapeHtml(item.id)+'" data-next="active">Aktifkan semula</button>';
-  return '<article class="source-item"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><b>'+escapeHtml(item.display_name||"Nama belum ditetapkan")+'</b><small>'+escapeHtml(item.email||"—")+'</small></div><span class="source-status '+(item.status==="active"?"verified":item.status==="pending"?"pending":"rejected")+'">'+escapeHtml(labels[item.status]||item.status)+'</span></div><p style="margin:10px 0 4px;font-size:13px;white-space:pre-wrap">'+escapeHtml(item.bio||"Tiada biodata diberikan.")+'</p><small>Permohonan: '+escapeHtml(item.created_at?new Date(item.created_at).toLocaleString("ms-MY"):"Tarikh tidak tersedia")+'</small><div class="source-actions">'+actions+'</div></article>';
+  const balance=Number(item.royalty_earned_minor||0)-Number(item.royalty_paid_minor||0);
+  const actions=item.status==="pending"?'<button class="mini primary" data-author-action="'+escapeHtml(item.id)+'" data-next="active">Luluskan</button><button class="mini" data-author-action="'+escapeHtml(item.id)+'" data-next="rejected">Tolak</button>':item.status==="active"?'<button class="mini" data-author-action="'+escapeHtml(item.id)+'" data-next="suspended">Gantung</button>'+(balance>0?'<button class="mini primary" data-author-payout="'+escapeHtml(item.id)+'">Rekod bayaran royalti</button>':""):'<button class="mini primary" data-author-action="'+escapeHtml(item.id)+'" data-next="active">Aktifkan semula</button>';
+  return '<article class="source-item"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><b>'+escapeHtml(item.display_name||"Nama belum ditetapkan")+'</b><small>'+escapeHtml(item.email||"—")+'</small></div><span class="source-status '+(item.status==="active"?"verified":item.status==="pending"?"pending":"rejected")+'">'+escapeHtml(labels[item.status]||item.status)+'</span></div><p style="margin:10px 0 4px;font-size:13px;white-space:pre-wrap">'+escapeHtml(item.bio||"Tiada biodata diberikan.")+'</p>'+(item.status==="active"?'<small>Royalti terkumpul: '+money(item.royalty_earned_minor||0)+' · Dibayar: '+money(item.royalty_paid_minor||0)+' · Baki: <b>'+money(balance)+'</b></small>':"")+'<small>Permohonan: '+escapeHtml(item.created_at?new Date(item.created_at).toLocaleString("ms-MY"):"Tarikh tidak tersedia")+'</small><div class="source-actions">'+actions+'</div></article>';
  }).join(""):'<div class="source-empty">'+(authorFilter==="pending"?"Tiada permohonan penulis yang menunggu kelulusan.":"Tiada profil penulis untuk paparan ini.")+'</div>';
  $$("[data-author-action]").forEach(button=>button.addEventListener("click",async()=>{
   const id=button.dataset.authorAction,next=button.dataset.next,profile=state.authorProfiles.find(item=>item.id===id);if(!profile)return;
@@ -229,6 +230,19 @@ function renderAuthors(){
   if(!confirm("Anda pasti mahu "+action+" profil "+profile.display_name+"?"))return;
   button.disabled=true;
   try{await api("/api/admin/authors/"+encodeURIComponent(id)+"/status",{method:"PUT",body:JSON.stringify({status:next})});await load();renderAuthors();toast("Status profil penulis berjaya dikemas kini.");}
+  catch(error){button.disabled=false;toast(error.message)}
+ }));
+ $("[data-author-payout]").forEach(button=>button.addEventListener("click",async()=>{
+  const id=button.dataset.authorPayout,author=state.authorProfiles.find(item=>item.id===id);if(!author)return;
+  const balance=Number(author.royalty_earned_minor||0)-Number(author.royalty_paid_minor||0);
+  const amountText=window.prompt("Masukkan jumlah pindahan royalti yang TELAH dibuat (RM). Baki tersedia: "+money(balance)+".");
+  if(amountText===null)return;
+  const amount=Number(amountText);
+  if(!Number.isFinite(amount)||amount<=0||Math.round(amount*100)>balance){toast("Jumlah bayaran tidak sah atau melebihi baki royalti.");return}
+  const reference=window.prompt("Rujukan transaksi bank / DuitNow (pilihan):","");if(reference===null)return;
+  if(!window.confirm("Sahkan rekod pindahan sebenar sebanyak "+money(Math.round(amount*100))+" kepada "+author.display_name+"? Rekod ini akan mengurangkan baki royalti."))return;
+  button.disabled=true;
+  try{await api("/api/admin/authors/"+encodeURIComponent(id)+"/payouts",{method:"POST",body:JSON.stringify({amount_minor:Math.round(amount*100),payment_method:"bank_transfer",payment_reference:reference})});await load();renderAuthors();toast("Rekod pembayaran royalti berjaya disimpan.")}
   catch(error){button.disabled=false;toast(error.message)}
  }));
 }
