@@ -349,7 +349,7 @@ async function adminBooks(request, url, env, actor) {
     const publishedAt = status === "published" ? new Date().toISOString() : null;
     try {
       await env.DB.prepare("INSERT INTO books (id, slug, title, author, category_slug, description, price_minor, price_set, royalty_rate_bps, is_featured, cover_path, sample_path, status, rights_confirmed, editorial_approved, editorial_notes, created_by, published_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-        .bind(id, slug, book.title, book.author, book.category_slug, book.description || "", book.price_minor ?? 0, book.price_set ?? 0, book.royalty_rate_bps ?? null, book.is_featured || 0, book.cover_path ?? null, book.sample_path ?? null, status, book.rights_confirmed || 0, book.editorial_approved || 0, book.editorial_notes || "", actor, publishedAt).run();
+        .bind(id, slug, book.title, book.author, book.category_slug, book.description || "", book.price_minor ?? 0, book.price_set ?? 0, book.royalty_rate_bps ?? 7000, book.is_featured || 0, book.cover_path ?? null, book.sample_path ?? null, status, book.rights_confirmed || 0, book.editorial_approved || 0, book.editorial_notes || "", actor, publishedAt).run();
     } catch {
       return json({ error: "Buku tidak dapat disimpan. Semak data dan cuba lagi." }, 409);
     }
