@@ -159,6 +159,18 @@ export async function queuePaidOrderNotifications(orderId, env, paymentDetails =
     "SELECT id, customer_name, customer_email, subtotal_minor, currency, payment_reference, paid_at, status FROM commerce_orders WHERE id=?"
   ).bind(orderId).first();
   if (!order || order.status !== "paid" || !order.customer_email) return { queued: 0 };
+  const now = new Date().toISOString();
+  // Snapshot the agreed per-book royalty rate at the moment a paid sale is confirmed.
+  // Repeated settlement/notification calls remain safe because order_item_id is unique.
+  await env.DB.prepare(
+    "INSERT OR IGNORE INTO author_royalty_entries(id,order_item_id,order_id,book_id,author_profile_id,title_snapshot,quantity,gross_amount_minor,royalty_rate_bps,royalty_amount_minor,created_at) " +
+    "SELECT lower(hex(randomblob(16))),oi.id,oi.order_id,oi.book_id,ap.id,oi.title_snapshot,oi.quantity," +
+    "(oi.unit_price_minor*oi.quantity),b.royalty_rate_bps," +
+    "CAST(((oi.unit_price_minor*oi.quantity*b.royalty_rate_bps)+5000)/10000 AS INTEGER),? " +
+    "FROM commerce_order_items oi JOIN books b ON b.id=oi.book_id " +
+    "JOIN author_profiles ap ON ap.id=b.author_profile_id AND ap.status='active' " +
+    "WHERE oi.order_id=? AND b.royalty_rate_bps IS NOT NULL"
+  ).bind(now, order.id).run();
   const itemResult = await env.DB.prepare(
     "SELECT oi.title_snapshot, oi.unit_price_minor, oi.quantity, ap.email AS author_email, ap.display_name AS author_name " +
     "FROM commerce_order_items oi JOIN books b ON b.id=oi.book_id " +
@@ -174,7 +186,6 @@ export async function queuePaidOrderNotifications(orderId, env, paymentDetails =
     author_name: item.author_name || ""
   }));
   if (!items.length) return { queued: 0 };
-  const now = new Date().toISOString();
   const buyerPayload = {
     order_id: order.id,
     customer_name: order.customer_name,

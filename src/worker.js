@@ -5,7 +5,7 @@ import { deliverPendingOrderNotifications } from "./transactional-email.js";
 import { validateEditorialSource } from "./editorial-sources.js";
 import { adminHtml } from "./admin.js";
 import { authorHtml } from "./author-dashboard.js";
-import { authorRoute } from "./author.js";
+import { authorRoute, adminAuthorPayoutRoute } from "./author.js";
 import { canTransitionStatus, slugify, validateBookInput } from "./validation.js";
 import { validatePdfUpload, inspectPdfQuality, MAX_EBOOK_BYTES, validateCoverUpload, MAX_COVER_BYTES, canUploadManuscript } from "./private-files.js";
 
@@ -348,8 +348,8 @@ async function adminBooks(request, url, env, actor) {
     const slug = slugify(book.title) + "-" + id.slice(0, 8);
     const publishedAt = status === "published" ? new Date().toISOString() : null;
     try {
-      await env.DB.prepare("INSERT INTO books (id, slug, title, author, category_slug, description, price_minor, price_set, is_featured, cover_path, sample_path, status, rights_confirmed, editorial_approved, editorial_notes, created_by, published_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-        .bind(id, slug, book.title, book.author, book.category_slug, book.description || "", book.price_minor ?? 0, book.price_set ?? 0, book.is_featured || 0, book.cover_path ?? null, book.sample_path ?? null, status, book.rights_confirmed || 0, book.editorial_approved || 0, book.editorial_notes || "", actor, publishedAt).run();
+      await env.DB.prepare("INSERT INTO books (id, slug, title, author, category_slug, description, price_minor, price_set, royalty_rate_bps, is_featured, cover_path, sample_path, status, rights_confirmed, editorial_approved, editorial_notes, created_by, published_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(id, slug, book.title, book.author, book.category_slug, book.description || "", book.price_minor ?? 0, book.price_set ?? 0, book.royalty_rate_bps ?? null, book.is_featured || 0, book.cover_path ?? null, book.sample_path ?? null, status, book.rights_confirmed || 0, book.editorial_approved || 0, book.editorial_notes || "", actor, publishedAt).run();
     } catch {
       return json({ error: "Buku tidak dapat disimpan. Semak data dan cuba lagi." }, 409);
     }
@@ -429,7 +429,7 @@ async function adminBookById(request, id, env, actor) {
       const category = await env.DB.prepare("SELECT slug FROM categories WHERE slug = ? AND is_active = 1").bind(validated.value.category_slug).first();
       if (!category) return json({ error: "Kategori tidak ditemui." }, 422);
     }
-    const fields = ["title", "author", "category_slug", "description", "price_minor", "price_set", "is_featured", "status", "rights_confirmed", "editorial_approved", "editorial_notes", "cover_path", "sample_path"];
+    const fields = ["title", "author", "category_slug", "description", "price_minor", "price_set", "is_featured", "status", "rights_confirmed", "editorial_approved", "editorial_notes", "cover_path", "sample_path", "royalty_rate_bps"];
     const assignments = fields.filter((field) => Object.hasOwn(validated.value, field));
     const values = assignments.map((field) => validated.value[field]);
     if (validated.value.status === "published" && !existing.published_at) { assignments.push("published_at"); values.push(new Date().toISOString()); }
@@ -595,8 +595,18 @@ export default {
           return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
         }
         if (path === "/api/admin/authors" && request.method === "GET") {
-          const result = await env.DB.prepare("SELECT id,email,display_name,bio,status,created_at,updated_at FROM author_profiles ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'active' THEN 1 ELSE 2 END, display_name COLLATE NOCASE").all();
+          const result = await env.DB.prepare(
+            "SELECT ap.id,ap.email,ap.display_name,ap.bio,ap.status,ap.created_at,ap.updated_at," +
+            "COALESCE((SELECT SUM(re.royalty_amount_minor) FROM author_royalty_entries re JOIN commerce_orders o ON o.id=re.order_id AND o.status='paid' WHERE re.author_profile_id=ap.id),0) AS royalty_earned_minor," +
+            "COALESCE((SELECT SUM(p.amount_minor) FROM author_payouts p WHERE p.author_profile_id=ap.id),0) AS royalty_paid_minor " +
+            "FROM author_profiles ap ORDER BY CASE ap.status WHEN 'pending' THEN 0 WHEN 'active' THEN 1 ELSE 2 END, ap.display_name COLLATE NOCASE"
+          ).all();
           return json({ authors: result.results || [] }, 200, headers);
+        }
+        const authorPayoutMatch = path.match(/^\/api\/admin\/authors\/([a-f0-9-]{36})\/payouts$/i);
+        if (authorPayoutMatch && request.method === "POST") {
+          const result = await adminAuthorPayoutRoute(request, authorPayoutMatch[1], env, identity.email);
+          return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
         }
         const authorStatusMatch = path.match(/^\/api\/admin\/authors\/([a-f0-9-]{36})\/status$/i);
         if (authorStatusMatch && request.method === "PUT") {

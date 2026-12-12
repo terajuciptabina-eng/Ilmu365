@@ -596,7 +596,7 @@ test("author onboarding reuses the existing customer account and provides login 
   const dashboard = readFileSync(new URL("../src/author-dashboard.js", import.meta.url), "utf8");
   const storefront = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
-  assert.match(dashboard, /Log masuk untuk menjadi penulis/);
+  assert.match(dashboard, /Log masuk diperlukan/);
   assert.match(dashboard, /account=1&mode=login&returnTo=%2Fauthor/);
   assert.match(dashboard, /account=1&mode=register&returnTo=%2Fauthor/);
   assert.match(storefront, /data-author-entry/);
