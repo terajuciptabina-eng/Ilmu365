@@ -67,6 +67,15 @@ test("author dashboard UI exposes overview, books, sales, royalties, payments an
   assert.ok(authorHtml.includes("Penulis tidak boleh meluluskan atau menerbitkan buku sendiri"));
 });
 
+test("author dashboard constrains page width and keeps mobile navigation inside the viewport", () => {
+  assert.ok(authorHtml.includes("html,body{width:100%;max-width:100%;overflow-x:hidden}"));
+  assert.ok(authorHtml.includes(".layout{width:100%;min-width:0}"));
+  assert.ok(authorHtml.includes(".nav{width:100%;min-width:0;max-width:100%"));
+  assert.ok(authorHtml.includes("overflow-x:auto;overflow-y:hidden"));
+  assert.ok(authorHtml.includes("grid-template-columns:minmax(0,1fr)"));
+  assert.ok(authorHtml.includes("max-width:1240px"));
+});
+
 test("author API requires a signed-in ILMU365 account", async () => {
   const env = makeEnv();
   const response = await worker.fetch(new Request("https://ilmu365.hellogomogie.com/api/author/profile"), env);
