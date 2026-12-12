@@ -5,7 +5,7 @@ import { deliverPendingOrderNotifications } from "./transactional-email.js";
 import { validateEditorialSource } from "./editorial-sources.js";
 import { adminHtml } from "./admin.js";
 import { authorHtml } from "./author-dashboard.js";
-import { authorRoute } from "./author.js";
+import { authorRoute, adminAuthorPayoutRoute } from "./author.js";
 import { canTransitionStatus, slugify, validateBookInput } from "./validation.js";
 import { validatePdfUpload, inspectPdfQuality, MAX_EBOOK_BYTES, validateCoverUpload, MAX_COVER_BYTES, canUploadManuscript } from "./private-files.js";
 
@@ -595,8 +595,18 @@ export default {
           return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
         }
         if (path === "/api/admin/authors" && request.method === "GET") {
-          const result = await env.DB.prepare("SELECT id,email,display_name,bio,status,created_at,updated_at FROM author_profiles ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'active' THEN 1 ELSE 2 END, display_name COLLATE NOCASE").all();
+          const result = await env.DB.prepare(
+            "SELECT ap.id,ap.email,ap.display_name,ap.bio,ap.status,ap.created_at,ap.updated_at," +
+            "COALESCE((SELECT SUM(re.royalty_amount_minor) FROM author_royalty_entries re JOIN commerce_orders o ON o.id=re.order_id AND o.status='paid' WHERE re.author_profile_id=ap.id),0) AS royalty_earned_minor," +
+            "COALESCE((SELECT SUM(p.amount_minor) FROM author_payouts p WHERE p.author_profile_id=ap.id),0) AS royalty_paid_minor " +
+            "FROM author_profiles ap ORDER BY CASE ap.status WHEN 'pending' THEN 0 WHEN 'active' THEN 1 ELSE 2 END, ap.display_name COLLATE NOCASE"
+          ).all();
           return json({ authors: result.results || [] }, 200, headers);
+        }
+        const authorPayoutMatch = path.match(/^\/api\/admin\/authors\/([a-f0-9-]{36})\/payouts$/i);
+        if (authorPayoutMatch && request.method === "POST") {
+          const result = await adminAuthorPayoutRoute(request, authorPayoutMatch[1], env, identity.email);
+          return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
         }
         const authorStatusMatch = path.match(/^\/api\/admin\/authors\/([a-f0-9-]{36})\/status$/i);
         if (authorStatusMatch && request.method === "PUT") {
