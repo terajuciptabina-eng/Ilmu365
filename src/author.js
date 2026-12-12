@@ -78,12 +78,9 @@ async function authorFinance(profile, env) {
   };
 }
 async function authorDashboard(profile, env, origin) {
-  if (profile.status !== "active") return {
-    profile,
-    books: [],
-    finance: { summary: { sale_lines: 0, units_sold: 0, gross_sales_minor: 0, royalty_earned_minor: 0, royalty_paid_minor: 0, royalty_balance_minor: 0 }, sales: [], royalties: [], payouts: [] }
-  };
-  const [books, finance] = await Promise.all([authorBooks(profile, env, origin), authorFinance(profile, env)]);
+  const books = await authorBooks(profile, env, origin);
+  const emptyFinance = { summary: { sale_lines: 0, units_sold: 0, gross_sales_minor: 0, royalty_earned_minor: 0, royalty_paid_minor: 0, royalty_balance_minor: 0 }, sales: [], royalties: [], payouts: [] };
+  const finance = profile.status === "active" ? await authorFinance(profile, env) : emptyFinance;
   return { profile, books, finance };
 }
 async function auditAuthor(env, email, action, bookId, details = {}) {
@@ -203,13 +200,32 @@ export async function authorRoute(request, url, env) {
   }
   if (url.pathname === "/api/author/books" && request.method === "GET") {
     if (!profile) return reply({ error: "Lengkapkan profil penulis terlebih dahulu." }, 409);
-    if (profile.status !== "active") return reply({ books: [], profile_status: profile.status });
+    if (profile.status === "rejected" || profile.status === "suspended") return reply({ error: "Akses penghantaran buku tidak tersedia untuk status profil ini." }, 403);
     return reply({ books: await authorBooks(profile, env, url.origin), profile_status: profile.status });
+  }
+  if (url.pathname === "/api/author/books" && request.method === "POST") {
+    if (!profile) return reply({ error: "Lengkapkan profil penulis terlebih dahulu." }, 409);
+    if (profile.status === "rejected" || profile.status === "suspended") return reply({ error: "Profil penulis tidak dibenarkan menghantar buku buat masa ini." }, 403);
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== "object" || Array.isArray(body)) return reply({ error: "Maklumat buku tidak sah." }, 400);
+    const title = String(body.title || "").trim();
+    const category = String(body.category_slug || "").trim();
+    const description = String(body.description || "").trim();
+    if (title.length < 2 || title.length > 240 || category.length < 1 || description.length > 5000)
+      return reply({ error: "Tajuk mesti 2–240 aksara, kategori diperlukan dan sinopsis maksimum 5,000 aksara." }, 422);
+    const validCategory = await env.DB.prepare("SELECT slug FROM categories WHERE slug=? AND is_active=1").bind(category).first();
+    if (!validCategory) return reply({ error: "Kategori tidak ditemui atau tidak aktif." }, 422);
+    const id = crypto.randomUUID(), slug = title.toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,150) + "-" + id.slice(0,8);
+    const created = nowIso();
+    await env.DB.prepare("INSERT INTO books(id,slug,title,author,category_slug,description,price_minor,price_set,royalty_rate_bps,is_featured,status,rights_confirmed,editorial_approved,editorial_notes,created_by,author_profile_id,created_at,updated_at) VALUES(?,?,?,?,?,?,0,0,7000,0,'draft',0,0,'',?,?,?,?)")
+      .bind(id,slug,title,profile.display_name,category,description,user.email,profile.id,created,created).run();
+    await auditAuthor(env,user.email,"author.book_submission_created",id,{title,category_slug:category});
+    return reply({id,slug,status:"draft",created:true},201);
   }
   const bookMatch = url.pathname.match(/^\/api\/author\/books\/([a-f0-9-]{36})(?:\/(versions|ebook|cover))?$/i);
   if (bookMatch) {
     if (!profile) return reply({ error: "Profil penulis belum wujud." }, 404);
-    if (profile.status !== "active") return reply({ error: "Akses dashboard buku memerlukan profil penulis yang aktif." }, 403);
+    if (profile.status === "rejected" || profile.status === "suspended") return reply({ error: "Akses dashboard buku tidak tersedia untuk status profil ini." }, 403);
     const book = await assignedBook(profile, bookMatch[1], env);
     if (!book) return reply({ error: "Buku tidak ditemui atau bukan dalam tugasan anda." }, 404);
     const action = bookMatch[2] || "";
