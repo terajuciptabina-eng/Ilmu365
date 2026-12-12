@@ -11,6 +11,63 @@ const money = minor => new Intl.NumberFormat("ms-MY", {
   style: "currency", currency: "MYR"
 }).format(Number(minor || 0) / 100);
 
+
+const authorEventLabels = {
+  profile_pending: "Profil penulis diterima",
+  book_submitted: "Manuskrip diterima untuk semakan",
+  correction_requested: "Tindakan diperlukan untuk manuskrip",
+  book_approved: "Manuskrip diluluskan",
+  book_rejected: "Keputusan semakan manuskrip",
+  book_published: "Buku anda telah diterbitkan"
+};
+
+export async function queueAuthorWorkflowNotification(env, { profileId, bookId = null, type, note = "", dedupeKey }) {
+  const profile = await env.DB.prepare("SELECT id,email,display_name FROM author_profiles WHERE id=?").bind(profileId).first();
+  if (!profile?.email || !authorEventLabels[type]) return { queued: false };
+  let book = null;
+  if (bookId) book = await env.DB.prepare("SELECT id,title,status FROM books WHERE id=? AND author_profile_id=?").bind(bookId,profileId).first();
+  const payload = { author_name: profile.display_name, title: book?.title || "", status: book?.status || "", note: String(note || "").slice(0,5000), event_label: authorEventLabels[type] };
+  const now = new Date().toISOString();
+  await env.DB.prepare("INSERT OR IGNORE INTO author_email_outbox(id,dedupe_key,author_profile_id,book_id,recipient_email,notification_type,payload_json,status,attempt_count,next_attempt_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'pending',0,?,?,?)")
+    .bind(crypto.randomUUID(),dedupeKey,profileId,bookId,profile.email,type,JSON.stringify(payload),now,now,now).run();
+  return { queued: true };
+}
+
+function authorWorkflowEmail(row) {
+  const p = JSON.parse(row.payload_json || "{}");
+  const safe = value => escapeHtml(value);
+  const subject = p.event_label + " — ILMU 365";
+  const note = p.note ? '<div style="margin:22px 0;padding:16px;background:#f7f6f2;border-left:3px solid #a18453"><b>Maklum balas / pertanyaan Admin</b><p style="white-space:pre-wrap">' + safe(p.note) + '</p></div>' : "";
+  const html = '<div style="margin:0;background:#f7f6f2;padding:28px 14px;font-family:Arial,sans-serif;color:#172334"><div style="max-width:600px;margin:auto;background:#fff;border:1px solid #e7e1d6;padding:32px 26px"><p style="font-size:12px;letter-spacing:3px;font-weight:bold;color:#a18453">ILMU 365 · PORTAL PENULIS</p><h1 style="font-family:Georgia,serif;font-size:28px;line-height:1.2">' + safe(p.event_label) + '</h1><p>Hai ' + safe(p.author_name) + ',</p><p>' + (p.title ? 'Kemaskini terkini untuk buku <b>' + safe(p.title) + '</b>.' : 'Terdapat kemaskini pada profil penulis anda.') + '</p>' + (p.status ? '<p>Status semasa: <b>' + safe(p.status) + '</b></p>' : '') + note + '<p>Sila log masuk ke <a href="https://ilmu365.hellogomogie.com/author">Portal Penulis ILMU 365</a> untuk melihat butiran dan tindakan seterusnya.</p><p style="font-size:12px;color:#7b8490">E-mel ini dihantar secara automatik oleh ILMU 365. Balasan terus kepada e-mel ini mungkin tidak dipantau.</p></div></div>';
+  return { subject, html };
+}
+
+export async function deliverPendingAuthorNotifications(env, limit = 25) {
+  if (!zohoMailConfigured(env)) return { sent: 0, configured: false };
+  const now = new Date().toISOString();
+  const stale = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  await env.DB.prepare("UPDATE author_email_outbox SET status='failed',next_attempt_at=?,updated_at=? WHERE status='sending' AND updated_at<?").bind(now,now,stale).run();
+  const pending = await env.DB.prepare("SELECT * FROM author_email_outbox WHERE status IN ('pending','failed') AND attempt_count<8 AND (next_attempt_at IS NULL OR next_attempt_at<=?) ORDER BY created_at LIMIT ?").bind(now,Math.min(100,Math.max(1,limit))).all();
+  let sent = 0;
+  for (const candidate of pending.results || []) {
+    const claimed = await env.DB.prepare("UPDATE author_email_outbox SET status='sending',attempt_count=attempt_count+1,updated_at=? WHERE id=? AND status IN ('pending','failed') AND attempt_count<8 AND (next_attempt_at IS NULL OR next_attempt_at<=?) RETURNING *").bind(now,candidate.id,now).first();
+    if (!claimed) continue;
+    try {
+      const content = authorWorkflowEmail(claimed);
+      const providerId = await sendZohoEmail(env,{to:claimed.recipient_email,subject:content.subject,html:content.html});
+      const done = new Date().toISOString();
+      await env.DB.prepare("UPDATE author_email_outbox SET status='sent',provider_message_id=?,last_error=NULL,sent_at=?,updated_at=? WHERE id=? AND status='sending'").bind(providerId || null,done,done,claimed.id).run();
+      sent++;
+    } catch(error) {
+      const failed = new Date().toISOString();
+      const delay = Math.min(360,5 * (2 ** Math.max(0,Number(claimed.attempt_count || 1)-1)));
+      const retry = new Date(Date.now()+delay*60000).toISOString();
+      await env.DB.prepare("UPDATE author_email_outbox SET status='failed',last_error=?,next_attempt_at=?,updated_at=? WHERE id=? AND status='sending'").bind(String(error?.message || "Email delivery failed").slice(0,1000),retry,failed,claimed.id).run();
+    }
+  }
+  return { sent, configured: true };
+}
+
 export function zohoMailConfigured(env) {
   return Boolean(
     env.ZOHO_CLIENT_ID && env.ZOHO_CLIENT_SECRET &&
