@@ -57,13 +57,13 @@ async function publicBooks(url, env) {
   const bindings = [];
   if (category) { conditions.push("b.category_slug = ?"); bindings.push(category); }
   if (search) {
-    conditions.push("(b.title LIKE ? OR b.author LIKE ? OR b.description LIKE ?)");
+    conditions.push("(b.title LIKE ? OR b.author LIKE ? OR ap.display_name LIKE ? OR b.description LIKE ?)");
     const term = "%" + search + "%";
-    bindings.push(term, term, term);
+    bindings.push(term, term, term, term);
   }
   const where = conditions.join(" AND ");
   const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM books b WHERE " + where).bind(...bindings).first();
-  const sql = "SELECT b.id, b.slug, b.title, b.author, b.category_slug, c.name AS category, b.description, b.price_minor, b.price_set, b.is_featured, b.currency, b.cover_path, b.sample_path, b.published_at, b.updated_at, CASE WHEN b.price_set = 1 AND b.price_minor >= 0 AND b.private_ebook_key IS NOT NULL AND b.private_ebook_key != '' AND (b.rights_confirmed = 1 OR EXISTS (SELECT 1 FROM admin_audit aa WHERE aa.resource_type = 'book' AND aa.resource_id = b.id AND aa.action = 'book.god_mode_override' AND aa.details_json LIKE '%to_status%published%')) THEN 'available' ELSE 'unavailable' END AS availability FROM books b JOIN categories c ON c.slug = b.category_slug WHERE " + where + " ORDER BY b.published_at DESC LIMIT ? OFFSET ?";
+  const sql = "SELECT b.id, b.slug, b.title, COALESCE(ap.display_name, b.author) AS author, b.category_slug, c.name AS category, b.description, b.price_minor, b.price_set, b.is_featured, b.currency, b.cover_path, b.sample_path, b.published_at, b.updated_at, CASE WHEN b.price_set = 1 AND b.price_minor >= 0 AND b.private_ebook_key IS NOT NULL AND b.private_ebook_key != '' AND (b.rights_confirmed = 1 OR EXISTS (SELECT 1 FROM admin_audit aa WHERE aa.resource_type = 'book' AND aa.resource_id = b.id AND aa.action = 'book.god_mode_override' AND aa.details_json LIKE '%to_status%published%')) THEN 'available' ELSE 'unavailable' END AS availability FROM books b JOIN categories c ON c.slug = b.category_slug LEFT JOIN author_profiles ap ON ap.id=b.author_profile_id AND ap.status='active' WHERE " + where + " ORDER BY b.published_at DESC LIMIT ? OFFSET ?";
   const { results } = await env.DB.prepare(sql).bind(...bindings, limit, offset).all();
   return json({ books: results.map(({ cover_path, ...book }) => {
     const coverVersion = encodeURIComponent(book.updated_at || book.published_at || "");
@@ -80,7 +80,7 @@ function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 }
 async function publicBookShare(slug, url, env) {
-  const book = await env.DB.prepare("SELECT id, slug, title, author, description, cover_path, updated_at, published_at FROM books WHERE slug = ? AND status = 'published' LIMIT 1").bind(slug).first();
+  const book = await env.DB.prepare("SELECT b.id, b.slug, b.title, COALESCE(ap.display_name,b.author) AS author, b.description, b.cover_path, b.updated_at, b.published_at FROM books b LEFT JOIN author_profiles ap ON ap.id=b.author_profile_id AND ap.status='active' WHERE b.slug = ? AND b.status = 'published' LIMIT 1").bind(slug).first();
   if (!book) return new Response("Buku tidak ditemui.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
   const title = escapeHtml(book.title);
   const author = escapeHtml(book.author || "Tidak dinyatakan");
