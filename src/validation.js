@@ -4,7 +4,7 @@ export function slugify(value) {
 }
 export function validateBookInput(input, { partial = false } = {}) {
   if (!input || typeof input !== "object" || Array.isArray(input)) return { ok: false, error: "Body mesti berbentuk objek JSON." };
-  const fields = ["title", "author", "category_slug", "description", "price_minor", "is_featured", "status", "rights_confirmed", "editorial_approved", "editorial_notes", "cover_path", "sample_path", "god_mode_override", "override_reason"];
+  const fields = ["title", "author", "category_slug", "description", "price_minor", "royalty_rate_bps", "is_featured", "status", "rights_confirmed", "editorial_approved", "editorial_notes", "cover_path", "sample_path", "god_mode_override", "override_reason"];
   const unknown = Object.keys(input).filter((key) => !fields.includes(key));
   if (unknown.length) return { ok: false, error: "Medan tidak dibenarkan: " + unknown.join(", ") };
   const output = {};
@@ -35,6 +35,12 @@ export function validateBookInput(input, { partial = false } = {}) {
       output.price_minor = input.price_minor;
       output.price_set = 1;
     }
+  }
+  if (Object.hasOwn(input, "royalty_rate_bps")) {
+    if (input.royalty_rate_bps === null) output.royalty_rate_bps = null;
+    else if (!Number.isSafeInteger(input.royalty_rate_bps) || input.royalty_rate_bps < 0 || input.royalty_rate_bps > 10000)
+      return { ok: false, error: "Kadar royalti mesti antara 0% hingga 100%." };
+    else output.royalty_rate_bps = input.royalty_rate_bps;
   }
   if (Object.hasOwn(input, "is_featured")) {
     if (typeof input.is_featured !== "boolean") return { ok: false, error: "is_featured mesti boolean." };
