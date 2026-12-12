@@ -223,9 +223,43 @@ function renderCategories(){
   toggle.innerHTML=state.expandedCategories?'Tutup senarai <span>↑</span>':'Lihat semua kategori <span>↓</span>';
   bindCategoryButtons();
 }
+function formatBookDescription(value){
+  const source=String(value??'').replace(/\\r\\n?/g,'\\n').trim();
+  if(!source)return '<p class="book-description-empty">Maklumat buku akan dikemas kini.</p>';
+  const lines=source.split('\\n').map(line=>line.trim());
+  const tocHeading=/^(kandungan|isi kandungan|senarai kandungan|contents)$/i;
+  const pageAtEnd=/^(.+?)\\s+(\\d{1,4}(?:\\s*[–—-]\\s*\\d{1,4})?)$/;
+  const pageAtStart=/^(\\d{1,4}(?:\\s*[–—-]\\s*\\d{1,4})?)\\s+(.+)$/;
+  const isToc=lines.some(line=>tocHeading.test(line))&&lines.some(line=>pageAtEnd.test(line)||pageAtStart.test(line));
+  const headingPattern=/^(kandungan|isi kandungan|senarai kandungan|sinopsis|pengenalan|pendahuluan|kesimpulan|penutup|bab\\s+\\d+|chapter\\s+\\d+)\\b/i;
+  const blocks=[];
+  let paragraph=[];
+  let inToc=false;
+  const flush=()=>{if(paragraph.length){blocks.push('<p>'+paragraph.map(safe).join(' ')+'</p>');paragraph=[];}};
+  for(const line of lines){
+    if(!line){flush();continue;}
+    if(tocHeading.test(line)){flush();inToc=true;blocks.push('<h4 class="book-description-heading">'+safe(line)+'</h4>');continue;}
+    if(isToc&&inToc){
+      const end=line.match(pageAtEnd),start=line.match(pageAtStart);
+      if(end||start){
+        flush();
+        const title=(end?end[1]:start[2]).trim(),page=(end?end[2]:start[1]).replace(/\\s+/g,'');
+        blocks.push('<div class="book-toc-row"><span>'+safe(title)+'</span><span class="book-toc-page">'+safe(page)+'</span></div>');
+        continue;
+      }
+      if(headingPattern.test(line)){flush();blocks.push('<h4 class="book-description-heading">'+safe(line)+'</h4>');continue;}
+      paragraph.push(line);
+      continue;
+    }
+    if(headingPattern.test(line)&&line.length<=90){flush();blocks.push('<h4 class="book-description-heading">'+safe(line)+'</h4>');continue;}
+    paragraph.push(line);
+  }
+  flush();
+  return '<div class="book-description">'+blocks.join('')+'</div>';
+}
 function openBook(id){
   const book=state.books.find(item=>item.id===id);if(!book)return;
-  $('#book-dialog-content').innerHTML='<div class="dialog-book"><div class="dialog-cover">'+cover(book,true)+'</div><div class="dialog-details"><div class="eyebrow">'+safe(book.category)+'</div><h3 id="dialog-book-title">'+safe(book.title)+'</h3><small>Oleh '+safe(book.author)+'</small><p>'+safe(book.description)+'</p><div class="price">'+(Number(book.price)===0&&book.availability!=='editorial_review'?'PERCUMA':money(book.price))+'</div></div></div>';
+  $('#book-dialog-content').innerHTML='<div class="dialog-book"><div class="dialog-cover">'+cover(book,true)+'</div><div class="dialog-details"><div class="eyebrow">'+safe(book.category)+'</div><h3 id="dialog-book-title">'+safe(book.title)+'</h3><small>Oleh '+safe(book.author)+'</small>'+formatBookDescription(book.description)+'<div class="price">'+(Number(book.price)===0&&book.availability!=='editorial_review'?'PERCUMA':money(book.price))+'</div></div></div>';
   const purchaseAction=book.availability==='available'?'<button class="button button-dark" type="button" data-dialog-add="'+safe(book.id)+'">Tambah ke troli <span>→</span></button>':book.availability==='editorial_review'?'<p class="editorial-notice" role="status">Buku ini belum dibuka untuk jualan. Semakan editorial masih berjalan.</p>':'<p class="editorial-notice" role="status">Buku ini belum tersedia untuk pembelian. Fail e-buku peribadi atau proses penerbitan belum lengkap.</p>';
   $('#book-dialog-action').innerHTML='<div class="book-dialog-actions">'+purchaseAction+'<div class="book-share-actions"><button class="button button-outline" type="button" data-share-book="'+safe(book.id)+'">Kongsi buku</button><button class="button button-outline" type="button" data-copy-book="'+safe(book.id)+'">Salin pautan</button></div></div>';
   $('#book-dialog').showModal();$('#book-dialog-content').scrollTop=0;
