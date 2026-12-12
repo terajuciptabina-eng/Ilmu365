@@ -73,3 +73,13 @@ test("editorial source partial update accepts verification decisions only", () =
   assert.equal(result.value.verification_status, "verified");
   assert.equal(validateEditorialSource({ verification_status: "approved" }, { partial: true }).ok, false);
 });
+
+test("per-book royalty rate accepts an explicit percentage or an unset value", () => {
+  const base = { title: "A", author: "B", category_slug: "x" };
+  assert.equal(validateBookInput({ ...base, royalty_rate_bps: 0 }).value.royalty_rate_bps, 0);
+  assert.equal(validateBookInput({ ...base, royalty_rate_bps: 7000 }).value.royalty_rate_bps, 7000);
+  assert.equal(validateBookInput({ ...base, royalty_rate_bps: 10000 }).value.royalty_rate_bps, 10000);
+  assert.equal(validateBookInput({ ...base, royalty_rate_bps: null }).value.royalty_rate_bps, null);
+  assert.equal(validateBookInput({ ...base, royalty_rate_bps: 10001 }).ok, false);
+  assert.equal(validateBookInput({ ...base, royalty_rate_bps: 7.5 }).ok, false);
+});
