@@ -79,6 +79,7 @@ test("paid order queues one buyer receipt and aggregated notices for assigned au
         async first() {
           return sql.includes("FROM commerce_orders WHERE id=?") ? order : null;
         },
+        async run() { return { success: true }; },
         async all() {
           if (sql.includes("FROM commerce_order_items oi JOIN books b")) return { results: rows };
           if (sql.includes("FROM admin_users WHERE role IN ('super_admin','publisher')")) return { results: [{ email: "admin@example.com", display_name: "Admin" }, { email: "publisher@example.com", display_name: "Publisher" }] };
@@ -126,6 +127,7 @@ test("free order queues buyer library confirmation but does not report a seller 
             ? { id: "free-order", customer_name: "Free Buyer", customer_email: "free@example.com", subtotal_minor: 0, currency: "MYR", status: "paid" }
             : null;
         },
+        async run() { return { success: true }; },
         async all() {
           return { results: [{ title_snapshot: "Buku Percuma", unit_price_minor: 0, quantity: 1, author_email: "author@example.com", author_name: "Author" }] };
         }
