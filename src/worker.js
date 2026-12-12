@@ -629,6 +629,10 @@ export default {
           if (!profile) return json({ error: "Profil penulis tidak ditemui." }, 404, headers);
           await env.DB.prepare("UPDATE author_profiles SET status=?,updated_at=? WHERE id=?").bind(status, new Date().toISOString(), profile.id).run();
           await audit(env, identity.email, "author.status_changed", "author_profile", profile.id, { from_status: profile.status, to_status: status });
+          if (status !== profile.status) {
+            const type = status === "active" ? "profile_approved" : status === "rejected" ? "profile_rejected" : "profile_suspended";
+            await queueAuthorWorkflowNotification(env,{profileId:profile.id,type,note:String(body.value.note || "").slice(0,5000),dedupeKey:type+":"+profile.id+":"+new Date().toISOString()});
+          }
           return json({ id: profile.id, status, updated: true }, 200, headers);
         }
         const authorAssignmentMatch = path.match(/^\/api\/admin\/books\/([a-f0-9-]{36})\/author$/i);
