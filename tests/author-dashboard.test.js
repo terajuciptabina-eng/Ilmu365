@@ -28,6 +28,7 @@ function makeEnv({ assigned = true } = {}) {
         async first() {
           calls.push({ method: "first", sql, args: this.args });
           if (sql.includes("FROM customers WHERE id=?")) return customer;
+          if (sql.includes("FROM categories WHERE slug=? AND is_active=1")) return { slug: "renovasi" };
           if (sql.includes("FROM author_profiles WHERE customer_id=?")) return profile;
           if (sql.includes("SELECT id,title,status,cover_path,private_ebook_key FROM books")) return assigned && this.args[0] === assignedId ? book : null;
           if (sql.includes("COUNT(DISTINCT oi.id)")) return { sale_lines: 2, units_sold: 3, gross_sales_minor: 6000 };
@@ -44,7 +45,7 @@ function makeEnv({ assigned = true } = {}) {
           if (sql.includes("FROM ebook_versions")) return { results: [{ id: "version-1", version_number: 1, file_size: 1024, uploaded_by: customer.email, uploaded_at: "2026-12-10T00:00:00.000Z", is_active: 1, qc_status: "passed", qc_report_json: "{}", page_count: 10 }] };
           return { results: [] };
         },
-        async run() { return { success: true, meta: { changes: 1 } }; }
+        async run() { calls.push({ method: "run", sql, args: this.args }); return { success: true, meta: { changes: 1 } }; }
       };
       return statement;
     }
@@ -135,4 +136,42 @@ test("author payout recording endpoint remains behind Admin authentication", asy
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ amount_minor: 1000, payment_method: "bank_transfer" })
   }), env);
   assert.equal(response.status, 401);
+});
+
+test("author can create a self-submitted book without an Admin assignment", async () => {
+  const env = makeEnv({ assigned: false });
+  const token = await customerToken();
+  const response = await worker.fetch(new Request("https://ilmu365.hellogomogie.com/api/author/books", {
+    method: "POST",
+    headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+    body: JSON.stringify({ title: "Panduan Renovasi", category_slug: "renovasi", description: "Panduan praktikal." })
+  }), env);
+  assert.equal(response.status, 201);
+  const body = await response.json();
+  assert.equal(body.status, "draft");
+  assert.equal(body.created, true);
+  assert.ok(env.calls.some(call => call.sql.includes("INSERT INTO books") && call.args.includes("author-1")));
+});
+
+test("author dashboard includes own submitted books while profile approval is pending", async () => {
+  const env = makeEnv();
+  const token = await customerToken();
+  const pendingProfile = { ...profile, status: "pending" };
+  const originalPrepare = env.DB.prepare.bind(env.DB);
+  env.DB.prepare = sql => {
+    const statement = originalPrepare(sql);
+    if (sql.includes("FROM author_profiles WHERE customer_id=?")) {
+      const first = statement.first.bind(statement);
+      statement.first = async () => ({ ...pendingProfile });
+    }
+    return statement;
+  };
+  const response = await worker.fetch(new Request("https://ilmu365.hellogomogie.com/api/author/dashboard", {
+    headers: { authorization: "Bearer " + token }
+  }), env);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.profile.status, "pending");
+  assert.equal(body.books.length, 1);
+  assert.equal(body.finance.summary.units_sold, 0);
 });

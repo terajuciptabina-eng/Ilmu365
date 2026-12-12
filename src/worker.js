@@ -1,7 +1,7 @@
 import { authenticateAdmin, adminAuthRoute } from "./auth.js";
 import { authenticateCustomer, customerAuthRoute } from "./customer-auth.js";
 import { paymentRoute, reconcilePaymentOrder, settleAdminPaymentOrder, checkToyyibPayGateway, getPaymentModeSettings, updatePaymentModeSettings } from "./payments.js";
-import { deliverPendingOrderNotifications } from "./transactional-email.js";
+import { deliverPendingOrderNotifications, deliverPendingAuthorNotifications, queueAuthorWorkflowNotification } from "./transactional-email.js";
 import { validateEditorialSource } from "./editorial-sources.js";
 import { adminHtml } from "./admin.js";
 import { authorHtml } from "./author-dashboard.js";
@@ -449,6 +449,17 @@ async function adminBookById(request, id, env, actor) {
     } else {
       await audit(env, actor, "book.updated", "book", id, { fields: assignments });
     }
+    if (existing.author_profile_id) {
+      const statusChanged = Object.hasOwn(validated.value,"status") && validated.value.status !== existing.status;
+      const notesChanged = Object.hasOwn(validated.value,"editorial_notes") && String(validated.value.editorial_notes || "") !== String(existing.editorial_notes || "");
+      let notificationType = "";
+      if (book.status === "published" && existing.status !== "published") notificationType = "book_published";
+      else if (book.status === "approved" && existing.status !== "approved") notificationType = "book_approved";
+      else if (notesChanged && String(book.editorial_notes || "").trim()) notificationType = "correction_requested";
+      if (notificationType) {
+        await queueAuthorWorkflowNotification(env,{profileId:existing.author_profile_id,bookId:id,type:notificationType,note:book.editorial_notes || "",dedupeKey:notificationType+":"+id+":"+new Date().toISOString()});
+      }
+    }
     return json({ id, updated: true });
   }
   if (request.method === "DELETE") {
@@ -618,6 +629,10 @@ export default {
           if (!profile) return json({ error: "Profil penulis tidak ditemui." }, 404, headers);
           await env.DB.prepare("UPDATE author_profiles SET status=?,updated_at=? WHERE id=?").bind(status, new Date().toISOString(), profile.id).run();
           await audit(env, identity.email, "author.status_changed", "author_profile", profile.id, { from_status: profile.status, to_status: status });
+          if (status !== profile.status) {
+            const type = status === "active" ? "profile_approved" : status === "rejected" ? "profile_rejected" : "profile_suspended";
+            await queueAuthorWorkflowNotification(env,{profileId:profile.id,type,note:String(body.value.note || "").slice(0,5000),dedupeKey:type+":"+profile.id+":"+new Date().toISOString()});
+          }
           return json({ id: profile.id, status, updated: true }, 200, headers);
         }
         const authorAssignmentMatch = path.match(/^\/api\/admin\/books\/([a-f0-9-]{36})\/author$/i);
@@ -650,7 +665,7 @@ export default {
     }
   },
   async scheduled(controller, env, ctx) {
-    ctx.waitUntil(deliverPendingOrderNotifications(env, 25).catch(error => {
+    ctx.waitUntil(Promise.all([deliverPendingOrderNotifications(env, 25),deliverPendingAuthorNotifications(env,25)]).catch(error => {
       console.error("ILMU365 scheduled email outbox delivery failed", error?.message || "unknown");
     }));
   }
