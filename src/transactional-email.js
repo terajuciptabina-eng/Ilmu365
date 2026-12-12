@@ -159,6 +159,7 @@ export async function queuePaidOrderNotifications(orderId, env, paymentDetails =
     "SELECT id, customer_name, customer_email, subtotal_minor, currency, payment_reference, paid_at, status FROM commerce_orders WHERE id=?"
   ).bind(orderId).first();
   if (!order || order.status !== "paid" || !order.customer_email) return { queued: 0 };
+  const now = new Date().toISOString();
   // Snapshot the agreed per-book royalty rate at the moment a paid sale is confirmed.
   // Repeated settlement/notification calls remain safe because order_item_id is unique.
   await env.DB.prepare(
@@ -185,7 +186,6 @@ export async function queuePaidOrderNotifications(orderId, env, paymentDetails =
     author_name: item.author_name || ""
   }));
   if (!items.length) return { queued: 0 };
-  const now = new Date().toISOString();
   const buyerPayload = {
     order_id: order.id,
     customer_name: order.customer_name,
