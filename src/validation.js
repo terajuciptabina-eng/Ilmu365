@@ -42,6 +42,12 @@ export function validateBookInput(input, { partial = false } = {}) {
       return { ok: false, error: "Kadar royalti mesti antara 0% hingga 100%." };
     else output.royalty_rate_bps = input.royalty_rate_bps;
   }
+  if (Object.hasOwn(input, "royalty_rate_bps")) {
+    if (input.royalty_rate_bps === null) output.royalty_rate_bps = null;
+    else if (!Number.isSafeInteger(input.royalty_rate_bps) || input.royalty_rate_bps < 0 || input.royalty_rate_bps > 10000)
+      return { ok: false, error: "Kadar royalti mesti antara 0% hingga 100%." };
+    else output.royalty_rate_bps = input.royalty_rate_bps;
+  }
   if (Object.hasOwn(input, "is_featured")) {
     if (typeof input.is_featured !== "boolean") return { ok: false, error: "is_featured mesti boolean." };
     output.is_featured = input.is_featured ? 1 : 0;
