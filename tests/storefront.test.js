@@ -75,7 +75,7 @@ test("mobile real cover has explicit constrained dimensions and stylesheet cache
   assert.ok(!/(?:cover-image-only|cover-image)[^}]*!important/.test(css));
   assert.ok(css.includes(".cover.cover-image-only{width:151px;height:226px;padding:0;background:transparent;}"));
   assert.ok(css.includes("object-fit:cover"));
-  assert.ok(html.includes('href="styles.css?v=20261212-library-cover-payment-layout"'));
+  assert.ok(html.includes('href="styles.css?v=20261212-author-status-onboarding"'));
 });
 test("ILM009 shows confirmed RM9.90 while remaining unavailable for purchase in editorial review", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
@@ -130,8 +130,8 @@ test("live catalogue does not depend on an unused demo catalogue fetch", () => {
 });
 test("storefront cache keys invalidate the stale pre-fix JavaScript and CSS assets", () => {
   const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.ok(page.includes("styles.css?v=20261212-library-cover-payment-layout"));
-  assert.ok(page.includes("app.js?v=20261212-single-account-author-onboarding"));
+  assert.ok(page.includes("styles.css?v=20261212-author-status-onboarding"));
+  assert.ok(page.includes("app.js?v=20261212-author-status-onboarding"));
   assert.ok(!page.includes("20261210-hero-cover-sizing"));
   assert.ok(!page.includes("20261210-latest-three-covers"));
 });
