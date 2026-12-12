@@ -92,7 +92,32 @@ async function loadCustomerLibrary(){
   }));
   $$('[data-library-download]').forEach(button=>button.addEventListener('click',()=>downloadCustomerPdf(button.dataset.libraryDownload,button)));
 }
-async function renderCustomerAccount(){showAccountError('');try{const me=await customerRequest('/api/customer/auth/me');updateCustomerNavigation(true);$('#account-auth-panel').hidden=true;$('#customer-library-panel').hidden=false;$('#customer-greeting').textContent='Hai, '+me.user.name+' ('+me.user.email+')';await loadCustomerLibrary();}catch(error){updateCustomerNavigation(false);$('#account-auth-panel').hidden=false;$('#customer-library-panel').hidden=true;showAccountMode(new URLSearchParams(location.search).get('mode')==='register'?'register':'login');showAccountError('Sila log masuk atau daftar akaun ILMU 365 untuk meneruskan.');}}
+async function loadAuthorEntry(){
+  const entry=$('[data-author-entry]');
+  if(!entry)return;
+  entry.innerHTML='<p class="author-entry-loading">Memuatkan status permohonan penulis…</p>';
+  try{
+    const data=await customerRequest('/api/author/profile');
+    const profile=data.profile;
+    if(!profile){
+      entry.innerHTML='<h5>Ingin berkongsi karya anda?</h5><p>Mohon menjadi penulis ILMU 365. Permohonan anda akan disemak oleh pasukan editorial sebelum akses penulis diberikan.</p><a class="button button-outline" href="/author">Mohon Menjadi Penulis <span aria-hidden="true">→</span></a>';
+      return;
+    }
+    const status=String(profile.status||'').toLowerCase();
+    const views={
+      pending:{title:'Permohonan sedang disemak',description:'Permohonan anda sedang menunggu kelulusan pihak ILMU 365. Status akan dikemas kini di sini.',action:'Lihat Status Permohonan'},
+      active:{title:'Permohonan penulis diluluskan',description:'Anda kini boleh mengurus profil dan karya melalui Dashboard Penulis.',action:'Buka Dashboard Penulis'},
+      rejected:{title:'Permohonan tidak diluluskan',description:'Permohonan anda tidak diluluskan. Buka dashboard untuk melihat status permohonan.',action:'Lihat Maklumat Permohonan'},
+      suspended:{title:'Akses penulis digantung',description:'Akses kepada fungsi penulis tidak tersedia buat masa ini. Buka dashboard untuk melihat status akaun.',action:'Lihat Status Akaun'}
+    };
+    const view=views[status]||{title:'Status akaun penulis',description:'Semak status akaun penulis anda melalui dashboard.',action:'Buka Dashboard Penulis'};
+    entry.innerHTML='<h5>'+safe(view.title)+'</h5><p>'+safe(view.description)+'</p><a class="button button-outline" href="/author">'+safe(view.action)+' <span aria-hidden="true">→</span></a>';
+  }catch(error){
+    entry.innerHTML='<p class="author-entry-error">Status permohonan penulis tidak dapat dimuatkan.</p><button class="button button-outline" type="button" data-author-retry>Cuba Lagi</button>';
+    $('[data-author-retry]',entry)?.addEventListener('click',loadAuthorEntry,{once:true});
+  }
+}
+async function renderCustomerAccount(){showAccountError('');try{const me=await customerRequest('/api/customer/auth/me');updateCustomerNavigation(true);$('#account-auth-panel').hidden=true;$('#customer-library-panel').hidden=false;$('#customer-greeting').textContent='Hai, '+me.user.name+' ('+me.user.email+')';await Promise.all([loadCustomerLibrary(),loadAuthorEntry()]);}catch(error){updateCustomerNavigation(false);$('#account-auth-panel').hidden=false;$('#customer-library-panel').hidden=true;showAccountMode(new URLSearchParams(location.search).get('mode')==='register'?'register':'login');showAccountError('Sila log masuk atau daftar akaun ILMU 365 untuk meneruskan.');}}
 
 try{const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');state.cart=Array.isArray(saved)?saved.filter(item=>item&&typeof item.id==='string').map(item=>({id:item.id,qty:1})):[]}catch{state.cart=[]}
 
