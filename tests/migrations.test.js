@@ -97,3 +97,14 @@ test("author and admin sale notification migration preserves the outbox and expa
   assert.match(sql, /DROP TABLE commerce_email_outbox_legacy/);
   assert.match(sql, /UNIQUE\(order_id, notification_type, recipient_email\)/);
 });
+
+test("author finance migration stores book-specific royalty terms, immutable paid-sale snapshots and payout history", () => {
+  const sql = readFileSync(new URL("../migrations/0018_author_dashboard_finance.sql", import.meta.url), "utf8");
+  assert.match(sql, /royalty_rate_bps INTEGER CHECK/);
+  assert.match(sql, /author_royalty_entries/);
+  assert.match(sql, /order_item_id TEXT NOT NULL UNIQUE/);
+  assert.match(sql, /royalty_rate_bps INTEGER NOT NULL CHECK/);
+  assert.match(sql, /author_payouts/);
+  assert.match(sql, /payment_method IN \('bank_transfer','duitnow','cash','other'\)/);
+  assert.match(sql, /amount_minor INTEGER NOT NULL CHECK\(amount_minor > 0\)/);
+});
