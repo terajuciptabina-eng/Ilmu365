@@ -179,6 +179,7 @@ export async function authorRoute(request, url, env) {
     } catch {
       return reply({ error: "Profil penulis untuk akaun ini atau e-mel ini telah wujud." }, 409);
     }
+    if (status === "pending") await queueAuthorWorkflowNotification(env,{profileId:id,type:"profile_pending",dedupeKey:"profile_pending:"+id});
     return reply({ profile: { id, email: user.email, display_name: displayName, bio, status }, created: true }, 201);
   }
   if (url.pathname === "/api/author/profile" && request.method === "PUT") {
