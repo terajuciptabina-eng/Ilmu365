@@ -224,14 +224,14 @@ function renderCategories(){
   bindCategoryButtons();
 }
 function formatBookDescription(value){
-  const source=String(value??'').replace(/\\r\\n?/g,'\\n').trim();
+  const source=String(value??'').replace(/\r\n?/g,'\n').trim();
   if(!source)return '<p class="book-description-empty">Maklumat buku akan dikemas kini.</p>';
-  const lines=source.split('\\n').map(line=>line.trim());
+  const lines=source.split('\n').map(line=>line.trim());
   const tocHeading=/^(kandungan|isi kandungan|senarai kandungan|contents)$/i;
-  const pageAtEnd=/^(.+?)\\s+(\\d{1,4}(?:\\s*[–—-]\\s*\\d{1,4})?)$/;
-  const pageAtStart=/^(\\d{1,4}(?:\\s*[–—-]\\s*\\d{1,4})?)\\s+(.+)$/;
+  const pageAtEnd=/^(.+?)\s+(\d{1,4}(?:\s*[–—-]\s*\d{1,4})?)$/;
+  const pageAtStart=/^(\d{1,4}(?:\s*[–—-]\s*\d{1,4})?)\s+(.+)$/;
   const isToc=lines.some(line=>tocHeading.test(line))&&lines.some(line=>pageAtEnd.test(line)||pageAtStart.test(line));
-  const headingPattern=/^(kandungan|isi kandungan|senarai kandungan|sinopsis|pengenalan|pendahuluan|kesimpulan|penutup|bab\\s+\\d+|chapter\\s+\\d+)\\b/i;
+  const headingPattern=/^(kandungan|isi kandungan|senarai kandungan|sinopsis|pengenalan|pendahuluan|kesimpulan|penutup|bab\s+\d+|chapter\s+\d+)\b/i;
   const blocks=[];
   let paragraph=[];
   let inToc=false;
@@ -243,7 +243,7 @@ function formatBookDescription(value){
       const end=line.match(pageAtEnd),start=line.match(pageAtStart);
       if(end||start){
         flush();
-        const title=(end?end[1]:start[2]).trim(),page=(end?end[2]:start[1]).replace(/\\s+/g,'');
+        const title=(end?end[1]:start[2]).trim(),page=(end?end[2]:start[1]).replace(/\s+/g,'');
         blocks.push('<div class="book-toc-row"><span>'+safe(title)+'</span><span class="book-toc-page">'+safe(page)+'</span></div>');
         continue;
       }
