@@ -60,7 +60,8 @@ test("public catalogue endpoint returns pagination metadata", async () => {
 
 test("public book shortlink returns crawler-readable metadata and redirects readers to the book detail", async () => {
   const shareEnv = { ...env, DB: { prepare(sql) { return { bind() { return this; }, async first() {
-    assert.ok(sql.includes("WHERE slug = ? AND status = 'published'"));
+    assert.ok(sql.includes("WHERE b.slug = ? AND b.status = 'published'"));
+    assert.ok(sql.includes("COALESCE(ap.display_name,b.author) AS author"));
     return { id: "00000000-0000-4000-8000-000000000001", slug: "contoh-buku-00000000", title: "Buku & Ilmu", author: "Penulis Uji", description: "Sinopsis yang disahkan.", cover_path: "covers/book/cover.webp", updated_at: "2026-12-10T00:00:00.000Z" };
   } }; } } };
   const response = await worker.fetch(new Request(api("/b/contoh-buku-00000000")), shareEnv);
@@ -76,6 +77,23 @@ test("public book shortlink returns crawler-readable metadata and redirects read
   assert.ok(html.includes('location.replace("/?book='));
   assert.ok(html.includes('rel="canonical"'));
   assert.ok(html.includes('https://api.example.com/b/contoh-buku-00000000?v=2'));
+});
+
+test("public catalogue displays and searches the approved author's pen name", async () => {
+  const catalogueEnv = { ...env, DB: { prepare(sql) { return { bind(...args) { this.args = args; return this; }, async first() {
+    assert.ok(sql.includes("LEFT JOIN author_profiles ap"));
+    assert.ok(sql.includes("ap.display_name LIKE ?"));
+    assert.deepEqual(this.args, ["%Nama Pena%", "%Nama Pena%", "%Nama Pena%", "%Nama Pena%"]);
+    return { total: 1 };
+  }, async all() {
+    assert.ok(sql.includes("COALESCE(ap.display_name, b.author) AS author"));
+    return { results: [{ id: "00000000-0000-4000-8000-000000000001", slug: "buku-penulis", title: "Buku Penulis", author: "Nama Pena", cover_path: null, availability: "unavailable" }] };
+  } }; } } };
+  const response = await worker.fetch(new Request(api("/api/books?q=Nama%20Pena")), catalogueEnv);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.books[0].author, "Nama Pena");
+  assert.equal(body.pagination.total, 1);
 });
 test("public share image is normalized to a crawler-friendly 1200x630 JPEG", async () => {
   let transformOptions;

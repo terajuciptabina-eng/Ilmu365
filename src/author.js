@@ -25,11 +25,11 @@ async function assignedBook(profile, bookId, env) {
 }
 async function authorBooks(profile, env, origin) {
   const result = await env.DB.prepare(
-    "SELECT b.id,b.slug,b.title,b.author,b.category_slug,c.name AS category,b.description,b.status,b.price_minor,b.price_set,b.currency,b.cover_path,b.published_at,b.updated_at,b.royalty_rate_bps," +
+    "SELECT b.id,b.slug,b.title,COALESCE(ap.display_name,b.author) AS author,b.category_slug,c.name AS category,b.description,b.status,b.price_minor,b.price_set,b.currency,b.cover_path,b.published_at,b.updated_at,b.royalty_rate_bps," +
     "(SELECT COALESCE(SUM(oi.quantity),0) FROM commerce_order_items oi JOIN commerce_orders o ON o.id=oi.order_id AND o.status='paid' WHERE oi.book_id=b.id) AS sales_count," +
     "(SELECT COALESCE(SUM(oi.unit_price_minor*oi.quantity),0) FROM commerce_order_items oi JOIN commerce_orders o ON o.id=oi.order_id AND o.status='paid' WHERE oi.book_id=b.id) AS gross_sales_minor," +
     "(SELECT COALESCE(SUM(re.royalty_amount_minor),0) FROM author_royalty_entries re JOIN commerce_orders ro ON ro.id=re.order_id AND ro.status='paid' WHERE re.book_id=b.id AND re.author_profile_id=?) AS royalty_earned_minor " +
-    "FROM books b LEFT JOIN categories c ON c.slug=b.category_slug WHERE b.author_profile_id=? ORDER BY b.updated_at DESC LIMIT 200"
+    "FROM books b LEFT JOIN categories c ON c.slug=b.category_slug LEFT JOIN author_profiles ap ON ap.id=b.author_profile_id WHERE b.author_profile_id=? ORDER BY b.updated_at DESC LIMIT 200"
   ).bind(profile.id, profile.id).all();
   return (result.results || []).map(book => {
     const { cover_path, ...safe } = book;
