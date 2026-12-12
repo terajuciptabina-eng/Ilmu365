@@ -226,32 +226,42 @@ function renderCategories(){
 function formatBookDescription(value){
   const source=String(value??'').replace(/\r\n?/g,'\n').trim();
   if(!source)return '<p class="book-description-empty">Maklumat buku akan dikemas kini.</p>';
-  const lines=source.split('\n').map(line=>line.trim());
-  const tocHeading=/^(kandungan|isi kandungan|senarai kandungan|contents)$/i;
-  const pageAtEnd=/^(.+?)\s+(\d{1,4}(?:\s*[–—-]\s*\d{1,4})?)$/;
-  const pageAtStart=/^(\d{1,4}(?:\s*[–—-]\s*\d{1,4})?)\s+(.+)$/;
-  const isToc=lines.some(line=>tocHeading.test(line))&&lines.some(line=>pageAtEnd.test(line)||pageAtStart.test(line));
+  const lines=source.split('\n').map(line=>line.trim()).filter(Boolean);
   const headingPattern=/^(kandungan|isi kandungan|senarai kandungan|sinopsis|pengenalan|pendahuluan|kesimpulan|penutup|bab\s+\d+|chapter\s+\d+)\b/i;
+  const tocTitle=/^(kandungan|isi kandungan|senarai kandungan|contents)\b/i;
+  const pageToken=/\b(\d{1,3}(?:\s*[–—-]\s*\d{1,3})?)\b/g;
   const blocks=[];
+  const renderToc=(text)=>{
+    const normalized=text.replace(/\s+/g,' ').trim();
+    const heading=normalized.match(tocTitle);
+    if(!heading)return false;
+    let rest=normalized.slice(heading[0].length).trim();
+    blocks.push('<h4 class="book-description-heading">KANDUNGAN</h4>');
+    const first=rest.match(/^(\d{1,3})\s+(.+)$/);
+    if(first){blocks.push('<div class="book-toc-row"><span>Pengenalan</span><span class="book-toc-page">'+safe(first[1])+'</span></div>');rest=first[2];}
+    const matches=[...rest.matchAll(pageToken)];
+    if(!matches.length){if(rest)blocks.push('<p>'+safe(rest)+'</p>');return true;}
+    let cursor=0;
+    for(const match of matches){
+      const title=rest.slice(cursor,match.index).trim().replace(/[·•|]+$/,'').trim();
+      if(title){blocks.push('<div class="book-toc-row"><span>'+safe(title)+'</span><span class="book-toc-page">'+safe(match[1].replace(/\s+/g,''))+'</span></div>');}
+      cursor=match.index+match[0].length;
+    }
+    const trailing=rest.slice(cursor).trim();
+    if(trailing)blocks.push('<p>'+safe(trailing)+'</p>');
+    return true;
+  };
   let paragraph=[];
   let inToc=false;
-  const flush=()=>{if(paragraph.length){blocks.push('<p>'+paragraph.map(safe).join(' ')+'</p>');paragraph=[];}};
+  const flush=()=>{if(paragraph.length){const text=paragraph.join(' ');if(!renderToc(text))blocks.push('<p>'+safe(text)+'</p>');paragraph=[];}};
   for(const line of lines){
-    if(!line){flush();continue;}
-    if(tocHeading.test(line)){flush();inToc=true;blocks.push('<h4 class="book-description-heading">'+safe(line)+'</h4>');continue;}
-    if(isToc&&inToc){
-      const end=line.match(pageAtEnd),start=line.match(pageAtStart);
-      if(end||start){
-        flush();
-        const title=(end?end[1]:start[2]).trim(),page=(end?end[2]:start[1]).replace(/\s+/g,'');
-        blocks.push('<div class="book-toc-row"><span>'+safe(title)+'</span><span class="book-toc-page">'+safe(page)+'</span></div>');
-        continue;
-      }
-      if(headingPattern.test(line)){flush();blocks.push('<h4 class="book-description-heading">'+safe(line)+'</h4>');continue;}
-      paragraph.push(line);
+    if(tocTitle.test(line)){flush();inToc=true;renderToc(line);continue;}
+    if(inToc&&/^\d{1,3}(?:\s*[–—-]\s*\d{1,3})?\s+/.test(line)){
+      const match=line.match(/^(\d{1,3}(?:\s*[–—-]\s*\d{1,3})?)\s+(.+)$/);
+      if(match)blocks.push('<div class="book-toc-row"><span>'+safe(match[2])+'</span><span class="book-toc-page">'+safe(match[1].replace(/\s+/g,''))+'</span></div>');
       continue;
     }
-    if(headingPattern.test(line)&&line.length<=90){flush();blocks.push('<h4 class="book-description-heading">'+safe(line)+'</h4>');continue;}
+    if(headingPattern.test(line)&&line.length<=90){flush();blocks.push('<h4 class="book-description-heading">'+safe(line)+'</h4>');inToc=false;continue;}
     paragraph.push(line);
   }
   flush();
