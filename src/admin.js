@@ -232,7 +232,7 @@ function renderAuthors(){
   try{await api("/api/admin/authors/"+encodeURIComponent(id)+"/status",{method:"PUT",body:JSON.stringify({status:next})});await load();renderAuthors();toast("Status profil penulis berjaya dikemas kini.");}
   catch(error){button.disabled=false;toast(error.message)}
  }));
- $("[data-author-payout]").forEach(button=>button.addEventListener("click",async()=>{
+ $$("[data-author-payout]").forEach(button=>button.addEventListener("click",async()=>{
   const id=button.dataset.authorPayout,author=state.authorProfiles.find(item=>item.id===id);if(!author)return;
   const balance=Number(author.royalty_earned_minor||0)-Number(author.royalty_paid_minor||0);
   const amountText=window.prompt("Masukkan jumlah pindahan royalti yang TELAH dibuat (RM). Baki tersedia: "+money(balance)+".");
