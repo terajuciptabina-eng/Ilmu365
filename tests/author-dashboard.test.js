@@ -80,7 +80,7 @@ test("author dashboard constrains page width and keeps mobile navigation inside 
 test("admin author payout actions safely handle an empty button collection", () => {
   const adminSource = readFileSync(new URL("../src/admin.js", import.meta.url), "utf8");
   assert.ok(adminSource.includes('$("[data-author-payout]").forEach('));
-  assert.ok(!adminSource.includes('$("[data-author-payout]").forEach('));
+  assert.doesNotMatch(adminSource, /(^|[^$])\\$\\("\\[data-author-payout\\]"\\)\\.forEach/m);
 });
 
 test("author API requires a signed-in ILMU365 account", async () => {
