@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import worker from "../src/worker.js";
 import { authorHtml } from "../src/author-dashboard.js";
@@ -74,6 +75,12 @@ test("author dashboard constrains page width and keeps mobile navigation inside 
   assert.ok(authorHtml.includes("overflow-x:auto;overflow-y:hidden"));
   assert.ok(authorHtml.includes("grid-template-columns:minmax(0,1fr)"));
   assert.ok(authorHtml.includes("max-width:1240px"));
+});
+
+test("admin author payout actions safely handle an empty button collection", () => {
+  const adminSource = readFileSync(new URL("../src/admin.js", import.meta.url), "utf8");
+  assert.ok(adminSource.includes('$("[data-author-payout]").forEach('));
+  assert.ok(!adminSource.includes('$("[data-author-payout]").forEach('));
 });
 
 test("author API requires a signed-in ILMU365 account", async () => {
