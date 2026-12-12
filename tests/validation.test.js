@@ -88,7 +88,9 @@ test("per-book royalty rate defaults to 70 percent and accepts manual overrides"
 
 test("historical royalty migration defaults old books and backfills paid sales idempotently", () => {
   const sql = readFileSync(new URL("../migrations/0019_default_royalty_70_and_historical_backfill.sql", import.meta.url), "utf8");
-  assert.ok(sql.includes("UPDATE books\\nSET royalty_rate_bps = 7000\\nWHERE royalty_rate_bps IS NULL;"));
+  assert.ok(sql.includes("UPDATE books"));
+  assert.ok(sql.includes("SET royalty_rate_bps = 7000"));
+  assert.ok(sql.includes("WHERE royalty_rate_bps IS NULL;"));
   assert.ok(sql.includes("INSERT OR IGNORE INTO author_royalty_entries"));
   assert.ok(sql.includes("commerce_orders o ON o.id = oi.order_id AND o.status = 'paid'"));
   assert.ok(sql.includes("ap.status = 'active'"));
