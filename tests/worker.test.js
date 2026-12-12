@@ -599,7 +599,14 @@ test("author onboarding reuses the existing customer account and provides login 
   assert.match(dashboard, /Log masuk untuk menjadi penulis/);
   assert.match(dashboard, /account=1&mode=login&returnTo=%2Fauthor/);
   assert.match(dashboard, /account=1&mode=register&returnTo=%2Fauthor/);
-  assert.match(storefront, /Jadi Penulis \/ Dashboard Penulis/);
+  assert.match(storefront, /data-author-entry/);
+  assert.doesNotMatch(storefront, /Anda juga boleh menerbitkan karya/);
+  assert.match(app, /customerRequest\('\/api\/author\/profile'\)/);
+  assert.match(app, /Mohon Menjadi Penulis/);
+  assert.match(app, /Permohonan sedang disemak/);
+  assert.match(app, /Permohonan penulis diluluskan/);
+  assert.match(app, /Permohonan tidak diluluskan/);
+  assert.match(app, /Akses penulis digantung/);
   assert.match(app, /continueToRequestedPage/);
   assert.match(app, /params.get\('mode'\)==='register'/);
 });
