@@ -14,6 +14,9 @@ const money = minor => new Intl.NumberFormat("ms-MY", {
 
 const authorEventLabels = {
   profile_pending: "Profil penulis diterima",
+  profile_approved: "Profil penulis diluluskan",
+  profile_rejected: "Permohonan penulis tidak diluluskan",
+  profile_suspended: "Status profil penulis dikemas kini",
   book_submitted: "Manuskrip diterima untuk semakan",
   correction_requested: "Tindakan diperlukan untuk manuskrip",
   book_approved: "Manuskrip diluluskan",
