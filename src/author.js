@@ -1,6 +1,7 @@
 import { authenticateAdmin } from "./auth.js";
 import { authenticateCustomer } from "./customer-auth.js";
 import { validatePdfUpload, inspectPdfQuality, validateCoverUpload, MAX_EBOOK_BYTES, MAX_COVER_BYTES } from "./private-files.js";
+import { queueAuthorWorkflowNotification } from "./transactional-email.js";
 
 const reply = (data, status = 200) => Response.json(data, { status, headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" } });
 const nowIso = () => new Date().toISOString();
@@ -149,6 +150,7 @@ async function uploadAuthorManuscript(request, profile, book, env, user) {
     throw error;
   }
   await auditAuthor(env, user.email, "author.manuscript_uploaded", book.id, { version_id: versionId, version_number: versionNumber, bytes: bytes.byteLength, qc_status: quality.status, page_count: quality.page_count });
+  await queueAuthorWorkflowNotification(env,{profileId:profile.id,bookId:book.id,type:"book_submitted",dedupeKey:"book_submitted:"+book.id+":"+versionId});
   return reply({ id: book.id, uploaded: true, version_id: versionId, version_number: versionNumber, quality, status: "review" }, 201);
 }
 
