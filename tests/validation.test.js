@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { canTransitionStatus, slugify, validateBookInput } from "../src/validation.js";
 import { validateEditorialSource } from "../src/editorial-sources.js";
 
@@ -74,12 +75,25 @@ test("editorial source partial update accepts verification decisions only", () =
   assert.equal(validateEditorialSource({ verification_status: "approved" }, { partial: true }).ok, false);
 });
 
-test("per-book royalty rate accepts an explicit percentage or an unset value", () => {
+test("per-book royalty rate defaults to 70 percent and accepts manual overrides", () => {
   const base = { title: "A", author: "B", category_slug: "x" };
   assert.equal(validateBookInput({ ...base, royalty_rate_bps: 0 }).value.royalty_rate_bps, 0);
   assert.equal(validateBookInput({ ...base, royalty_rate_bps: 7000 }).value.royalty_rate_bps, 7000);
   assert.equal(validateBookInput({ ...base, royalty_rate_bps: 10000 }).value.royalty_rate_bps, 10000);
-  assert.equal(validateBookInput({ ...base, royalty_rate_bps: null }).value.royalty_rate_bps, null);
+  assert.equal(validateBookInput({ ...base, royalty_rate_bps: null }).value.royalty_rate_bps, 7000);
+  assert.equal(validateBookInput(base).value.royalty_rate_bps, undefined);
   assert.equal(validateBookInput({ ...base, royalty_rate_bps: 10001 }).ok, false);
   assert.equal(validateBookInput({ ...base, royalty_rate_bps: 7.5 }).ok, false);
+});
+
+test("historical royalty migration defaults old books and backfills paid sales idempotently", () => {
+  const sql = readFileSync(new URL("../migrations/0019_default_royalty_70_and_historical_backfill.sql", import.meta.url), "utf8");
+  assert.ok(sql.includes("UPDATE books"));
+  assert.ok(sql.includes("SET royalty_rate_bps = 7000"));
+  assert.ok(sql.includes("WHERE royalty_rate_bps IS NULL;"));
+  assert.ok(sql.includes("INSERT OR IGNORE INTO author_royalty_entries"));
+  assert.ok(sql.includes("commerce_orders o ON o.id = oi.order_id AND o.status = 'paid'"));
+  assert.ok(sql.includes("ap.status = 'active'"));
+  assert.ok(sql.includes("oi.id"));
+  assert.ok(sql.includes("b.royalty_rate_bps"));
 });
