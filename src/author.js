@@ -218,7 +218,7 @@ export async function authorRoute(request, url, env) {
       return reply({ error: "Tajuk mesti 2–240 aksara, kategori diperlukan dan sinopsis maksimum 5,000 aksara." }, 422);
     const validCategory = await env.DB.prepare("SELECT slug FROM categories WHERE slug=? AND is_active=1").bind(category).first();
     if (!validCategory) return reply({ error: "Kategori tidak ditemui atau tidak aktif." }, 422);
-    const id = crypto.randomUUID(), slug = title.toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,150) + "-" + id.slice(0,8);
+    const id = crypto.randomUUID(), slug = title.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,150) + "-" + id.slice(0,8);
     const created = nowIso();
     await env.DB.prepare("INSERT INTO books(id,slug,title,author,category_slug,description,price_minor,price_set,royalty_rate_bps,is_featured,status,rights_confirmed,editorial_approved,editorial_notes,created_by,author_profile_id,created_at,updated_at) VALUES(?,?,?,?,?,?,0,0,7000,0,'draft',0,0,'',?,?,?,?)")
       .bind(id,slug,title,profile.display_name,category,description,user.email,profile.id,created,created).run();
