@@ -45,7 +45,7 @@ function makeEnv({ assigned = true } = {}) {
           if (sql.includes("FROM ebook_versions")) return { results: [{ id: "version-1", version_number: 1, file_size: 1024, uploaded_by: customer.email, uploaded_at: "2026-12-10T00:00:00.000Z", is_active: 1, qc_status: "passed", qc_report_json: "{}", page_count: 10 }] };
           return { results: [] };
         },
-        async run() { return { success: true, meta: { changes: 1 } }; }
+        async run() { calls.push({ method: "run", sql, args: this.args }); return { success: true, meta: { changes: 1 } }; }
       };
       return statement;
     }
