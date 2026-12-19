@@ -67,7 +67,7 @@ test("author synopsis paste joins visual line wraps but preserves paragraph and 
     normalize("Beberapa hari selepas pulang dari\nPulau Masa, Loket Masa yang\ndiberikan oleh Tuan Zaman.\n\nGerbang itu terbuka."),
     "Beberapa hari selepas pulang dari Pulau Masa, Loket Masa yang diberikan oleh Tuan Zaman.\n\nGerbang itu terbuka."
   );
-  assert.equal(normalize("Bab 1\n• Perkara pertama\n• Perkara kedua"), "Bab 1 • Perkara pertama\n• Perkara kedua");
+  assert.equal(normalize("Bab 1\n• Perkara pertama\n• Perkara kedua"), "Bab 1\n• Perkara pertama\n• Perkara kedua");
 });
 test("author dashboard UI exposes overview, books, sales, royalties, payments and profile sections", () => {
   for (const label of ["Ringkasan", "Buku Saya", "Jualan", "Royalti", "Rekod Bayaran", "Profil Penulis"]) assert.ok(authorHtml.includes(label));
