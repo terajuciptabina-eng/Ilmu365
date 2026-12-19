@@ -25,7 +25,7 @@ test("main ILMU 365 URL exposes crawler-readable social preview metadata", () =>
   assert.match(page, /<meta property="og:url" content="https:\/\/ilmu365\.hellogomogie\.com\/">/);
   assert.match(page, /<meta property="og:title" content="ILMU 365 — Ilmu Baharu Setiap Hari">/);
   assert.match(page, /<meta property="og:description" content="[^"]+">/);
-  assert.ok(page.includes('<meta property="og:image" content="https://ilmu365.hellogomogie.com/assets/brand/social-preview.png?v=20261219-fb-preview">'));
+  assert.ok(page.includes('<meta property="og:image" content="https://ilmu365.hellogomogie.com/assets/brand/ilmu365-facebook-preview-from-real-homepage%20%281%29.jpg?v=20261219-homepage-preview">'));
   assert.ok(page.includes('<meta property="og:image:type" content="image/png">'));
   assert.match(page, /<meta property="og:image:width" content="600">/);
   assert.match(page, /<meta property="og:image:height" content="315">/);
