@@ -2,6 +2,9 @@ export const adminHtml = String.raw`<!doctype html>
 <html lang="ms">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111d2d">
+<link rel="icon" type="image/png" sizes="192x192" href="https://ilmu365.hellogomogie.com/app-icons/ilmu365-admin-192.png?v=20261219-ios-touch-icon-v4">
+<link rel="apple-touch-icon" sizes="180x180" href="https://ilmu365.hellogomogie.com/app-icons/ilmu365-admin-180.png?v=20261219-ios-touch-icon-v4">
+<link rel="manifest" href="/admin/manifest.webmanifest">
 <title>Pusat Penerbitan — ILMU 365</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
