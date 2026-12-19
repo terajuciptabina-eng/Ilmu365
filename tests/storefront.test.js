@@ -17,6 +17,19 @@ test("mobile navigation exposes customer account access and opens the existing a
   assert.match(css, /\.hero-real-book img\{[^}]*object-fit:cover;[^}]*background:transparent/);
   assert.match(css, /\.hero-real-book\{[^}]*background:transparent/);
 });
+test("main ILMU 365 URL exposes crawler-readable social preview metadata", () => {
+  const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(page, /<link rel="canonical" href="https:\/\/ilmu365\.hellogomogie\.com\/">/);
+  assert.match(page, /<meta property="og:type" content="website">/);
+  assert.match(page, /<meta property="og:site_name" content="ILMU 365">/);
+  assert.match(page, /<meta property="og:url" content="https:\/\/ilmu365\.hellogomogie\.com\/">/);
+  assert.match(page, /<meta property="og:title" content="ILMU 365 — Ilmu Baharu Setiap Hari">/);
+  assert.match(page, /<meta property="og:description" content="[^"]+">/);
+  assert.match(page, /<meta property="og:image" content="https:\/\/ilmu365\.hellogomogie\.com\/assets\/brand\/logo-horizontal\.jpg\?v=20261219-main-preview">/);
+  assert.match(page, /<meta name="twitter:card" content="summary_large_image">/);
+  assert.match(page, /<meta name="twitter:image" content="https:\/\/ilmu365\.hellogomogie\.com\/assets\/brand\/logo-horizontal\.jpg\?v=20261219-main-preview">/);
+});
+
 test("catalogue contains the agreed 30 unique subject categories", () => {
   assert.equal(categories.length, 30);
   assert.equal(new Set(categories).size, categories.length);
