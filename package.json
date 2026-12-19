@@ -8,7 +8,9 @@
     "deploy:api": "wrangler deploy",
     "db:local": "wrangler d1 migrations apply ilmu365-db --local",
     "db:remote": "wrangler d1 migrations apply ilmu365-db --remote",
-    "test": "node --test"
+    "test": "node --test",
+    "prepare:social-preview": "node scripts/prepare-social-preview.mjs",
+    "pretest": "npm run prepare:social-preview"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
