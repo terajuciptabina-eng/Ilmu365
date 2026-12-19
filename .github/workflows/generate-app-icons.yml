@@ -1,0 +1,36 @@
+name: Generate app icons
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app-icons/*.svg'
+      - '.github/workflows/generate-app-icons.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Render PNG icon sizes
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          set -e
+          for source in app-icons/*.svg; do
+            [ -f "$source" ] || continue
+            name="$(basename "$source" .svg)"
+            for size in 180 192 512; do
+              rsvg-convert -w "$size" -h "$size" "$source" > "app-icons/$name-$size.png"
+            done
+          done
+      - name: Commit generated PNG icons
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app-icons/*.png
+          if ! git diff --cached --quiet; then
+            git commit -m "Generate production PWA and Apple touch icons"
+            git push
+          fi
