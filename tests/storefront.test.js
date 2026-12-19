@@ -25,12 +25,12 @@ test("main ILMU 365 URL exposes crawler-readable social preview metadata", () =>
   assert.match(page, /<meta property="og:url" content="https:\/\/ilmu365\.hellogomogie\.com\/">/);
   assert.match(page, /<meta property="og:title" content="ILMU 365 — Ilmu Baharu Setiap Hari">/);
   assert.match(page, /<meta property="og:description" content="[^"]+">/);
-  assert.match(page, /<meta property="og:image" content="https:\/\/ilmu365\.hellogomogie\.com\/assets\/brand\/logo-horizontal\.jpg\?v=20261219-main-preview">/);
-  assert.match(page, /<meta property="og:image:type" content="image\\/png">/);
+  assert.ok(page.includes('<meta property="og:image" content="https://ilmu365.hellogomogie.com/assets/brand/social-preview.png?v=20261219-fb-preview">'));
+  assert.ok(page.includes('<meta property="og:image:type" content="image/png">'));
   assert.match(page, /<meta property="og:image:width" content="600">/);
   assert.match(page, /<meta property="og:image:height" content="315">/);
   assert.match(page, /<meta name="twitter:card" content="summary_large_image">/);
-  assert.match(page, /<meta name="twitter:image" content="https:\/\/ilmu365\.hellogomogie\.com\/assets\/brand\/logo-horizontal\.jpg\?v=20261219-main-preview">/);
+  assert.ok(page.includes('<meta name="twitter:image" content="https://ilmu365.hellogomogie.com/assets/brand/social-preview.png?v=20261219-fb-preview">'));
 });
 
 test("catalogue contains the agreed 30 unique subject categories", () => {
