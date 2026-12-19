@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "ILMU 365",
+  "short_name": "ILMU365",
+  "description": "ILMU 365 web application",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#111d2d",
+  "theme_color": "#111d2d",
+  "icons": [
+    {
+      "src": "/assets/brand/app-icon.jpg",
+      "sizes": "any",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
