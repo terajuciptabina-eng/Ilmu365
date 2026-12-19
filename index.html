@@ -2,7 +2,8 @@
 <html lang="ms">
 <head>
   <meta name="theme-color" content="#111d2d">
-  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="manifest" id="site-manifest" href="/manifest.webmanifest">
+  <script>if (location.pathname === "/admin" || location.pathname.startsWith("/admin/")) document.getElementById("site-manifest").setAttribute("href", "/admin/manifest.webmanifest");</script>
   <link rel="icon" type="image/svg+xml" href="/assets/brand/app-icon.jpg">
   <link rel="apple-touch-icon" href="/assets/brand/app-icon.jpg">
 
