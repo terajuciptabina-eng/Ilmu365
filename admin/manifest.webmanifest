@@ -6,20 +6,10 @@
   "start_url": "/admin/",
   "scope": "/admin/",
   "display": "standalone",
-  "background_color": "#111d2d",
-  "theme_color": "#111d2d",
+  "background_color": "#21105a",
+  "theme_color": "#21105a",
   "icons": [
-    {
-      "src": "/app-icons/ilmu365-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/app-icons/ilmu365-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
+    {"src": "/app-icons/ilmu365-admin-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/app-icons/ilmu365-admin-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
   ]
 }
