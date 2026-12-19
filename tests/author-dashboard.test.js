@@ -59,6 +59,17 @@ async function request(path, token, init = {}) {
   }), init.env);
 }
 
+test("author synopsis paste joins visual line wraps but preserves paragraph and list breaks", () => {
+  const match = authorHtml.match(/function normalizeSynopsisPaste\\(value\\)\\{[\\s\\S]*?\\}\\n/);
+  assert.ok(match, "synopsis paste normalizer is present");
+  const normalize = new Function(match[0].replace(/\\n$/, "") + "; return normalizeSynopsisPaste;")();
+  assert.equal(
+    normalize("Beberapa hari selepas pulang dari\\nPulau Masa, Loket Masa yang\\ndiberikan oleh Tuan Zaman.\\n\\nGerbang itu terbuka."),
+    "Beberapa hari selepas pulang dari Pulau Masa, Loket Masa yang diberikan oleh Tuan Zaman.\\n\\nGerbang itu terbuka."
+  );
+  assert.equal(normalize("Bab 1\\n• Perkara pertama\\n• Perkara kedua"), "Bab 1\\n• Perkara pertama\\n• Perkara kedua");
+});
+
 test("author dashboard UI exposes overview, books, sales, royalties, payments and profile sections", () => {
   for (const label of ["Ringkasan", "Buku Saya", "Jualan", "Royalti", "Rekod Bayaran", "Profil Penulis"]) assert.ok(authorHtml.includes(label));
   assert.ok(authorHtml.includes("/api/author/dashboard"));
