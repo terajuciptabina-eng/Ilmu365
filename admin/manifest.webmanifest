@@ -1,0 +1,19 @@
+{
+  "id": "/admin",
+  "name": "ILMU 365 Admin",
+  "short_name": "ILMU Admin",
+  "description": "ILMU 365 administration",
+  "start_url": "/admin",
+  "scope": "/admin/",
+  "display": "standalone",
+  "background_color": "#111d2d",
+  "theme_color": "#111d2d",
+  "icons": [
+    {
+      "src": "/assets/brand/app-icon.jpg",
+      "sizes": "any",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
