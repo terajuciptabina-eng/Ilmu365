@@ -12,8 +12,8 @@ test("mobile navigation exposes customer account access and opens the existing a
   assert.match(app, /\$\(\x27\.mobile-account-link\x27\)\.addEventListener\(\x27click\x27/);
   assert.match(app, /\$\(\x27#account-dialog\x27\)\.showModal\(\);renderCustomerAccount\(\)/);
   assert.match(css, /\.desktop-nav \.mobile-account-link\{display:flex/);
-  assert.match(page, /app\.js\?v=20261212-editorial-format-v2/);
-  assert.match(page, /styles\.css\?v=20261219-homepage-hero-refinement-v1/);
+  assert.match(page, /app\.js\?v=20261224-social-auth-v1/);
+  assert.match(page, /styles\.css\?v=20261224-social-auth-v1/);
   assert.match(css, /\.hero-real-book img\{[^}]*object-fit:cover;[^}]*background:transparent/);
   assert.match(css, /\.hero-real-book\{[^}]*background:transparent/);
 });
