@@ -490,7 +490,7 @@ export default {
         return new Response(adminHtml, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...headers } });
       }
       if (path.startsWith("/api/admin/auth/")) { const result = await adminAuthRoute(request, url, env); if (result) return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } }); }
-      if (path.startsWith("/api/customer/auth/")) { const result = await customerAuthRoute(request, url, env); if (result) return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } }); const socialResult = await socialAuthRoute(request, url, env); if (socialResult) return new Response(socialResult.body, { status: socialResult.status, headers: { ...Object.fromEntries(socialResult.headers), ...headers } }); }
+      if (path.startsWith("/api/customer/auth/")) { const result = await customerAuthRoute(request, url, env); if (result) return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } }); const socialResult = await socialAuthRoute(request, url, env); if (socialResult) { const socialHeaders = new Headers(socialResult.headers); for (const [key, value] of Object.entries(headers)) socialHeaders.set(key, value); return new Response(socialResult.body, { status: socialResult.status, headers: socialHeaders }); } }
       if (path.startsWith("/api/author/")) {
         const result = await authorRoute(request, url, env);
         return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers } });
