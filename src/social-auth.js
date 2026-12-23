@@ -3,6 +3,7 @@ const dec = new TextDecoder();
 const COOKIE = "__Host-ilmu365_oauth_state";
 const SESSION_COOKIE = "__Host-ilmu365_customer_session";
 const SESSION_TTL = 604800;
+const SITE_ORIGIN = "https://ilmu365.hellogomogie.com";
 const b64 = bytes => {
   let value = "";
   for (const byte of bytes) value += String.fromCharCode(byte);
@@ -49,9 +50,9 @@ function providerConfig(provider,env){
   if(provider==="facebook")return {clientId:env.FACEBOOK_APP_ID,clientSecret:env.FACEBOOK_APP_SECRET};
   return null;
 }
-function redirectUri(request,provider){return new URL("/api/customer/auth/"+provider+"/callback",request.url).toString();}
+function redirectUri(request,provider){return SITE_ORIGIN+"/api/customer/auth/"+provider+"/callback";}
 function redirectToSite(request,status,message){
-  const url=new URL("/",request.url);
+  const url=new URL("/",SITE_ORIGIN);
   url.searchParams.set("social_auth",status);
   if(message)url.searchParams.set("social_error",message);
   return new Response(null,{status:302,headers:{"location":url.toString(),"cache-control":"no-store","set-cookie":clearState}});
@@ -132,8 +133,8 @@ export async function socialAuthRoute(request,url,env){
     const provider=start[1],config=providerConfig(provider,env);
     if(!config?.clientId||!config?.clientSecret)return redirectToSite(request,"error","Log masuk "+provider+" belum diaktifkan.");
     if(!env.JWT_SECRET||env.JWT_SECRET.length<32)return redirectToSite(request,"error","Sesi akaun belum dikonfigurasi.");
-    const state=random(32),verifier=random(48),nonce=random(24);
-    const payload={provider,state,verifier,nonce,exp:Math.floor(Date.now()/1000)+600};
+    const state=random(32),verifier=random(48);
+    const payload={provider,state,verifier,exp:Math.floor(Date.now()/1000)+600};
     const signed=await makeState(payload,env.JWT_SECRET);
     const headers={"set-cookie":COOKIE+"="+signed+"; Max-Age=600; Path=/; HttpOnly; Secure; SameSite=Lax","cache-control":"no-store","location":""};
     const redirect=redirectUri(request,provider);
@@ -141,7 +142,7 @@ export async function socialAuthRoute(request,url,env){
     if(provider==="google"){
       const challenge=b64(await sha256(verifier));
       const auth=new URL("https://accounts.google.com/o/oauth2/v2/auth");
-      auth.search=new URLSearchParams({client_id:config.clientId,redirect_uri:redirect,response_type:"code",scope:"openid email profile",state,nonce,code_challenge:challenge,code_challenge_method:"S256",prompt:"select_account"}).toString();
+      auth.search=new URLSearchParams({client_id:config.clientId,redirect_uri:redirect,response_type:"code",scope:"openid email profile",state,code_challenge:challenge,code_challenge_method:"S256",prompt:"select_account"}).toString();
       target=auth.toString();
     }else{
       const auth=new URL("https://www.facebook.com/dialog/oauth");
@@ -163,7 +164,7 @@ export async function socialAuthRoute(request,url,env){
       const profile=provider==="google"?await googleProfile(request,code,state,config):await facebookProfile(request,code,config);
       const customer=await findOrCreateCustomer(env,provider,profile);
       const token=await issueSession(customer,env);
-      const responseHeaders=new Headers({"location":new URL("/?social_auth=success",request.url).toString(),"cache-control":"no-store"});responseHeaders.append("set-cookie",clearState);responseHeaders.append("set-cookie",sessionCookie(token));return new Response(null,{status:302,headers:responseHeaders});
+      const responseHeaders=new Headers({"location":new URL("/?social_auth=success",SITE_ORIGIN).toString(),"cache-control":"no-store"});responseHeaders.append("set-cookie",clearState);responseHeaders.append("set-cookie",sessionCookie(token));return new Response(null,{status:302,headers:responseHeaders});
     }catch(error){
       console.error("ILMU365 social authentication failed",provider,error?.message||"unknown");
       return redirectToSite(request,"error",error?.message||"Log masuk tidak berjaya. Cuba lagi.");
