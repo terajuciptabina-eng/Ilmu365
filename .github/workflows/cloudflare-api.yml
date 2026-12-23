@@ -55,10 +55,10 @@ jobs:
           ZOHO_CLIENT_SECRET: ${{ secrets.ILMU365_ZOHO_CLIENT_SECRET }}
           ZOHO_REFRESH_TOKEN: ${{ secrets.ILMU365_ZOHO_REFRESH_TOKEN }}
           ZOHO_ACCOUNT_ID: ${{ secrets.ILMU365_ZOHO_ACCOUNT_ID }}
-          GOOGLE_CLIENT_ID: ${{ secrets.ILMU365_GOOGLE_CLIENT_ID }}
-          GOOGLE_CLIENT_SECRET: ${{ secrets.ILMU365_GOOGLE_CLIENT_SECRET }}
-          FACEBOOK_APP_ID: ${{ secrets.ILMU365_FACEBOOK_APP_ID }}
-          FACEBOOK_APP_SECRET: ${{ secrets.ILMU365_FACEBOOK_APP_SECRET }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          FACEBOOK_APP_ID: ${{ secrets.FACEBOOK_APP_ID }}
+          FACEBOOK_APP_SECRET: ${{ secrets.FACEBOOK_APP_SECRET }}
         run: |
           set -euo pipefail
           for key in JWT_SECRET ILMU365_ADMIN_BOOTSTRAP_SECRET; do
