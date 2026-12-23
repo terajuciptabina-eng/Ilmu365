@@ -266,7 +266,7 @@ test("Google OAuth start redirects safely and reports disabled configuration wit
 });
 
 test("social identity migration keeps provider identities unique and attached to customers", () => {
-  const migration = readFileSync(new URL("../migrations/0020_customer_social_identities.sql", import.meta.url), "utf8");
+  const migration = readFileSync(new URL("../migrations/0021_customer_social_identities.sql", import.meta.url), "utf8");
   assert.match(migration, /REFERENCES customers\(id\) ON DELETE CASCADE/);
   assert.match(migration, /UNIQUE\(provider, provider_user_id\)/);
   assert.match(migration, /UNIQUE\(customer_id, provider\)/);
