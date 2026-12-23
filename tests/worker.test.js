@@ -252,6 +252,26 @@ test("admin console includes owner bootstrap, login and logout controls", () => 
   assert.match(adminHtml, /admin-logout/);
 });
 
+test("customer social provider discovery fails closed until both provider credentials are configured", async () => {
+  const response = await worker.fetch(new Request(api("/api/customer/auth/providers")), env);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { google: false, facebook: false });
+});
+
+test("Google OAuth start redirects safely and reports disabled configuration without credentials", async () => {
+  const response = await worker.fetch(new Request(api("/api/customer/auth/google")), env);
+  assert.equal(response.status, 302);
+  assert.match(response.headers.get("location"), /social_auth=error/);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+});
+
+test("social identity migration keeps provider identities unique and attached to customers", () => {
+  const migration = readFileSync(new URL("../migrations/0020_customer_social_identities.sql", import.meta.url), "utf8");
+  assert.match(migration, /REFERENCES customers\(id\) ON DELETE CASCADE/);
+  assert.match(migration, /UNIQUE\(provider, provider_user_id\)/);
+  assert.match(migration, /UNIQUE\(customer_id, provider\)/);
+});
+
 test("unknown routes return a structured 404", async () => {
   const response = await worker.fetch(new Request(api("/api/not-real")), env);
   assert.equal(response.status, 404);
