@@ -36,10 +36,10 @@ Requested scopes are `openid email profile`. Google email must be returned as ve
 
 Add these four repository secrets in GitHub → Settings → Secrets and variables → Actions:
 
-- `ILMU365_GOOGLE_CLIENT_ID`
-- `ILMU365_GOOGLE_CLIENT_SECRET`
-- `ILMU365_FACEBOOK_APP_ID`
-- `ILMU365_FACEBOOK_APP_SECRET`
+- `GOOGLE_CLIENT_ID`
+- `GOOGLE_CLIENT_SECRET`
+- `FACEBOOK_APP_ID`
+- `FACEBOOK_APP_SECRET`
 
 The existing Cloudflare deployment workflow copies configured values into the production Worker as `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `FACEBOOK_APP_ID`, and `FACEBOOK_APP_SECRET`. Do not put credentials in `wrangler.jsonc`, source code, or D1.
 
