@@ -43,7 +43,7 @@ Add these four repository secrets in GitHub → Settings → Secrets and variabl
 
 The existing Cloudflare deployment workflow copies configured values into the production Worker as `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `FACEBOOK_APP_ID`, and `FACEBOOK_APP_SECRET`. Do not put credentials in `wrangler.jsonc`, source code, or D1.
 
-After adding secrets, run the existing **Deploy ILMU 365 API to Cloudflare** workflow (or merge/deploy this release). The account dialog calls `/api/customer/auth/providers` and displays only providers whose credentials are configured.
+After adding secrets, the social sign-in implementation is merged into `main`. The production deployment workflow applies migration `0021_customer_social_identities.sql`, configures the four provider secrets on the Worker, and deploys the API. The account dialog calls `/api/customer/auth/providers` and displays only providers whose credentials are configured.
 
 ## Account and security behavior
 
