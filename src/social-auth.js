@@ -163,7 +163,7 @@ export async function socialAuthRoute(request,url,env){
       const profile=provider==="google"?await googleProfile(request,code,state,config):await facebookProfile(request,code,config);
       const customer=await findOrCreateCustomer(env,provider,profile);
       const token=await issueSession(customer,env);
-      return new Response(null,{status:302,headers:{"location":new URL("/?social_auth=success",request.url).toString(),"cache-control":"no-store","set-cookie":[clearState,sessionCookie(token)]}});
+      const responseHeaders=new Headers({"location":new URL("/?social_auth=success",request.url).toString(),"cache-control":"no-store"});responseHeaders.append("set-cookie",clearState);responseHeaders.append("set-cookie",sessionCookie(token));return new Response(null,{status:302,headers:responseHeaders});
     }catch(error){
       console.error("ILMU365 social authentication failed",provider,error?.message||"unknown");
       return redirectToSite(request,"error",error?.message||"Log masuk tidak berjaya. Cuba lagi.");
