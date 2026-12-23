@@ -27,7 +27,8 @@ ILMU 365 is a Malaysian digital publishing platform focused on discovering, publ
 - Production health check confirms D1 connectivity; deployment smoke checks verify 30 categories, public catalogue and Admin Console.
 
 ### Customer accounts, payments and My Library
-- Customer registration, login and logout.
+- Customer registration, login and logout using ILMU365-owned customer identities and sessions.
+- Google and Facebook customer sign-up/sign-in through server-side OAuth callbacks, mapped to the same ILMU365 customer account and My Library (provider credentials and callback setup are required; see [Social Auth Setup](docs/SOCIAL_AUTH_SETUP.md)).
 - Optional Resend-based email ownership verification and password recovery, enabled only after the owner configures a verified sender and Worker secret.
 - Salted PBKDF2 password hashing, minimum 9-character passwords, signed seven-day sessions and login-attempt throttling.
 - Checkout requires a signed-in customer and associates each new order with that customer ID.

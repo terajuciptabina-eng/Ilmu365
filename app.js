@@ -19,8 +19,9 @@ async function syncCustomerNavigation(){
   catch{updateCustomerNavigation(false);return false;}
 }
 function showAccountError(message){$('#account-error').textContent=message||'';}
+async function loadSocialAuthProviders(){try{const response=await fetch(apiBase()+'/api/customer/auth/providers',{credentials:'same-origin',cache:'no-store'});if(!response.ok)throw new Error('providers unavailable');const providers=await response.json();$('#google-auth-button').hidden=!providers.google;$('#facebook-auth-button').hidden=!providers.facebook;$('#social-auth-actions').hidden=!(providers.google||providers.facebook);}catch{$('#social-auth-actions').hidden=true;}}
 function continueToRequestedPage(){const params=new URLSearchParams(location.search);const target=params.get('returnTo');if(target==='/author'){location.assign('/author');return true;}return false;}
-function showAccountMode(mode){const forms={login:'#customer-login-form',register:'#customer-register-form',verify:'#customer-verification-form',forgot:'#customer-forgot-form',reset:'#customer-reset-form'};for(const [key,selector] of Object.entries(forms))$(selector).hidden=key!==mode;$('#customer-forgot-open').hidden=mode!=='login';const toggle=$('#account-mode-toggle');if(toggle){toggle.hidden=!['login','register'].includes(mode);toggle.textContent=mode==='login'?'Belum ada akaun? Daftar akaun':'Sudah ada akaun? Log masuk';}showAccountError('');}
+function showAccountMode(mode){const forms={login:'#customer-login-form',register:'#customer-register-form',verify:'#customer-verification-form',forgot:'#customer-forgot-form',reset:'#customer-reset-form'};for(const [key,selector] of Object.entries(forms))$(selector).hidden=key!==mode;$('#customer-forgot-open').hidden=mode!=='login';$('#social-auth-actions').hidden=!['login','register'].includes(mode);const toggle=$('#account-mode-toggle');if(toggle){toggle.hidden=!['login','register'].includes(mode);toggle.textContent=mode==='login'?'Belum ada akaun? Daftar akaun':'Sudah ada akaun? Log masuk';}showAccountError('');}
 let pendingPasswordResetToken='';
 let activePdfDocument=null;
 let activePdfPage=1;
@@ -349,6 +350,7 @@ function setup(){
   $('#overlay').addEventListener('click',closeCart);
   $('.search-open').addEventListener('click',openSearch);
   $('.account-open').addEventListener('click',()=>{ $('#account-dialog').showModal();renderCustomerAccount(); });
+  void loadSocialAuthProviders();
   $('#reader-close').addEventListener('click',()=>$('#reader-dialog').close());
   $('#reader-dialog').addEventListener('close',releaseReaderDocument);
   $('#reader-prev').addEventListener('click',()=>{void renderReaderPage(activePdfPage-1).catch(error=>showToast(error.message));});
@@ -414,13 +416,17 @@ async function init(){
   const params=new URLSearchParams(location.search);
   const verificationToken=params.get('verify_email');
   pendingPasswordResetToken=params.get('reset_password')||'';
-  const hasAccountAction=Boolean(verificationToken||pendingPasswordResetToken);
+  const socialAuthStatus=params.get('social_auth')||'';
+  const socialAuthError=params.get('social_error')||'';
+  const hasAccountAction=Boolean(verificationToken||pendingPasswordResetToken||socialAuthStatus);
   setup();
   // Session validation is optional UI state; never block catalogue startup on auth network latency.
   void syncCustomerNavigation();
   if(hasAccountAction){
     $('#account-dialog').showModal();
     showAccountMode(pendingPasswordResetToken?'reset':'login');
+    if(socialAuthStatus==='success'){void renderCustomerAccount();}
+    else if(socialAuthStatus==='error'){showAccountError(socialAuthError||'Log masuk sosial tidak berjaya. Sila cuba lagi.');}
     if(verificationToken){
       fetch(apiBase()+'/api/customer/auth/verify-email',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:verificationToken})})
         .then(async response=>{const data=await response.json();if(!response.ok)throw new Error(data.error||'Pengesahan gagal.');showAccountError(data.message||'E-mel berjaya disahkan. Sila log masuk.');})

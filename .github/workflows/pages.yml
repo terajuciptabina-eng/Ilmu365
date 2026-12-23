@@ -27,6 +27,7 @@ jobs:
         run: |
           node --check app.js
           node --check src/worker.js
+          node --check src/social-auth.js
           node --check scripts/bootstrap-cloudflare.mjs
       - name: Validate project JSON configuration
         run: |

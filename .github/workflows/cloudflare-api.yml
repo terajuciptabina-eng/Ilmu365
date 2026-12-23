@@ -30,6 +30,7 @@ jobs:
           node --check src/worker.js
           node --check src/auth.js
           node --check src/customer-auth.js
+          node --check src/social-auth.js
           node --check src/payments.js
           node --check src/transactional-email.js
           node --check scripts/bootstrap-cloudflare.mjs
@@ -54,6 +55,10 @@ jobs:
           ZOHO_CLIENT_SECRET: ${{ secrets.ILMU365_ZOHO_CLIENT_SECRET }}
           ZOHO_REFRESH_TOKEN: ${{ secrets.ILMU365_ZOHO_REFRESH_TOKEN }}
           ZOHO_ACCOUNT_ID: ${{ secrets.ILMU365_ZOHO_ACCOUNT_ID }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          FACEBOOK_APP_ID: ${{ secrets.FACEBOOK_APP_ID }}
+          FACEBOOK_APP_SECRET: ${{ secrets.FACEBOOK_APP_SECRET }}
         run: |
           set -euo pipefail
           for key in JWT_SECRET ILMU365_ADMIN_BOOTSTRAP_SECRET; do
@@ -62,6 +67,10 @@ jobs:
             printf '%s' "$value" | npx wrangler secret put "$key"
           done
           for key in ZOHO_CLIENT_ID ZOHO_CLIENT_SECRET ZOHO_REFRESH_TOKEN ZOHO_ACCOUNT_ID; do
+            value="${!key}"
+            if [ -n "$value" ]; then printf '%s' "$value" | npx wrangler secret put "$key"; fi
+          done
+          for key in GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET FACEBOOK_APP_ID FACEBOOK_APP_SECRET; do
             value="${!key}"
             if [ -n "$value" ]; then printf '%s' "$value" | npx wrangler secret put "$key"; fi
           done
